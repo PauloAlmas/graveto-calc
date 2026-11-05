@@ -235,21 +235,28 @@ internal fun MainActivity.saveExpense(categoria: String): Boolean {
     // (comportamento 16:14:10). AwaitingNewInput continua: a 1.ª tecla inicia
     // um NOVO número em ambos os casos.
     if (clearAfterSave) {
+        // Paulo 06-11 06:45 (ponto 13): o valor ANTIGO faz fade out (350ms) e
+        // SÓ DEPOIS aparece o 0,00 — o cérebro regista o guardar. Os dados já
+        // ficam limpos de imediato (teclas durante a animação não se perdem).
         expr = ""; retainedValue = null; lastValidResult = 0.0
-        activeEditor?.let {
-            updatingEditor = true; it.setText(""); updatingEditor = false
-        }
-        refreshAmounts(); saveState()
+        val ev = activeEditor
+        if (ev != null) {
+            ev.animate().alpha(0f).setDuration(350).withEndAction {
+                if (expr.isEmpty()) {   // tecla durante o fade: o novo valor fica
+                    updatingEditor = true; ev.setText(""); updatingEditor = false
+                    refreshAmounts()
+                }
+                ev.animate().alpha(1f).setDuration(120).start()
+            }.start()
+        } else refreshAmounts()
+        saveState()
     }
     awaitingNewInput = true
     pendingNote = ""                                          // a nota é de UMA gravação só
     showSavedSnack(now, v, moeda, categoria)
-    // Animação de sucesso no numeral (Paulo 02:26, AMBOS os casos): fade
-    // out/in rápido da linha do valor guardado. A pílula «Guardado» fica intacta.
-    val savedAmountView = amountViews.getOrNull(sel)
-    savedAmountView?.animate()?.alpha(0f)?.setDuration(90)?.withEndAction {
-        savedAmountView.animate().alpha(1f).setDuration(140).start()
-    }?.start()
+    // 06-11 06:45 (ponto 13): o pulso 90/140ms dos dois casos é SUBSTITUÍDO —
+    // ON: fade 350ms acima; OFF: valor fica SEM qualquer animação.
+    // A confirmação visual continua na pílula «Guardado» (snackbar).
     return true
 }
 
