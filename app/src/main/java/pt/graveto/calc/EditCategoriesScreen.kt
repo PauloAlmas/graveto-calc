@@ -302,7 +302,9 @@ internal fun MainActivity.openNewCategorySheet() {
         }
         setPadding(dp(14), 0, dp(14), 0)
     }
-    wrap.addView(nameInput, LinearLayout.LayoutParams(MP, dp(48)))
+    panel.addView(nameInput, LinearLayout.LayoutParams(MP, dp(48)).apply {
+        setMargins(dp(20), 0, dp(20), dp(8))
+    })
 
     val iconGrid = GridLayout(this).apply { columnCount = 5; setPadding(0, dp(12), 0, 0) }
     val iconViews = ArrayList<ImageView>()
@@ -375,10 +377,12 @@ internal fun MainActivity.openNewCategorySheet() {
             }
         }
     }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(6), 0, 0, 0) })
-    wrap.addView(btnRow, LinearLayout.LayoutParams(MP, WC))
 
     panel.addView(ScrollView(this).apply { addView(wrap, LinearLayout.LayoutParams(MP, WC)) },
         LinearLayout.LayoutParams(MP, 0, 1f))
+    panel.addView(btnRow, LinearLayout.LayoutParams(MP, WC).apply {
+        setMargins(dp(20), 0, dp(20), 0)
+    })
 
     val lp = FrameLayout.LayoutParams(MP, panelHeight, Gravity.BOTTOM)
     box.addView(panel, lp)
@@ -387,26 +391,30 @@ internal fun MainActivity.openNewCategorySheet() {
     panel.animate().translationY(0f).setDuration(250)
         .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
     dim.animate().alpha(1f).setDuration(200).start()
-    // Teclado: a activity usa adjustNothing, por isso o IME TAPAVA o campo e os
-    // botões (defeito visto no QA visual 06-11). Listener de layout: quando o
-    // IME abre, o sheet sobe (bottomMargin) e encolhe para caber acima dele;
-    // o ScrollView interno mantém campo, ícones, cores e botões acessíveis.
-    val rootView = box.rootView
-    val outRect = android.graphics.Rect()
-    lateinit var layoutListener: android.view.ViewTreeObserver.OnGlobalLayoutListener
-    layoutListener = android.view.ViewTreeObserver.OnGlobalLayoutListener {
-        if (sheet !== panel) { box.viewTreeObserver.removeOnGlobalLayoutListener(layoutListener); return@OnGlobalLayoutListener }
-        rootView.getWindowVisibleDisplayFrame(outRect)
-        val screenH = rootView.height
-        val imeH = (screenH - outRect.bottom).coerceAtLeast(0)
-        val boxTop = IntArray(2).also { box.getLocationOnScreen(it) }[1]
-        val avail = (outRect.bottom - boxTop).coerceAtLeast(dp(180))
-        val want = minOf(panelHeight, avail)
-        if (lp.height != want || lp.bottomMargin != imeH) {
-            lp.height = want; lp.bottomMargin = imeH; panel.layoutParams = lp
+    // IME insets reais: adjustNothing não reduz visibleDisplayFrame em todos
+    // os Android. Campo e botões são fixos; só ícones/cores deslizam.
+    fun placeAboveIme(insets: android.view.WindowInsets?) {
+        if (sheet !== panel || insets == null) return
+        val imeBottom = if (android.os.Build.VERSION.SDK_INT >= 30)
+            insets.getInsets(android.view.WindowInsets.Type.ime()).bottom else 0
+        val boxY = IntArray(2).also { box.getLocationOnScreen(it) }[1]
+        val rootY = IntArray(2).also { box.rootView.getLocationOnScreen(it) }[1]
+        val imeTop = rootY + box.rootView.height - imeBottom
+        val overlap = if (imeBottom > 0) (boxY + box.height - imeTop).coerceAtLeast(0) else 0
+        val height = minOf(panelHeight, (box.height - overlap).coerceAtLeast(dp(220)))
+        if (lp.height != height || lp.bottomMargin != overlap) {
+            lp.height = height; lp.bottomMargin = overlap; panel.layoutParams = lp
         }
     }
-    box.viewTreeObserver.addOnGlobalLayoutListener(layoutListener)
+    panel.setOnApplyWindowInsetsListener { _, insets -> placeAboveIme(insets); insets }
+    panel.viewTreeObserver.addOnGlobalLayoutListener(object : android.view.ViewTreeObserver.OnGlobalLayoutListener {
+        override fun onGlobalLayout() {
+            if (sheet !== panel) {
+                if (panel.viewTreeObserver.isAlive) panel.viewTreeObserver.removeOnGlobalLayoutListener(this)
+            } else placeAboveIme(panel.rootWindowInsets)
+        }
+    })
+    panel.requestApplyInsets()
     // Teclado: a activity usa stateAlwaysHidden — pedir foco + IME explicitamente.
     nameInput.post {
         nameInput.requestFocus()
