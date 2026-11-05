@@ -74,7 +74,11 @@ class DbE2ETest {
         assertEquals("prenda", rows[0].nota)          // registo antigo preservado
         assertNull(rows[0].valorEur)                   // nunca preenchido depois
         val cats = queryCategories(db)
-        assertEquals(listOf("Café", "Ginásio"), cats.map { it.nome })   // ordem preservada
+        assertEquals(listOf("Café", "Ginásio"), cats.take(2).map { it.nome }) // prefixo personalizado intacto
+        assertEquals(listOf("Café", "Ginásio") + travelCategories().map { it.nome }.filter { it != "Café" }, cats.map { it.nome })
+        assertEquals(cats.map { it.nome }.distinct().size, cats.size)
+        seedTravelCategories(db)
+        assertEquals(cats, queryCategories(db)) // reabertura/seed repetido sem duplicados
         assertEquals(-65536, cats[0].cor); assertEquals(-16711936, cats[1].cor)
         assertTrue(ctx.getSharedPreferences("graveto", Context.MODE_PRIVATE).contains("categories"))  // prefs NÃO apagadas
     }
@@ -129,7 +133,7 @@ class DbE2ETest {
     @Test
     fun categoriasDefeito_emBaseVazia() {
         val cats = loadCategoriesFromDb(ctx)
-        assertEquals(7, cats.size)
+        assertEquals(7 + travelCategories().size, cats.size)
         assertEquals("Supermercado", cats[0].nome)
         assertEquals("Transporte", cats[6].nome)
     }
