@@ -70,7 +70,9 @@ jobs:
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py text 8); for N in 1 2 3 4 5 6 7; do adb shell input tap $XY; sleep 0.35; done
             sleep 2
             adb exec-out screencap -p > shots/s2_8888888.png
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Supermercado); adb shell input tap $XY
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py text 8); adb shell screenrecord --time-limit 4 /sdcard/key-ripple.mp4 & REC=$!; sleep 1; adb shell input swipe $XY $XY 700; wait $REC; adb pull /sdcard/key-ripple.mp4 shots/key-ripple.mp4
+
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Supermercado); adb shell screenrecord --time-limit 4 /sdcard/save-feedback.mp4 & REC=$!; sleep 1; adb shell input swipe $XY $XY 250; wait $REC; adb pull /sdcard/save-feedback.mp4 shots/save-feedback.mp4
             sleep 1
             adb exec-out screencap -p > shots/s3_saved_clear.png
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Menu); adb shell input tap $XY
@@ -92,7 +94,7 @@ jobs:
             sleep 3
             adb exec-out screencap -p > shots/s6_settings.png
             cp /tmp/u.xml shots/settings-ui.xml
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Language / Language"); adb shell input tap $XY || true
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Language"); adb shell input tap $XY || true
             sleep 2
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Português"); adb shell input tap $XY || true
             sleep 6

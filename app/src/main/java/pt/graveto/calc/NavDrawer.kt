@@ -164,7 +164,7 @@ internal fun MainActivity.settingsDialog() {
         setOnCheckedChangeListener { _, checked -> haptic = checked; saveState() }
     })
     val items = arrayOf(t(R.string.ui_024), t(R.string.ui_025),
-        t(R.string.ui_026), t(R.string.ui_029) + " / Language 🇵🇹 🇬🇧")
+        t(R.string.ui_026), t(R.string.ui_029) + " 🇵🇹 🇬🇧")
     AlertDialog.Builder(this).setTitle(t(R.string.ui_022)).setView(wrap).setItems(items) { _, which ->
         when (which) {
             0 -> refresh()
