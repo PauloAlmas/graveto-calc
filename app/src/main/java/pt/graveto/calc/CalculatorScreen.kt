@@ -176,7 +176,9 @@ internal fun MainActivity.showTab(conv: Boolean) {
     onConverter = conv
     convView.visibility = if (conv) View.VISIBLE else View.GONE
     ratesScroll.visibility = if (conv) View.GONE else View.VISIBLE
-    tabConv.active = conv
+    // Limpeza barra (Paulo 06-11-2026 02:04:08): SEM destaque na Calculadora;
+    // o % fica VERDE só quando o ecrã Taxas está ativo.
+    tabConv.active = false
     tabRates.active = !conv
     convView.translationX = 0f; ratesScroll.translationX = 0f
     topButton.visibility=if(!conv && ratesScroll.scrollY>dp(160)) View.VISIBLE else View.GONE
@@ -356,7 +358,8 @@ internal fun MainActivity.gerirMoedasDialog() {
 
 /** Ícone 24dp da TopBar, desenhado em Canvas (Paulo 17:19:16): ≡ menu, ⇄
  * conversor, % taxas, ⚙ mais. Sem recursos novos (IDs estáveis). Toque 44dp.
- * selected = traço branco cheio + sublinhado; inativo = branco 60%. */
+ * Limpeza (Paulo 02:04:08): sem sublinhado nem traço; ativo = VERDE app,
+ * inativo = branco 60%. O estado ativo é usado apenas no ícone % (Taxas). */
 internal class TopIcon(context: Context, private val kind: Kind) : android.view.View(context) {
     enum class Kind { MENU, SWAP, PERCENT, DOTS }
     var active: Boolean = false
@@ -370,8 +373,8 @@ internal class TopIcon(context: Context, private val kind: Kind) : android.view.
     override fun onDraw(c: android.graphics.Canvas) {
         super.onDraw(c)
         val s = dp(24).toFloat()                       // glifo 24dp dentro do toque 44dp
-        val cx = width / 2f; val cy = (height - dp(4)) / 2f   // sobe um pouco p/ caber o sublinhado
-        val col = if (active) Color.WHITE else 0x99FFFFFF.toInt()
+        val cx = width / 2f; val cy = height / 2f
+        val col = if (active) 0xFF34C759.toInt() else 0x99FFFFFF.toInt()
         stroke.color = col; fill.color = col
         stroke.strokeWidth = s / 10f
         val h = s / 2f
@@ -398,7 +401,6 @@ internal class TopIcon(context: Context, private val kind: Kind) : android.view.
                 for (k in -1..1) c.drawCircle(cx, cy + k * s / 3.2f, r, fill)
             }
         }
-        if (active) c.drawRect(cx - s / 4f, height - dp(3).toFloat(), cx + s / 4f, height - dp(1).toFloat(), fill)
     }
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 }
