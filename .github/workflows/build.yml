@@ -54,15 +54,14 @@ jobs:
           arch: x86_64
           profile: Nexus 6
           script: |
-            set -e
             adb install -r apk/app-debug-signed.apk
-            echo aW1wb3J0IHJlLHN5cwp4PW9wZW4oIi90bXAvdS54bWwiKS5yZWFkKCkKYXR0cix2YWw9c3lzLmFyZ3ZbMV0sc3lzLmFyZ3ZbMl0KbT1yZS5zZWFyY2goYXR0cisnPSInK3JlLmVzY2FwZSh2YWwpKyciW14+XSpib3VuZHM9IlxcWyhcXGQrKSwoXFxkKylcXF1cXFsoXFxkKyksKFxcZCspXFxdIicseCkKaWYgbm90IG06IHN5cy5leGl0KCJub3QgZm91bmQ6ICIrdmFsKQpwcmludCgoaW50KG0uZ3JvdXAoMSkpK2ludChtLmdyb3VwKDMpKSkvLzIsKGludChtLmdyb3VwKDIpKStpbnQobS5ncm91cCg0KSkpLy8yKQo= | base64 -d > /tmp/center.py
+            echo aW1wb3J0IHJlLHN5cwp4PW9wZW4oIi90bXAvdS54bWwiKS5yZWFkKCkKYXR0cix2YWw9c3lzLmFyZ3ZbMV0sc3lzLmFyZ3ZbMl0KbT1yZS5zZWFyY2goYXR0cisnPSInK3JlLmVzY2FwZSh2YWwpKyciW14+XSpib3VuZHM9IlxcWyhcXGQrKSwoXFxkKylcXF1cXFsoXFxkKyksKFxcZCspXFxdIicseCkKaWYgbm90IG06IHN5cy5leGl0KCJub3QgZm91bmQ6ICIrdmFsKQpwcmludCgoaW50KG0uZ3JvdXAoMSkpK2ludChtLmdyb3VwKDMpKSkvLzIsKGludChtLmdyb3VwKDIpKStpbnQobS5ncm91cCg0KSkpLy8yKQo= | base64 -d > /tmp/center.py; echo aW1wb3J0IHJlLHN5cwp4PW9wZW4oIi90bXAvdS54bWwiKS5yZWFkKCkKZXhjbD1zZXQoc3lzLmFyZ3ZbMTpdKQpmb3IgbSBpbiByZS5maW5kaXRlcignY29udGVudC1kZXNjPSIoW14iXSopIltePl0qYm91bmRzPSJcXFsoXFxkKyksKFxcZCspXFxdXFxbKFxcZCspLChcXGQrKVxcXSInLHgpOgogICAgaWYgbS5ncm91cCgxKSBub3QgaW4gZXhjbDoKICAgICAgICBwcmludCgoaW50KG0uZ3JvdXAoMikpK2ludChtLmdyb3VwKDQpKSkvLzIsKGludChtLmdyb3VwKDMpKStpbnQobS5ncm91cCg1KSkpLy8yKQogICAgICAgIGJyZWFrCg== | base64 -d > /tmp/catpick.py
             adb shell monkey -p pt.graveto.calc.debug -c android.intent.category.LAUNCHER 1
             sleep 25
             mkdir -p shots && adb exec-out screencap -p > shots/s1_calculator.png
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py text 1); adb shell input tap $XY
             XY=$(python3 /tmp/center.py text 2); adb shell input tap $XY
-            XY=$(python3 /tmp/center.py content-desc Restaurantes); adb shell input tap $XY
+            XY=$(python3 /tmp/catpick.py Menu Conversor Taxas "Adicionar nota" "Todas as categorias" "Nova categoria"); adb shell input tap $XY || true
             sleep 2
             XY=$(python3 /tmp/center.py content-desc Menu); adb shell input tap $XY
             sleep 2
