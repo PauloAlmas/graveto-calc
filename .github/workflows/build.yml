@@ -57,6 +57,44 @@ jobs:
             sleep 2
             adb exec-out screencap -p > shots/off_persisted_after_restart.png
             adb shell uiautomator dump /sdcard/u.xml; adb pull /sdcard/u.xml shots/off-settings.xml
+      - name: QA locale pt-BR (fallback pt* -> PT), mesmo APK imutavel
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: Nexus 6
+          emulator-options: -no-snapshot-save -locale pt-BR
+          script: |
+            adb install -r apk/app-debug-signed.apk
+            adb shell pm clear pt.graveto.calc.debug
+            adb shell monkey -p pt.graveto.calc.debug -c android.intent.category.LAUNCHER 1
+            sleep 20
+            adb shell uiautomator dump /sdcard/u.xml; adb pull /sdcard/u.xml shots/ptBR-converter.xml
+            adb exec-out screencap -p > shots/ptBR_converter.png
+            grep -q 'Toque para' shots/ptBR-converter.xml && echo 'PT_PLACEHOLDER_OK' || echo 'MISSING_PT_PLACEHOLDER'
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Menu); adb shell input tap $XY
+            sleep 3
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text Defini); adb shell input tap $XY
+            sleep 2
+            adb exec-out screencap -p > shots/ptBR_settings.png
+            adb shell uiautomator dump /sdcard/u.xml; adb pull /sdcard/u.xml shots/ptBR-settings.xml
+            grep -q 'Limpar valor ap' shots/ptBR-settings.xml && echo 'PT_CLEAR_ROW_OK' || echo 'MISSING_PT_CLEAR'
+            grep -q 'Idioma' shots/ptBR-settings.xml && echo 'PT_LANGUAGE_ROW_OK' || echo 'MISSING_PT_LANGUAGE'
+      - name: QA locale fr-FR (fallback naoPT -> EN), mesmo APK imutavel
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: Nexus 6
+          emulator-options: -no-snapshot-save -locale fr-FR
+          script: |
+            adb install -r apk/app-debug-signed.apk
+            adb shell pm clear pt.graveto.calc.debug
+            adb shell monkey -p pt.graveto.calc.debug -c android.intent.category.LAUNCHER 1
+            sleep 20
+            adb shell uiautomator dump /sdcard/u.xml; adb pull /sdcard/u.xml shots/frFR-converter.xml
+            adb exec-out screencap -p > shots/frFR_converter.png
+            grep -q 'Tap to type' shots/frFR-converter.xml && echo 'EN_PLACEHOLDER_OK' || echo 'MISSING_EN_PLACEHOLDER'
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
