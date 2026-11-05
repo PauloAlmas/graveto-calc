@@ -55,7 +55,7 @@ jobs:
           profile: Nexus 6
           script: |
             adb install -r apk/app-debug-signed.apk
-            echo aW1wb3J0IHJlLHN5cwp4PW9wZW4oIi90bXAvdS54bWwiKS5yZWFkKCkKYXR0cix2YWw9c3lzLmFyZ3ZbMV0sc3lzLmFyZ3ZbMl0KbT1yZS5zZWFyY2goYXR0cisiPSIrcmUuZXNjYXBlKHZhbCkrIiJbXj5dKmJvdW5kcz0iXFsoXGQrKSwoXGQrKVxdXFsoXGQrKSwoXGQrKVxdIiIseCkKaWYgbm90IG06IHN5cy5leGl0KCJub3QgZm91bmQ6ICIrdmFsKQpwcmludCgoaW50KG0uZ3JvdXAoMSkpK2ludChtLmdyb3VwKDMpKSkvLzIsKGludChtLmdyb3VwKDIpKStpbnQobS5ncm91cCg0KSkpLy8yKQo= | base64 -d > /tmp/center.py
+            echo aW1wb3J0IHJlLHN5cwp4PW9wZW4oIi90bXAvdS54bWwiKS5yZWFkKCkKYXR0cix2YWw9c3lzLmFyZ3ZbMV0sc3lzLmFyZ3ZbMl0KbT1yZS5zZWFyY2goYXR0cisnPSInK3JlLmVzY2FwZSh2YWwpKyciW14+XSpib3VuZHM9IlxbKFxkKyksKFxkKylcXVxbKFxkKyksKFxkKylcXSInLHgpCmlmIG5vdCBtOiBzeXMuZXhpdCgibm90IGZvdW5kOiAiK3ZhbCkKcHJpbnQoKGludChtLmdyb3VwKDEpKStpbnQobS5ncm91cCgzKSkpLy8yLChpbnQobS5ncm91cCgyKSkraW50KG0uZ3JvdXAoNCkpKS8vMikK | base64 -d > /tmp/center.py
             adb shell monkey -p pt.graveto.calc.debug -c android.intent.category.LAUNCHER 1
             sleep 25
             mkdir -p shots
@@ -78,7 +78,7 @@ jobs:
             sleep 2
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Menu); adb shell input tap $XY || true
             sleep 3
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Acerca) || { sleep 2; adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Acerca); }
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Acerca) || { sleep 2; adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Acerca) || true; }
             adb shell input tap $XY || true
             sleep 3
             adb exec-out screencap -p > shots/s8_acerca.png || true
