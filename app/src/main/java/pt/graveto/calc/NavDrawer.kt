@@ -152,44 +152,70 @@ private fun MainActivity.addNavItem(box: LinearLayout, kind: DrawerIcon.Kind, la
 /** «Definições»: casa das opções que viviam no menu «Mais» e não são itens
  * diretos do drawer — NENHUMA função perdida na migração. */
 internal fun MainActivity.settingsDialog() {
-    val wrap = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), dp(8))
-    }
-    wrap.addView(android.widget.CheckBox(this).apply {
-        text = t(R.string.ui_027); isChecked = clearAfterSave
-        setOnCheckedChangeListener { _, checked -> clearAfterSave = checked; saveState() }
-    })
-    wrap.addView(android.widget.CheckBox(this).apply {
-        text = t(R.string.ui_028); isChecked = haptic
-        setOnCheckedChangeListener { _, checked -> haptic = checked; saveState() }
-    })
-    val items = arrayOf(t(R.string.ui_024), t(R.string.ui_025),
-        t(R.string.ui_026), t(R.string.ui_029) + " 🇵🇹 🇬🇧")
-    AlertDialog.Builder(this).setTitle(t(R.string.ui_022)).setView(wrap).setItems(items) { _, which ->
-        when (which) {
-            0 -> refresh()
-            1 -> customsDialog()
-            2 -> showQuickHistory()
-            3 -> languageDialog()
+    // Paulo 06-11 06:40 (ponto 2): «Definições» deixa de ser janela central —
+    // folha inferior padronizada, MESMAS opções, nenhuma função perdida.
+    dialogSheet(t(R.string.ui_022)) { wrap ->
+        wrap.addView(android.widget.CheckBox(this).apply {
+            text = t(R.string.ui_027); isChecked = clearAfterSave
+            setOnCheckedChangeListener { _, checked -> clearAfterSave = checked; saveState() }
+        })
+        wrap.addView(android.widget.CheckBox(this).apply {
+            text = t(R.string.ui_028); isChecked = haptic
+            setOnCheckedChangeListener { _, checked -> haptic = checked; saveState() }
+        })
+        val items = listOf(
+            t(R.string.ui_024) to { refresh() },
+            t(R.string.ui_025) to { customsDialog() },
+            t(R.string.ui_026) to { showQuickHistory() },
+            (t(R.string.ui_029) + " 🇵🇹 🇬🇧") to { languageDialog() })
+        items.forEach { (label, action) ->
+            wrap.addView(View(this).apply { setBackgroundColor(0x22FFFFFF) }, LinearLayout.LayoutParams(MP, 1))
+            wrap.addView(TextView(this).apply {
+                text = label; textSize = 16f; setTextColor(Color.WHITE)
+                setPadding(dp(4), dp(14), dp(4), dp(14))
+                addTapRipple()
+                setOnClickListener { closeSheet(); action() }
+            }, LinearLayout.LayoutParams(MP, WC))
         }
-    }.setNegativeButton(t(R.string.ui_009), null).show()
+    }
 }
 
 internal fun MainActivity.languageDialog() {
+    // Mesma folha inferior (ponto 2): 3 opções, marca ✓ na atual.
     val codes = arrayOf("system", "pt", "en")
     val labels = arrayOf(t(R.string.ui_030), "🇵🇹 Português", "🇬🇧 English")
     val current = prefs.getString("language", "system")
-    AlertDialog.Builder(this).setTitle(t(R.string.ui_029)).setSingleChoiceItems(labels, codes.indexOf(current).coerceAtLeast(0)) { dialog, which ->
-        prefs.edit().putString("language", codes[which]).apply()
-        saveState(); dialog.dismiss(); recreate()
-    }.setNegativeButton(t(R.string.ui_006), null).show()
+    dialogSheet(t(R.string.ui_029)) { wrap ->
+        labels.forEachIndexed { i, label ->
+            wrap.addView(TextView(this).apply {
+                text = (if (codes[i] == current) "✓ " else "   ") + label
+                textSize = 16f; setTextColor(Color.WHITE)
+                setPadding(dp(4), dp(14), dp(4), dp(14))
+                addTapRipple()
+                setOnClickListener {
+                    prefs.edit().putString("language", codes[i]).apply()
+                    saveState(); closeSheet(); recreate()
+                }
+            }, LinearLayout.LayoutParams(MP, WC))
+        }
+    }
 }
 
-/** «Acerca»: o antigo diálogo «Sobre» do menu, texto intacto, versão atual. */
+/** «Acerca»: o antigo diálogo «Sobre», texto intacto, agora em folha inferior
+ * padronizada (Paulo 06-11 06:40 ponto 2). */
 internal fun MainActivity.aboutDialog() {
-    AlertDialog.Builder(this).setTitle("Graveto Calc ${packageManager.getPackageInfo(packageName, 0).versionName}")
-        .setMessage(t(R.string.about_message))
-        .setPositiveButton("OK", null).show()
+    dialogSheet("Graveto Calc ${packageManager.getPackageInfo(packageName, 0).versionName}") { wrap ->
+        wrap.addView(TextView(this).apply {
+            text = t(R.string.about_message); textSize = 15f; setTextColor(0xDDFFFFFF.toInt())
+            setPadding(dp(4), dp(8), dp(4), dp(16))
+        }, LinearLayout.LayoutParams(MP, WC))
+        wrap.addView(TextView(this).apply {
+            text = "OK"; textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            background = GradientDrawable().apply { setColor(0xFF34C759.toInt()); cornerRadius = dp(22).toFloat() }
+            setOnClickListener { closeSheet() }
+        }, LinearLayout.LayoutParams(MP, dp(44)))
+    }
 }
 
 /** Ícones 24dp do drawer DESENHADOS em canvas (maquete: calculadora, relógio,

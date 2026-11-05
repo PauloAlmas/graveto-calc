@@ -80,6 +80,7 @@ internal fun MainActivity.share() {
         val dir=java.io.File(cacheDir,"shared-results").apply { mkdirs() }
         val file=java.io.File(dir,"resultado-${System.currentTimeMillis()}.png")
         java.io.FileOutputStream(file).use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it) }
+        if (!file.isFile || file.length() == 0L) throw java.io.IOException("png vazio")
         bitmap.recycle()
         val uri=android.net.Uri.Builder().scheme("content").authority("$packageName.results").appendPath(file.name).build()
         val intent=Intent(Intent.ACTION_SEND).setType("image/png")
@@ -87,7 +88,7 @@ internal fun MainActivity.share() {
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         intent.clipData=android.content.ClipData.newUri(contentResolver,t(R.string.ui_079),uri)
         startActivity(Intent.createChooser(intent,t(R.string.ui_078)))
-    } catch(e: Exception) { toast(t(R.string.ui_081)) }
+    } catch(e: Exception) { toast(t(R.string.ui_081) + " [" + e.javaClass.simpleName + "]") }   // 06-11: diagnóstico visível no aparelho do Paulo
 }
 
 internal fun MainActivity.hideAmountKeyboard() {
@@ -126,9 +127,11 @@ internal fun MainActivity.buildUi() {
         contentDescription = t(R.string.ui_033); setOnClickListener { showTab(false) }
     }
     shareButton = TopIcon(this, TopIcon.Kind.SHARE).apply {
-        contentDescription = t(R.string.ui_031); setOnClickListener { share() }
+        contentDescription = t(R.string.ui_031)
+        setOnClickListener { if (haptic) it.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); share() }
     }
-    listOf<View>(tabConv, shareButton, tabRates).forEach { right.addView(it, LinearLayout.LayoutParams(dp(36), dp(44))) }
+    // 06-11: alvo de toque 44dp nos três (a partilha tinha 36dp — falhas de toque no aparelho)
+    listOf<View>(tabConv, shareButton, tabRates).forEach { right.addView(it, LinearLayout.LayoutParams(dp(44), dp(44))) }
     bar.addView(right, FrameLayout.LayoutParams(WC, WC, Gravity.END or Gravity.CENTER_VERTICAL).apply { marginEnd = dp(4) })
     root.addView(bar, LinearLayout.LayoutParams(MP, dp(56)))   // altura FIXA 56dp (Paulo 17:36:12)
 

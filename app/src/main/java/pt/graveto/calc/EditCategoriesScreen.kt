@@ -54,7 +54,7 @@ internal fun MainActivity.openCategoryEditor() {
         setPadding(0, dp(16), 0, dp(10))
     }, LinearLayout.LayoutParams(MP, WC))
 
-    val gridHolder = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, dp(12), 0) }
+    val gridHolder = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, dp(12), dp(80)) }   // 06-11 06:45 ponto 5: padding de fundo — última linha + nomes sobem acima da borda
     panel.addView(ScrollView(this).apply { addView(gridHolder, LinearLayout.LayoutParams(MP, WC)) },
         LinearLayout.LayoutParams(MP, 0, 1f))
 
@@ -196,16 +196,101 @@ private fun cellIndexAt(cells: List<View>, rawX: Float, rawY: Float): Int {
     return -1
 }
 
+
+/** Folha INFERIOR padronizada (Paulo 06-11 06:40 ponto 2): 60% da contentBox,
+ * título centrado, corpo em ScrollView, sobe do fundo e expande acima do
+ * teclado — o MESMO formato da folha «Nova categoria». Usa sheet/scrim:
+ * uma folha de cada vez; closeSheet()/dim/voltar fecham-na. */
+internal fun MainActivity.dialogSheet(title: String, buildBody: (LinearLayout) -> Unit) {
+    if (sheet != null) return
+    val box = contentBox
+    val panelHeight = (box.height * 0.60f).toInt()
+    val dim = View(this).apply {
+        setBackgroundColor(0x59000000.toInt()); alpha = 0f
+        setOnClickListener { closeSheet() }
+    }
+    box.addView(dim, FrameLayout.LayoutParams(MP, MP))
+    scrim = dim
+    val panel = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = GradientDrawable().apply {
+            setColor(0xFF1C1C20.toInt())
+            cornerRadii = floatArrayOf(dp(16).toFloat(), dp(16).toFloat(), dp(16).toFloat(), dp(16).toFloat(), 0f, 0f, 0f, 0f)
+        }
+        elevation = dp(8).toFloat()
+    }
+    panel.addView(TextView(this).apply {
+        text = title; textSize = 17f; setTextColor(Color.WHITE)
+        setTypeface(typeface, android.graphics.Typeface.BOLD); gravity = Gravity.CENTER
+        setPadding(0, dp(16), 0, dp(10))
+    }, LinearLayout.LayoutParams(MP, WC))
+    val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), 0, dp(20), dp(16)) }
+    buildBody(wrap)
+    panel.addView(ScrollView(this).apply { addView(wrap, LinearLayout.LayoutParams(MP, WC)) },
+        LinearLayout.LayoutParams(MP, 0, 1f))
+    val lp = FrameLayout.LayoutParams(MP, panelHeight, Gravity.BOTTOM)
+    box.addView(panel, lp)
+    sheet = panel
+    panel.translationY = panelHeight.toFloat()
+    panel.animate().translationY(0f).setDuration(250)
+        .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+    dim.animate().alpha(1f).setDuration(200).start()
+    trackImeAboveKeyboard(panel, box, lp, panelHeight) { sheet === panel }
+}
+
 /** Popup de alteração de cor/ícone de uma categoria existente. */
 internal fun MainActivity.showEditCategoryDialog(idx: Int, gridHolder: LinearLayout) {
+    // Paulo 06-11 06:40 (pontos 3+4): o «Editar» passa a ser a MESMA folha
+    // inferior de 60% que o «Nova categoria» — paleta por cima da grelha de
+    // ícones (sempre visível e a deslizar na horizontal), botões fixos em
+    // baixo, expansão acima do teclado. Sem janela central. Sem campo de
+    // nome: renomear quebraria os registos do Histórico (guardam o nome).
+    if (sheet != null) return
     val cat = categories[idx]
     var newIcon = cat.icon; var newCor = cat.cor
-    val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(16), dp(20), dp(6)) }
-    wrap.addView(TextView(this).apply {
+    val box = contentBox
+    val panelHeight = (box.height * 0.60f).toInt()
+    val dim = View(this).apply {
+        setBackgroundColor(0x59000000.toInt()); alpha = 0f
+        setOnClickListener { closeSheet() }
+    }
+    box.addView(dim, FrameLayout.LayoutParams(MP, MP))
+    scrim = dim
+    val panel = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = GradientDrawable().apply {
+            setColor(0xFF1C1C20.toInt())
+            cornerRadii = floatArrayOf(dp(16).toFloat(), dp(16).toFloat(), dp(16).toFloat(), dp(16).toFloat(), 0f, 0f, 0f, 0f)
+        }
+        elevation = dp(8).toFloat()
+    }
+    panel.addView(TextView(this).apply {
         text = cat.nome; textSize = 17f; setTextColor(Color.WHITE)
-        setTypeface(typeface, android.graphics.Typeface.BOLD); setPadding(0, 0, 0, dp(12))
-    })
-    val iconGrid = GridLayout(this).apply { columnCount = 5 }
+        setTypeface(typeface, android.graphics.Typeface.BOLD); gravity = Gravity.CENTER
+        setPadding(0, dp(16), 0, dp(10))
+    }, LinearLayout.LayoutParams(MP, WC))
+
+    val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), 0, dp(20), 0) }
+    val corRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0, dp(10), 0, dp(4)) }
+    val corViews = ArrayList<View>()
+    (PALETTE_VIBRANT + PALETTE_PASTEL + PALETTE_MONOCHROME).distinct().forEach { cor ->
+        val cv = View(this).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL; setColor(cor)
+                if (cor == newCor) setStroke(dp(2), Color.WHITE)
+            }
+            setOnClickListener {
+                newCor = cor
+                corViews.forEach { v -> (v.background as GradientDrawable).setStroke(0, Color.TRANSPARENT) }
+                (it.background as GradientDrawable).setStroke(dp(2), Color.WHITE)
+            }
+        }
+        corViews.add(cv)
+        corRow.addView(cv, LinearLayout.LayoutParams(dp(30), dp(30)).apply { setMargins(dp(3), 0, dp(3), 0) })
+    }
+    wrap.addView(android.widget.HorizontalScrollView(this).apply { addView(corRow) }, LinearLayout.LayoutParams(MP, WC))
+
+    val iconGrid = GridLayout(this).apply { columnCount = 5; setPadding(0, dp(12), 0, 0) }
     val iconViews = ArrayList<ImageView>()
     CAT_ICONS.forEach { ic ->
         val iv = ImageView(this).apply {
@@ -226,41 +311,42 @@ internal fun MainActivity.showEditCategoryDialog(idx: Int, gridHolder: LinearLay
             width = dp(52); height = dp(52); setMargins(dp(3), dp(3), dp(3), dp(3))
         })
     }
-    val corRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10), 0, dp(6)) }
-    val corViews = ArrayList<View>()
-    (PALETTE_VIBRANT + PALETTE_PASTEL + PALETTE_MONOCHROME).distinct().forEach { cor ->
-        val cv = View(this).apply {
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL; setColor(cor)
-                if (cor == newCor) setStroke(dp(2), Color.WHITE)
-            }
-            setOnClickListener {
-                newCor = cor
-                corViews.forEach { v -> (v.background as GradientDrawable).setStroke(0, Color.TRANSPARENT) }
-                (it.background as GradientDrawable).setStroke(dp(2), Color.WHITE)
-            }
-        }
-        corViews.add(cv)
-        corRow.addView(cv, LinearLayout.LayoutParams(dp(30), dp(30)).apply { setMargins(dp(3), 0, dp(3), 0) })
-    }
-    // Paulo 06-11 05:50: cores VISÍVEIS e SELECIONÁVEIS primeiro — a paleta fica
-    // acima da grelha de 19 ícones (que desliza) e o ScrollView vertical cortava
-    // o excesso horizontal; HorizontalScrollView deixa percorrer todas as cores.
-    wrap.addView(android.widget.HorizontalScrollView(this).apply { addView(corRow) }, LinearLayout.LayoutParams(MP, WC))
     wrap.addView(iconGrid, LinearLayout.LayoutParams(MP, WC))
 
-    val dlg = AlertDialog.Builder(this).setView(wrap)
-        .setNegativeButton(t(R.string.ui_006), null)
-        .setPositiveButton(t(R.string.ui_007)) { _, _ ->
+    val btnRow = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+        setPadding(0, dp(14), 0, dp(14))
+    }
+    btnRow.addView(TextView(this).apply {
+        text = t(R.string.ui_006); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+        setTypeface(typeface, android.graphics.Typeface.BOLD)
+        background = GradientDrawable().apply { setColor(0xFF5A5A62.toInt()); cornerRadius = dp(22).toFloat() }
+        setOnClickListener { closeSheet() }
+    }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(0, 0, dp(6), 0) })
+    btnRow.addView(TextView(this).apply {
+        text = t(R.string.ui_007); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+        setTypeface(typeface, android.graphics.Typeface.BOLD)
+        background = GradientDrawable().apply { setColor(0xFF34C759.toInt()); cornerRadius = dp(22).toFloat() }
+        setOnClickListener {
             categories[idx] = cat.copy(icon = newIcon, cor = newCor)
             saveCategories(); refreshActionBar(); fillEditorGrid(gridHolder)
-        }.create()
-    dlg.setOnShowListener {
-        dlg.window?.setBackgroundDrawable(GradientDrawable().apply { setColor(0xFF2B2B30.toInt()); cornerRadius = dp(18).toFloat() })
-        dlg.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(0xFF34C759.toInt())
-        dlg.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(0xFF9AA1AB.toInt())
-    }
-    dlg.show()
+            closeSheet()
+            toast(t(R.string.ui_014))
+        }
+    }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(6), 0, 0, 0) })
+
+    panel.addView(ScrollView(this).apply { addView(wrap, LinearLayout.LayoutParams(MP, WC)) },
+        LinearLayout.LayoutParams(MP, 0, 1f))
+    panel.addView(btnRow, LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(20), 0, dp(20), 0) })
+
+    val lp = FrameLayout.LayoutParams(MP, panelHeight, Gravity.BOTTOM)
+    box.addView(panel, lp)
+    sheet = panel
+    panel.translationY = panelHeight.toFloat()
+    panel.animate().translationY(0f).setDuration(250)
+        .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+    dim.animate().alpha(1f).setDuration(200).start()
+    trackImeAboveKeyboard(panel, box, lp, panelHeight) { sheet === panel }
 }
 
 /**
@@ -430,7 +516,7 @@ internal fun MainActivity.closeCategoryEditor() {
  * isCurrent() deve identificar a folha viva (ex.: { sheet === panel }) para
  * o listener se remover depois de fechar.
  */
-private fun MainActivity.trackImeAboveKeyboard(
+internal fun MainActivity.trackImeAboveKeyboard(
     panel: View, box: FrameLayout, lp: FrameLayout.LayoutParams, baseHeight: Int,
     isCurrent: () -> Boolean
 ) {
