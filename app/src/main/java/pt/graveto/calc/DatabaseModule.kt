@@ -68,6 +68,7 @@ internal fun MainActivity.loadState() {
     savedCursor = prefs.getInt("lastCursor",expr.length).coerceIn(0,expr.length)
     base = prefs.getString("base", "EUR")!!
     haptic = prefs.getBoolean("haptic", true)
+    clearAfterSave = prefs.getBoolean("clearAfterSave", true)   // 066: defeito LIGADO
     loadCategories()    // categorias persistidas (defeito = lista aprovada, UI igual até edição)
 }
 
@@ -78,6 +79,7 @@ internal fun MainActivity.saveState() {
         .putString("sel", selected.joinToString(","))   // espelho legado; a ORIGEM é kv.sel na base
         .putString("favs", favs.joinToString(","))
         .putString("base", base).putBoolean("haptic", haptic)
+        .putBoolean("clearAfterSave", clearAfterSave)
         .putString("lastExpression",expr).putInt("activeCell",sel)
         .putString("preciseValue",retainedValue?.toString())
         .putString("lastValidResult",lastValidResult.toString())
@@ -122,10 +124,10 @@ internal fun MainActivity.refresh() {
                 history.clear(); historyFailed.clear()
                 perEur.clear(); perEur.putAll(m); updated = stamp
                 prefs.edit().putString("rates", rr.toString()).putString("updated", stamp).apply()
-                renderAll(); toast("Taxas atualizadas")
+                renderAll(); toast(t(R.string.ui_052))
             }
         } catch (e: Exception) {
-            runOnUiThread { refreshing=false; if(!onConverter) renderRates(); toast("Sem ligação: a usar as últimas taxas") }
+            runOnUiThread { refreshing=false; if(!onConverter) renderRates(); toast(t(R.string.ui_053)) }
         }
     }.apply { isDaemon = true }.start()   // neutro no Android; nos testes JVM
     // uma espera de DNS sem rede não impede o worker de terminar
@@ -223,16 +225,31 @@ internal fun MainActivity.saveExpense(categoria: String): Boolean {
     try {
         Expenses.get(this).writableDatabase.insertOrThrow("expenses", null, cv)
     } catch (e: Exception) {
-        toast("Não consegui gravar a despesa")
+        toast(t(R.string.ui_049))
         return false
     }
     lastTapAt[categoria] = now
     lastExpenseId = now                                       // id visível no aviso «Guardado»
-    // O valor NÃO é limpo (Paulo 16:14:10): fica no ecrã até o utilizador escrever
-    // um novo número; awaitingNewInput faz a 1.ª tecla iniciar um NOVO número.
+    // 066 (Paulo 02:26): «Limpar valor após guardar» (Definições, defeito ON).
+    // ON: o valor da moeda ativa volta a vazio depois de guardar; OFF: mantém
+    // (comportamento 16:14:10). AwaitingNewInput continua: a 1.ª tecla inicia
+    // um NOVO número em ambos os casos.
+    if (clearAfterSave) {
+        expr = ""; retainedValue = null; lastValidResult = 0.0
+        activeEditor?.let {
+            updatingEditor = true; it.setText(""); updatingEditor = false
+        }
+        refreshAmounts(); saveState()
+    }
     awaitingNewInput = true
     pendingNote = ""                                          // a nota é de UMA gravação só
     showSavedSnack(now, v, moeda, categoria)
+    // Animação de sucesso no numeral (Paulo 02:26, AMBOS os casos): fade
+    // out/in rápido da linha do valor guardado. A pílula «Guardado» fica intacta.
+    val savedAmountView = amountViews.getOrNull(sel)
+    savedAmountView?.animate()?.alpha(0f)?.setDuration(90)?.withEndAction {
+        savedAmountView.animate().alpha(1f).setDuration(140).start()
+    }?.start()
     return true
 }
 
@@ -294,12 +311,12 @@ internal fun MainActivity.showSavedSnack(id: Long, v: Double, moeda: String, cat
         elevation = dp(4).toFloat()
     }
     bar.addView(TextView(this).apply {
-        text = "Guardado: " + fmtValorSnack(v) + " " + moeda + " - " + categoria
+        text = t(R.string.ui_048) + fmtValorSnack(v) + " " + moeda + " - " + categoria
         textSize = 15f; setTextColor(0xFF1B1E24.toInt()); setSingleLine()
         ellipsize = android.text.TextUtils.TruncateAt.END
     }, LinearLayout.LayoutParams(0, WC, 1f))
     bar.addView(TextView(this).apply {
-        text = "Desfazer"; textSize = 15f; setTextColor(0xFF1E7BD6.toInt()); setPadding(dp(16), 0, dp(8), 0)
+        text = t(R.string.ui_047); textSize = 15f; setTextColor(0xFF1E7BD6.toInt()); setPadding(dp(16), 0, dp(8), 0)
         setOnClickListener {
             deleteExpense(this@showSavedSnack, id)            // apaga SÓ o registo deste aviso
             if (lastExpenseId == id) lastExpenseId = -1L

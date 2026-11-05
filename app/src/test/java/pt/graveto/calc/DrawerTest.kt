@@ -23,7 +23,7 @@ import java.io.FileOutputStream
  * aprovada): estrutura literal, abrir pelo ≡, fechar no toque fora e ao
  * selecionar, topbar sem «Mais», funções migradas preservadas. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], qualifiers = "xxhdpi")
+@Config(sdk = [33], qualifiers = "pt-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DrawerTest {
 

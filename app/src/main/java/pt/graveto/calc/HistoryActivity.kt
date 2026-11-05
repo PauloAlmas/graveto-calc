@@ -50,18 +50,20 @@ internal data class ExpenseRow(
     val id: Long, val valor: Double, val moeda: String, val categoria: String,
     val dataHora: Long, val nota: String, val valorEur: Double?)
 
-internal fun historyDateLabel(ts: Long): String {
+internal fun historyDateLabel(ctx: Context, ts: Long): String {
     val now = Calendar.getInstance()
     val d = Calendar.getInstance().apply { timeInMillis = ts }
     val hm = SimpleDateFormat("HH:mm", Locale("pt", "PT")).format(Date(ts))
     return when {
-        now.get(Calendar.YEAR) == d.get(Calendar.YEAR) && now.get(Calendar.DAY_OF_YEAR) == d.get(Calendar.DAY_OF_YEAR) -> "Hoje, $hm"
-        run { now.add(Calendar.DAY_OF_YEAR, -1); now.get(Calendar.YEAR) == d.get(Calendar.YEAR) && now.get(Calendar.DAY_OF_YEAR) == d.get(Calendar.DAY_OF_YEAR) } -> "Ontem, $hm"
+        now.get(Calendar.YEAR) == d.get(Calendar.YEAR) && now.get(Calendar.DAY_OF_YEAR) == d.get(Calendar.DAY_OF_YEAR) -> "${ctx.t(R.string.ui_038)} $hm"
+        run { now.add(Calendar.DAY_OF_YEAR, -1); now.get(Calendar.YEAR) == d.get(Calendar.YEAR) && now.get(Calendar.DAY_OF_YEAR) == d.get(Calendar.DAY_OF_YEAR) } -> "${ctx.t(R.string.ui_039)} $hm"
         else -> SimpleDateFormat("dd/MM, HH:mm", Locale("pt", "PT")).format(Date(ts))
     }
 }
 
 class HistoryActivity : Activity() {
+    override fun attachBaseContext(base: android.content.Context) { super.attachBaseContext(languageContext(base)) }
+
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     private lateinit var listBox: LinearLayout
@@ -120,7 +122,7 @@ class HistoryActivity : Activity() {
         top.addView(BackArrow(this).apply { setOnClickListener { finish() } },
             LinearLayout.LayoutParams(dp(24), dp(24)))  // regra 2: seta ← padrão 24dp
         top.addView(TextView(this).apply {
-            text = "Registos Recentes"; textSize = 18f; setTextColor(Color.WHITE)
+            text = t(R.string.ui_037); textSize = 18f; setTextColor(Color.WHITE)
             setTypeface(typeface, Typeface.BOLD); setSingleLine()
         }, LinearLayout.LayoutParams(HWC, HWC).apply { marginStart = dp(16) })   // gap 16dp após a seta
         top.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))             // empurra o Limpar p/ a direita
@@ -160,7 +162,7 @@ class HistoryActivity : Activity() {
 
     private fun renderRows() {
         chipsBox.removeAllViews()
-        listOf("Hoje" to FiltroDia.HOJE, "Ontem" to FiltroDia.ONTEM, "Tudo" to FiltroDia.TUDO)
+        listOf(t(R.string.ui_038) to FiltroDia.HOJE, t(R.string.ui_039) to FiltroDia.ONTEM, t(R.string.ui_040) to FiltroDia.TUDO)
             .forEachIndexed { i, (rotulo, f) ->
                 chipsBox.addView(chip(rotulo, f), LinearLayout.LayoutParams(HWC, HWC).apply {
                     if (i > 0) marginStart = dp(8)
@@ -168,16 +170,16 @@ class HistoryActivity : Activity() {
             }
         listBox.removeAllViews()
         resumoBox.removeAllViews()
-        clearBtn.text = "Limpar " + rotuloFiltro()   // texto dinâmico (05-11 21:35)
+        clearBtn.text = t(R.string.ui_041) + rotuloFiltro()   // texto dinâmico (05-11 21:35)
         val todas = listExpenses(this)
         val (ini, fim) = boundsFiltro()              // MESMO critério na lista, no X e no apagar
         val rows = todas.filter { it.dataHora >= ini && it.dataHora < fim }
         if (rows.isEmpty()) {
             listBox.addView(TextView(this).apply {
                 text = when {
-                    todas.isEmpty() -> "Ainda sem registos."
-                    filtro == FiltroDia.HOJE -> "Sem registos hoje."
-                    else -> "Sem registos ontem."
+                    todas.isEmpty() -> t(R.string.ui_042)
+                    filtro == FiltroDia.HOJE -> t(R.string.ui_043)
+                    else -> t(R.string.ui_044)
                 }
                 textSize = 16f; setTextColor(0x99FFFFFF.toInt())
                 gravity = Gravity.CENTER; setPadding(0, dp(40), 0, 0)
@@ -195,7 +197,7 @@ class HistoryActivity : Activity() {
         val total = rows.mapNotNull { eurDe(it) }.sum()
         val incompletos = rows.count { eurDe(it) == null }
         val rotulo = when (filtro) {
-            FiltroDia.HOJE -> "Total Hoje"; FiltroDia.ONTEM -> "Total Ontem"; FiltroDia.TUDO -> "Total Geral"
+            FiltroDia.HOJE -> t(R.string.total_today); FiltroDia.ONTEM -> t(R.string.total_yesterday); FiltroDia.TUDO -> t(R.string.total_all)
         }
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -207,7 +209,7 @@ class HistoryActivity : Activity() {
             textSize = 18f; setTextColor(Color.WHITE); setTypeface(typeface, Typeface.BOLD)
         })
         if (incompletos > 0) card.addView(TextView(this).apply {
-            text = "+$incompletos registo(s) sem valor EUR — não somados"
+            text = t(R.string.incomplete_records, incompletos)
             textSize = 12f; setTextColor(0xFFFFC107.toInt()); setPadding(0, dp(4), 0, 0)
         })
         // pílulas por categoria com gastos no período (maiores totais primeiro)
@@ -243,7 +245,7 @@ class HistoryActivity : Activity() {
     }
 
     private fun rotuloFiltro(): String = when (filtro) {
-        FiltroDia.HOJE -> "Hoje"; FiltroDia.ONTEM -> "Ontem"; FiltroDia.TUDO -> "Tudo"
+        FiltroDia.HOJE -> t(R.string.ui_038); FiltroDia.ONTEM -> t(R.string.ui_039); FiltroDia.TUDO -> t(R.string.ui_040)
     }
 
     private fun boundsFiltro(): Pair<Long, Long> = when (filtro) {
@@ -260,10 +262,10 @@ class HistoryActivity : Activity() {
         val (ini, fim) = boundsFiltro()
         val alvo = listExpenses(this).filter { it.dataHora >= ini && it.dataHora < fim }
         val dlg = AlertDialog.Builder(this)
-            .setTitle("Apagar registos?")
-            .setMessage("Tens a certeza que queres apagar os ${alvo.size} registos de ${rotuloFiltro()}? Esta ação não pode ser desfeita.")
-            .setNegativeButton("Cancelar", null)
-            .setPositiveButton("Apagar") { _, _ ->
+            .setTitle(t(R.string.ui_046))
+            .setMessage(t(R.string.delete_records_confirm, alvo.size, rotuloFiltro()))
+            .setNegativeButton(t(R.string.ui_006), null)
+            .setPositiveButton(t(R.string.ui_010)) { _, _ ->
                 if (filtro == FiltroDia.TUDO) deleteAllExpenses(this)
                 else deleteExpensesInRange(this, ini, fim)
                 renderRows()
@@ -273,7 +275,7 @@ class HistoryActivity : Activity() {
         })
         fun pinta(v: View) {
             if (v is TextView) when (v.text) {
-                "Apagar registos?" -> v.setTextColor(Color.WHITE)
+                t(R.string.ui_046) -> v.setTextColor(Color.WHITE)
                 else -> if (v.text.startsWith("Tens a certeza")) v.setTextColor(0xFFE6E1E5.toInt())
             }
             if (v is android.view.ViewGroup) for (i in 0 until v.childCount) pinta(v.getChildAt(i))
@@ -317,7 +319,7 @@ class HistoryActivity : Activity() {
         card.addView(mid, LinearLayout.LayoutParams(0, HWC, 1f))
         val right = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.END }
         right.addView(TextView(this).apply {
-            text = historyDateLabel(r.dataHora); textSize = 12f; setTextColor(0xFF9AA1AB.toInt()); setSingleLine()
+            text = historyDateLabel(this@HistoryActivity, r.dataHora); textSize = 12f; setTextColor(0xFF9AA1AB.toInt()); setSingleLine()
         })
         val eurText = when {
             r.moeda == "EUR" -> null                                          // EUR em EUR: já mostrado ao centro — só UMA vez (Paulo 06-11)

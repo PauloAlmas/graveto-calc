@@ -30,13 +30,13 @@ internal fun MainActivity.showNoteDialog() {
         setPadding(dp(20), dp(18), dp(20), dp(16))
     }
     wrap.addView(TextView(this).apply {
-        text = "Adicionar nota para ${fmt(v)} $code"
+        text = t(R.string.note_for, fmt(v), code)
         textSize = 17f; setTextColor(Color.WHITE); setTypeface(typeface, android.graphics.Typeface.BOLD)
         gravity = Gravity.CENTER
         setPadding(0, 0, 0, dp(14))
     })
     val input = EditText(this).apply {
-        hint = "Ex: Almoço com João..."
+        hint = t(R.string.ui_074)
         setHintTextColor(0x66FFFFFF); setTextColor(Color.WHITE); textSize = 15f
         setSingleLine(); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
         setText(pendingNote); setSelection(text.length)
@@ -55,13 +55,13 @@ internal fun MainActivity.showNoteDialog() {
         setPadding(0, dp(14), 0, 0)
     }
     btnRow.addView(TextView(this).apply {
-        text = "Cancelar"; textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+        text = t(R.string.ui_006); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
         setTypeface(typeface, android.graphics.Typeface.BOLD)
         background = GradientDrawable().apply { setColor(0xFF5A5A62.toInt()); cornerRadius = dp(22).toFloat() }
         setOnClickListener { dlg.dismiss() }
     }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(0, 0, dp(6), 0) })
     btnRow.addView(TextView(this).apply {
-        text = "Guardar"; textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+        text = t(R.string.ui_007); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
         setTypeface(typeface, android.graphics.Typeface.BOLD)
         background = GradientDrawable().apply { setColor(0xFF34C759.toInt()); cornerRadius = dp(22).toFloat() }
         setOnClickListener {
@@ -70,7 +70,7 @@ internal fun MainActivity.showNoteDialog() {
             dlg.dismiss()
             // Feedback pedido (Paulo 16:59:30): Toast no TOPO ao guardar.
             // A nota continua PENDENTE para a próxima despesa — nada é inserido na DB aqui.
-            if (nota.isNotBlank()) toast("Nota guardada com sucesso!")
+            if (nota.isNotBlank()) toast(t(R.string.ui_075))
         }
     }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(6), 0, 0, 0) })
     wrap.addView(btnRow, LinearLayout.LayoutParams(MP, WC))

@@ -49,7 +49,7 @@ internal fun MainActivity.openCategoryEditor() {
         elevation = dp(8).toFloat()
     }
     panel.addView(TextView(this).apply {
-        text = "EDIT CATEGORIES"; textSize = 17f; setTextColor(Color.WHITE)
+        text = t(R.string.ui_003); textSize = 17f; setTextColor(Color.WHITE)
         setTypeface(typeface, android.graphics.Typeface.BOLD); gravity = Gravity.CENTER
         setPadding(0, dp(16), 0, dp(10))
     }, LinearLayout.LayoutParams(MP, WC))
@@ -76,10 +76,10 @@ internal fun MainActivity.openCategoryEditor() {
                 // Efeito amplo declarado: re-tinta TODAS as categorias. Só aplica
                 // depois de confirmar; Cancelar não muda nada.
                 android.app.AlertDialog.Builder(this@openCategoryEditor)
-                    .setTitle("Paleta $label")
-                    .setMessage("Aplicar a paleta «$label» muda a cor de TODAS as categorias. As cores personalizadas atuais são substituídas.")
-                    .setNegativeButton("Cancelar", null)
-                    .setPositiveButton("Aplicar") { _, _ -> applyPalette(palette); fillEditorGrid(gridHolder) }
+                    .setTitle(t(R.string.palette_title, label))
+                    .setMessage(t(R.string.palette_confirm, label))
+                    .setNegativeButton(t(R.string.ui_006), null)
+                    .setPositiveButton(t(R.string.ui_008)) { _, _ -> applyPalette(palette); fillEditorGrid(gridHolder) }
                     .show()
             }
         }, LinearLayout.LayoutParams(WC, WC).apply { setMargins(dp(4), 0, dp(4), 0) })
@@ -125,7 +125,7 @@ internal fun MainActivity.fillEditorGrid(gridHolder: LinearLayout) {
         val p = dp(13); setPadding(p, p, p, p)
     }, LinearLayout.LayoutParams(dp(52), dp(52)))
     plus.addView(TextView(this).apply {
-        text = "Adicionar"; textSize = 11f; setTextColor(0xB3FFFFFF.toInt())
+        text = t(R.string.ui_005); textSize = 11f; setTextColor(0xB3FFFFFF.toInt())
         gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0)
     })
     plus.setOnClickListener { openNewCategorySheet() }
@@ -245,8 +245,8 @@ internal fun MainActivity.showEditCategoryDialog(idx: Int, gridHolder: LinearLay
     wrap.addView(ScrollView(this).apply { addView(corRow) }, LinearLayout.LayoutParams(MP, WC))
 
     val dlg = AlertDialog.Builder(this).setView(wrap)
-        .setNegativeButton("Cancelar", null)
-        .setPositiveButton("Guardar") { _, _ ->
+        .setNegativeButton(t(R.string.ui_006), null)
+        .setPositiveButton(t(R.string.ui_007)) { _, _ ->
             categories[idx] = cat.copy(icon = newIcon, cor = newCor)
             saveCategories(); refreshActionBar(); fillEditorGrid(gridHolder)
         }.create()
@@ -287,14 +287,14 @@ internal fun MainActivity.openNewCategorySheet() {
         elevation = dp(8).toFloat()
     }
     panel.addView(TextView(this).apply {
-        text = "Nova categoria"; textSize = 17f; setTextColor(Color.WHITE)
+        text = t(R.string.ui_002); textSize = 17f; setTextColor(Color.WHITE)
         setTypeface(typeface, android.graphics.Typeface.BOLD); gravity = Gravity.CENTER
         setPadding(0, dp(16), 0, dp(10))
     }, LinearLayout.LayoutParams(MP, WC))
 
     val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), 0, dp(20), 0) }
     val nameInput = EditText(this).apply {
-        hint = "Nome (ex: Café)"; setHintTextColor(0x66FFFFFF); setTextColor(Color.WHITE); textSize = 15f
+        hint = t(R.string.ui_011); setHintTextColor(0x66FFFFFF); setTextColor(Color.WHITE); textSize = 15f
         setSingleLine(); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
         background = GradientDrawable().apply {
             setColor(0xFF3A3A40.toInt()); cornerRadius = dp(10).toFloat()
@@ -353,26 +353,26 @@ internal fun MainActivity.openNewCategorySheet() {
         setPadding(0, dp(14), 0, dp(14))
     }
     btnRow.addView(TextView(this).apply {
-        text = "Cancelar"; textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+        text = t(R.string.ui_006); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
         setTypeface(typeface, android.graphics.Typeface.BOLD)
         background = GradientDrawable().apply { setColor(0xFF5A5A62.toInt()); cornerRadius = dp(22).toFloat() }
         setOnClickListener { closeSheet() }
     }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(0, 0, dp(6), 0) })
     btnRow.addView(TextView(this).apply {
-        text = "Guardar"; textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+        text = t(R.string.ui_007); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
         setTypeface(typeface, android.graphics.Typeface.BOLD)
         background = GradientDrawable().apply { setColor(0xFF34C759.toInt()); cornerRadius = dp(22).toFloat() }
         setOnClickListener {
             val nome = nameInput.text.toString().trim()
             when {
-                nome.isBlank() -> toast("Falta o nome da categoria")
-                categories.any { it.nome.equals(nome, true) } -> toast("Já existe uma categoria com esse nome")
+                nome.isBlank() -> toast(t(R.string.ui_012))
+                categories.any { it.nome.equals(nome, true) } -> toast(t(R.string.ui_013))
                 else -> {
                     categories.add(CatDef(nome, newIcon, newCor))
                     saveCategories(); refreshActionBar()
                     editorGridBox?.let { fillEditorGrid(it) }   // editor aberto: grelha atualiza
                     closeSheet()
-                    toast("Categoria guardada")
+                    toast(t(R.string.ui_014))
                 }
             }
         }

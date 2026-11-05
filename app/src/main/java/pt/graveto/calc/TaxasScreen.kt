@@ -29,7 +29,7 @@ import kotlin.math.abs
 
 internal fun MainActivity.renderRates() {
     ratesBox.removeAllViews()
-    val status=TextView(this).apply { text=if(refreshing) "A atualizar…" else "Puxa para atualizar"; textSize=13f; setTextColor(0xCCFFFFFF.toInt()); gravity=Gravity.CENTER; setPadding(0,dp(8),0,dp(8)) }
+    val status=TextView(this).apply { text=if(refreshing) t(R.string.ui_055) else t(R.string.ui_056); textSize=13f; setTextColor(0xCCFFFFFF.toInt()); gravity=Gravity.CENTER; setPadding(0,dp(8),0,dp(8)) }
     refreshLabel=status
     ratesBox.addView(status)
     fun btn(txt: String, click: () -> Unit) = TextView(this).apply {
@@ -39,25 +39,25 @@ internal fun MainActivity.renderRates() {
         setOnClickListener { click() }
     }
     val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-    head.addView(btn("Base: $base ▸") { pick("Moeda base") { base = it; saveState(); renderRates() } })
-    head.addView(TextView(this).apply { text = "Atualizado: $updated"; textSize = 12f; setTextColor(0xCCFFFFFF.toInt()); gravity = Gravity.END },
+    head.addView(btn("Base: $base ▸") { pick(t(R.string.base_currency)) { base = it; saveState(); renderRates() } })
+    head.addView(TextView(this).apply { text = t(R.string.updated_at, updated); textSize = 12f; setTextColor(0xCCFFFFFF.toInt()); gravity = Gravity.END },
         LinearLayout.LayoutParams(0, WC, 1f).apply { marginStart = dp(8) })
     ratesBox.addView(head)
     val two = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-    two.addView(btn("＋ Taxas personalizadas") { customsDialog() }, LinearLayout.LayoutParams(0, WC, 1f).apply { setMargins(0, dp(8), dp(4), dp(8)) })
-    two.addView(btn("★ Favoritas") { pick("Adicionar/remover favorita") { toggleFav(it); renderRates() } }, LinearLayout.LayoutParams(0, WC, 1f).apply { setMargins(dp(4), dp(8), 0, dp(8)) })
+    two.addView(btn(t(R.string.add_custom)) { customsDialog() }, LinearLayout.LayoutParams(0, WC, 1f).apply { setMargins(0, dp(8), dp(4), dp(8)) })
+    two.addView(btn(t(R.string.favourites_button)) { pick(t(R.string.toggle_favourite)) { toggleFav(it); renderRates() } }, LinearLayout.LayoutParams(0, WC, 1f).apply { setMargins(dp(4), dp(8), 0, dp(8)) })
     ratesBox.addView(two)
 
     val pairKey="$chartCode/$base/$chartPeriod"
     val points=history[pairKey]
     val stats=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL }
     val statValues=if(points != null) listOf(points.minOf { it.second },points.maxOf { it.second },points.map { it.second }.average()) else listOf(null,null,null)
-    listOf("Mínimo","Máximo","Média").forEachIndexed { i,label ->
+    listOf(t(R.string.min),t(R.string.max),t(R.string.avg)).forEachIndexed { i,label ->
         stats.addView(TextView(this).apply {
             text=label+"\n"+(statValues[i]?.let { "%.4f".format(it) } ?: "-")
             textSize=11f; gravity=Gravity.CENTER
             setTextColor(listOf(0xFFFF8A78.toInt(),0xFF60B8FF.toInt(),0xFFCCCCD5.toInt())[i])
-            contentDescription="$label de 100 $chartCode em $base no período $chartPeriod"
+            contentDescription=t(R.string.chart_description, label, chartCode, base, chartPeriod)
         },LinearLayout.LayoutParams(0,MP,1f))
     }
     ratesBox.addView(stats,LinearLayout.LayoutParams(MP,dp(36)))
@@ -69,7 +69,7 @@ internal fun MainActivity.renderRates() {
             text=period; textSize=12f; gravity=Gravity.CENTER; setTextColor(Color.WHITE)
             if(chartPeriod==period) background=GradientDrawable().apply { setColor(0x664AABF5); cornerRadius=dp(14).toFloat() }
             setOnClickListener { chartPeriod=period; renderRates() }
-            contentDescription="Histórico $period"
+            contentDescription=t(R.string.history_period, period)
         },LinearLayout.LayoutParams(0,MP,1f))
     }
     panel.addView(periods,LinearLayout.LayoutParams(MP,dp(32)))
@@ -79,17 +79,17 @@ internal fun MainActivity.renderRates() {
         panel.addView(plot,LinearLayout.LayoutParams(MP,0,1f))
     } else {
         panel.addView(TextView(this).apply {
-            text=if(pairKey in historyFailed) "Sem histórico neste par/período." else "A carregar histórico…"
+            text=if(pairKey in historyFailed) t(R.string.ui_063) else t(R.string.ui_064)
             textSize=13f; setTextColor(Color.WHITE); gravity=Gravity.CENTER
         },LinearLayout.LayoutParams(MP,0,1f))
         if(pairKey !in historyFailed) loadHistory(chartCode,base,chartPeriod)
     }
     ratesBox.addView(panel,LinearLayout.LayoutParams(MP,dp(175)))
     ratesBox.addView(TextView(this).apply {
-        text="100 $chartCode em $base · Frankfurter · diário"
+        text=t(R.string.chart_source, chartCode, base)
         textSize=11f; setTextColor(0xCCFFFFFF.toInt()); setSingleLine()
     })
-    ratesBox.addView(TextView(this).apply { text="Toca numa moeda para ver o gráfico; toque longo para favorita."; textSize=12f; setTextColor(0xCCFFFFFF.toInt()); setPadding(0,dp(8),0,dp(8)) })
+    ratesBox.addView(TextView(this).apply { text=t(R.string.ui_065); textSize=12f; setTextColor(0xCCFFFFFF.toInt()); setPadding(0,dp(8),0,dp(8)) })
 
     fun label(s: String) = TextView(this).apply { text = s; textSize = 15f; setTextColor(0xB3FFFFFF.toInt()); setPadding(0, dp(10), 0, dp(4)) }
     fun item(c: String) = TextView(this).apply {
@@ -104,8 +104,8 @@ internal fun MainActivity.renderRates() {
 
     val all = allCodes()
     val fl = favs.filter { it in all }
-    if (fl.isNotEmpty()) { ratesBox.addView(label("Favoritas")); fl.forEach { addItem(it) } }
-    ratesBox.addView(label("A a Z (toque longo = favorita)"))
+    if (fl.isNotEmpty()) { ratesBox.addView(label(t(R.string.ui_061))); fl.forEach { addItem(it) } }
+    ratesBox.addView(label(t(R.string.ui_062)))
     all.forEach { addItem(it) }
 }
 

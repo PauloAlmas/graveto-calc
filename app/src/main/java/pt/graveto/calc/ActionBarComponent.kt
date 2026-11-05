@@ -48,9 +48,17 @@ private fun MainActivity.fillActionBar(bar: LinearLayout) {
     for (i in 0 until 10) {   // 7 categorias + Lápis + ⊞ (Todas) + «+» (Nova categoria) — Paulo 06-11
         // Slots 0-6: primeiras 7 categorias do modelo (ordem editável no editor);
         // 7 = Lápis (nota), 8 = «+» (o «+» verde pedido vive DENTRO do editor).
+        // 065: divisor vertical ténue separa as 7 CATEGORIAS das 3 AÇÕES.
+        if (i == 7) {
+            bar.addView(View(this).apply { setBackgroundColor(0x33FFFFFF) },
+                LinearLayout.LayoutParams(dp(1), MP).apply {
+                    setMargins(dp(3), dp(9), dp(3), dp(9))
+                })
+        }
         val cat = if (i < 7) categories.getOrNull(i) else null
         val slot = FrameLayout(this)
         val circle = ImageView(this).apply {
+            addTapRipple()
             when {
                 cat != null -> {
                     background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(cat.cor) }
@@ -74,9 +82,10 @@ private fun MainActivity.fillActionBar(bar: LinearLayout) {
                     }
                 }
                 i == 7 -> {
-                    background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xFF9AA1AB.toInt()) }
+                    // 065 (Paulo 06-11 02:18): ações FLAT — sem bola viva; glifo claro
+                    background = null
                     setImageResource(R.drawable.ic_cat_pencil)
-                    contentDescription = "Adicionar nota"
+                    contentDescription = t(R.string.ui_000)
                     setOnClickListener {
                         if (haptic) it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                         it.animate().scaleX(0.8f).scaleY(0.8f).setDuration(100).withEndAction {
@@ -86,9 +95,9 @@ private fun MainActivity.fillActionBar(bar: LinearLayout) {
                     }
                 }
                 i == 8 -> { // ⊞ grelha: TODAS as categorias; toque numa grava e fecha (Paulo 06-11: ícone de grelha)
-                    background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xFF9AA1AB.toInt()) }
+                    background = null   // 065: flat
                     setImageResource(R.drawable.ic_cat_zgrid)
-                    contentDescription = "Todas as categorias"
+                    contentDescription = t(R.string.ui_001)
                     setOnClickListener {
                         if (haptic) it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                         it.animate().scaleX(0.8f).scaleY(0.8f).setDuration(100).withEndAction {
@@ -98,9 +107,9 @@ private fun MainActivity.fillActionBar(bar: LinearLayout) {
                     }
                 }
                 else -> { // i == 9: «+» significa ADICIONAR — abre direto a folha «Nova categoria» (Paulo 06-11)
-                    background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xFF34C759.toInt()) }
+                    background = null   // 065: flat (deixa de ser bola verde viva)
                     setImageResource(R.drawable.ic_cat_plus)
-                    contentDescription = "Nova categoria"
+                    contentDescription = t(R.string.ui_002)
                     setOnClickListener {
                         if (haptic) it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                         it.animate().scaleX(0.8f).scaleY(0.8f).setDuration(100).withEndAction {
@@ -113,8 +122,14 @@ private fun MainActivity.fillActionBar(bar: LinearLayout) {
             scaleType = ImageView.ScaleType.FIT_CENTER
             // Glifo ESCURO sobre as bolas vivas (Paulo 16:25:03): contraste garantido.
             // Os vectores são brancos; o tint aplica a cor escura sem editar os XML.
-            imageTintList = ColorStateList.valueOf(0xFF1B1E24.toInt())
-            elevation = dp(2).toFloat()   // sombra suave = profundidade (Paulo 16:18:10)
+            // 065: nas 3 AÇÕES flat (sem bola) o glifo passa a BRANCO/cinza claro
+            // para se ler sobre a barra #1E1E1E, e não há sombra (flat = sem elevação).
+            if (cat != null) {
+                imageTintList = ColorStateList.valueOf(0xFF1B1E24.toInt())
+                elevation = dp(2).toFloat()   // sombra suave = profundidade (Paulo 16:18:10)
+            } else {
+                imageTintList = ColorStateList.valueOf(0xFFE8E8EC.toInt())
+            }
             val p = dp(7)
             setPadding(p, p, p, p)
             // LONG PRESS em QUALQUER ícone abre o editor de categorias

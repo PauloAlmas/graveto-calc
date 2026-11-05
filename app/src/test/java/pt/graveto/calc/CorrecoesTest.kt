@@ -20,7 +20,7 @@ import org.robolectric.shadows.ShadowLooper
  * esta mal é para fix» 21:18:15): topbar Histórico, âncora do tooltip nas
  * pontas, display «—» sem cotação. Robolectric — não é Android real. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], qualifiers = "xxhdpi")
+@Config(sdk = [33], qualifiers = "pt-xxhdpi")
 class CorrecoesTest {
 
     private val ctx: Context get() = RuntimeEnvironment.getApplication()
