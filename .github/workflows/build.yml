@@ -33,7 +33,7 @@ jobs:
           "$ANDROID_HOME/build-tools/$BT/apksigner" sign             --ks "$RUNNER_TEMP/debug.keystore" --ks-key-alias graveto-debug             --ks-pass "pass:$KS_PASS" --key-pass "pass:$KEY_PASS"             --out app/build/outputs/apk/debug/app-debug-signed.apk             app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: GravetoCalc-0.1.33-lotes065-067-vc64-DEBUG
+          name: GravetoCalc-0.1.34-lotes065-069-vc65-DEBUG
           path: app/build/outputs/apk/debug/app-debug-signed.apk
 
   visual-qa:
@@ -46,7 +46,7 @@ jobs:
       - name: Download signed APK (mesmo run)
         uses: actions/download-artifact@v4
         with:
-          name: GravetoCalc-0.1.33-lotes065-067-vc64-DEBUG
+          name: GravetoCalc-0.1.34-lotes065-069-vc65-DEBUG
           path: apk
       - name: Enable KVM
         run: |
@@ -104,7 +104,7 @@ jobs:
             adb exec-out screencap -p > shots/s8_pt_nova.png
             sleep 4
             adb exec-out screencap -p > shots/s8b_pt_nova_settled.png
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();cand=[tuple(map(int,re.findall(r'[0-9]+',n.get('bounds')))) for n in root.iter('node') if n.get('class')=='android.widget.HorizontalScrollView'];cand=[b for b in cand if b[1]>500];print('%d %d'%(cand[-1][0]+60,(cand[-1][1]+cand[-1][3])//2) if cand else 'none')" > /tmp/color_xy.txt
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();cand=[tuple(map(int,re.findall(r'[0-9]+',n.get('bounds')))) for n in root.iter('node') if n.get('class')=='android.widget.HorizontalScrollView'];cand=[b for b in cand if b[1]>500];print('%d %d'%(cand[-1][0]+690,(cand[-1][1]+cand[-1][3])//2) if cand else 'none')" > /tmp/color_xy.txt
             CXY=$(cat /tmp/color_xy.txt); echo "color tap: $CXY"; [ "$CXY" != "none" ] && adb shell input tap $CXY
             sleep 1
             adb exec-out screencap -p > shots/s8c_cor_selecionada.png
@@ -127,8 +127,8 @@ jobs:
             adb exec-out screencap -p > shots/s10_share_chooser.png
             adb shell input keyevent 4
             sleep 2
-            F=$(adb shell run-as pt.graveto.calc.debug sh -c 'ls cache/shared-results/ | tail -1' | tr -d '\r'); echo "shared file: $F"
-            adb exec-out run-as pt.graveto.calc.debug cat cache/shared-results/$F > /tmp/shared.png 2>/dev/null; python3 -c "d=open('/tmp/shared.png','rb').read(); print('SHARE_PNG_OK bytes=%d'%len(d)) if d[:8]==b'\x89PNG\r\n\x1a\n' and len(d)>5000 else print('SHARE_PNG_BAD bytes=%d'%len(d))"; cp /tmp/shared.png shots/s10_shared_result.png || true
+            adb shell run-as pt.graveto.calc.debug ls cache/shared-results > /tmp/shared_ls.txt 2>/dev/null; cat /tmp/shared_ls.txt; F=$(tail -1 /tmp/shared_ls.txt | tr -d '\r'); echo "shared file: [$F]"
+            adb exec-out run-as pt.graveto.calc.debug cat "cache/shared-results/$F" > /tmp/shared.png 2>/dev/null; python3 -c "d=open('/tmp/shared.png','rb').read(); print('SHARE_PNG_OK bytes=%d'%len(d)) if d[:8]==b'\x89PNG\r\n\x1a\n' and len(d)>5000 else print('SHARE_PNG_BAD bytes=%d'%len(d))"; cp /tmp/shared.png shots/s10_shared_result.png || true
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text ", C," 2>/dev/null || python3 /tmp/center.py text C); adb shell input tap $XY || true
             sleep 1
             adb exec-out run-as pt.graveto.calc.debug cat databases/graveto.db > /tmp/q0.db; C0=$(python3 -c "import sqlite3;print(sqlite3.connect('/tmp/q0.db').execute('select count(*) from expenses').fetchone()[0])"); echo COUNT_BEFORE=$C0
@@ -143,8 +143,9 @@ jobs:
             adb exec-out run-as pt.graveto.calc.debug cat databases/graveto.db > /tmp/q2.db; C2=$(python3 -c "import sqlite3;print(sqlite3.connect('/tmp/q2.db').execute('select count(*) from expenses').fetchone()[0])"); echo COUNT_AFTER_ZERO=$C2
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py text C); adb shell input tap $XY
             sleep 1
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "EUR"); adb shell input tap $XY
+            adb shell input tap 720 740
             sleep 1
+            adb exec-out screencap -p > shots/s11b_eur_selecionado.png
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py text 5); adb shell input tap $XY
             sleep 1
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Supermercado); adb shell input tap $XY
