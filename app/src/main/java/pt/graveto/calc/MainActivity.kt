@@ -185,6 +185,7 @@ class MainActivity : Activity() {
     internal var categories: MutableList<CatDef> = mutableListOf()   // CategoriesModel (persistido)
     internal var actionBar: LinearLayout? = null
     internal var editorSheet: View? = null                 // editor de categorias
+    internal var editorGridBox: LinearLayout? = null         // grelha do editor (refresh pós-adição)
     internal var editorScrim: View? = null
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {

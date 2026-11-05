@@ -45,7 +45,7 @@ internal fun MainActivity.refreshActionBar() {
 }
 
 private fun MainActivity.fillActionBar(bar: LinearLayout) {
-    for (i in 0 until 9) {
+    for (i in 0 until 10) {   // 7 categorias + Lápis + ⊞ (Todas) + «+» (Nova categoria) — Paulo 06-11
         // Slots 0-6: primeiras 7 categorias do modelo (ordem editável no editor);
         // 7 = Lápis (nota), 8 = «+» (o «+» verde pedido vive DENTRO do editor).
         val cat = if (i < 7) categories.getOrNull(i) else null
@@ -85,9 +85,9 @@ private fun MainActivity.fillActionBar(bar: LinearLayout) {
                         showNoteDialog()        // modal «Adicionar nota» (Paulo 16:33:58)
                     }
                 }
-                else -> { // i == 8: «+» da barra abre a grelha de TODAS as categorias; toque numa grava e fecha (Paulo 16:42:08)
+                i == 8 -> { // ⊞ grelha: TODAS as categorias; toque numa grava e fecha (Paulo 06-11: ícone de grelha)
                     background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xFF9AA1AB.toInt()) }
-                    setImageResource(R.drawable.ic_cat_plus)
+                    setImageResource(R.drawable.ic_cat_zgrid)
                     contentDescription = "Todas as categorias"
                     setOnClickListener {
                         if (haptic) it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -95,6 +95,18 @@ private fun MainActivity.fillActionBar(bar: LinearLayout) {
                             it.animate().scaleX(1f).scaleY(1f).setDuration(100).start()
                         }.start()
                         openAllCategoriesSheet()
+                    }
+                }
+                else -> { // i == 9: «+» significa ADICIONAR — abre direto a folha «Nova categoria» (Paulo 06-11)
+                    background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xFF34C759.toInt()) }
+                    setImageResource(R.drawable.ic_cat_plus)
+                    contentDescription = "Nova categoria"
+                    setOnClickListener {
+                        if (haptic) it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                        it.animate().scaleX(0.8f).scaleY(0.8f).setDuration(100).withEndAction {
+                            it.animate().scaleX(1f).scaleY(1f).setDuration(100).start()
+                        }.start()
+                        openNewCategorySheet()
                     }
                 }
             }

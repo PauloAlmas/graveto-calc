@@ -127,11 +127,9 @@ internal fun MainActivity.openAllCategoriesSheet() {
     scrim = dim
 
     val cols = 4
-    val rows = (cats.size + cols - 1) / cols
     val density = resources.displayMetrics.density
     fun dp(v: Int) = (v * density).toInt()
-    val maxH = (box.height * 0.7f).toInt()
-    val panelH = (dp(56) + rows * dp(96) + dp(16)).coerceAtMost(maxH)
+    val panelH = (box.height * 0.60f).toInt()   // padronizado 60% (Paulo 06-11); conteúdo desliza
 
     val panel = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
@@ -180,7 +178,7 @@ internal fun MainActivity.openAllCategoriesSheet() {
         grid.addView(row)
     }
     val scroll = ScrollView(this).apply { addView(grid, LinearLayout.LayoutParams(MP, WC)) }
-    panel.addView(scroll, LinearLayout.LayoutParams(MP, WC))
+    panel.addView(scroll, LinearLayout.LayoutParams(MP, 0, 1f))
     box.addView(panel, FrameLayout.LayoutParams(MP, panelH, Gravity.BOTTOM))
     sheet = panel
     panel.translationY = panelH.toFloat()
