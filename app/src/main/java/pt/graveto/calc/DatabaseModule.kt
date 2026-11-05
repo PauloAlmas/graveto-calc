@@ -139,7 +139,7 @@ internal fun MainActivity.refresh() {
  * Singleton simples: abre na primeira utilização e acompanha a vida da app.
  * NÃO toca nas SharedPreferences existentes (estado da app fica intacto).
  */
-internal class ExpenseDb(private val appCtx: Context) : SQLiteOpenHelper(appCtx, "graveto.db", null, 3) {
+internal class ExpenseDb(private val appCtx: Context) : SQLiteOpenHelper(appCtx, "graveto.db", null, 4) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE expenses (" +
@@ -176,6 +176,21 @@ internal class ExpenseDb(private val appCtx: Context) : SQLiteOpenHelper(appCtx,
             // nomes/cores/ícones/ordem existentes; a chave das prefs fica intacta.
             importLegacyCategories(appCtx, db)
         }
+        if (oldV < 4) {
+            // Categorias de viagem (Paulo 05-11 22:08): INSERT OR IGNORE no FIM da
+            // lista — preserva SEMPRE ordem/nomes/cores existentes e os registos.
+            seedTravelCategories(db)
+        }
+    }
+}
+
+/** Seed aditivo das categorias de viagem: ignora nomes existentes (PK) e
+ * acrescenta as novas com pos a seguir à última — ordem do utilizador intacta. */
+internal fun seedTravelCategories(db: SQLiteDatabase) {
+    travelCategories().forEach { c ->
+        db.execSQL("INSERT OR IGNORE INTO categories (nome, icon, cor, pos) " +
+            "SELECT ?, ?, ?, COALESCE(MAX(pos), -1) + 1 FROM categories",
+            arrayOf(c.nome, c.icon, c.cor))
     }
 }
 
@@ -196,8 +211,10 @@ internal fun MainActivity.saveExpense(categoria: String): Boolean {
     // uma despesa nova, mesmo com o mesmo valor (ex: 3 cafés iguais).
     if (now - (lastTapAt[categoria] ?: 0L) < 400) return false
     val v = currentValue() ?: return false                    // sem valor na linha: não guarda
+    if (v == 0.0) return false                                // valor 0 NÃO grava (Paulo 06-11)
     val moeda = selected.getOrNull(sel) ?: base               // moeda da linha selecionada
-    val valorEur = conv(v, moeda, "EUR")?.takeIf { it.isFinite() }   // taxa do MOMENTO da gravação
+    // Mesma moeda (EUR em EUR): guarda só UMA vez — sem duplicar valor_eur (Paulo 06-11).
+    val valorEur = if (moeda == "EUR") null else conv(v, moeda, "EUR")?.takeIf { it.isFinite() }   // taxa do MOMENTO da gravação
     val cv = ContentValues().apply {
         put("id", now); put("valor", v); put("moeda", moeda)
         put("categoria", categoria); put("data_hora", now); put("nota", pendingNote)   // nota do modal Lápis

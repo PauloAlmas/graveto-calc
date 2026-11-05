@@ -146,7 +146,7 @@ private fun MainActivity.addNavItem(box: LinearLayout, kind: DrawerIcon.Kind, la
     row.addView(TextView(this).apply {
         text = label; textSize = 16f; setTextColor(Color.WHITE); setPadding(dp(16), 0, 0, 0)
     })
-    box.addView(row, LinearLayout.LayoutParams(MP, dp(56)).apply { setMargins(dp(12), dp(4), dp(12), dp(4)) })
+    box.addView(row, LinearLayout.LayoutParams(MP, dp(46)).apply { setMargins(dp(12), dp(2), dp(12), dp(2)) })   // mais compacto (Paulo 06-11: itens com demasiado espaço)
 }
 
 /** «Definições»: casa das opções que viviam no menu «Mais» e não são itens

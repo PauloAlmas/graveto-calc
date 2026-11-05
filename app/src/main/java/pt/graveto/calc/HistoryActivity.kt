@@ -97,6 +97,14 @@ class HistoryActivity : Activity() {
             setBackgroundColor(0xFF262128.toInt())
             fitsSystemWindows = true
         }
+        // Edge-to-edge/cutout (Paulo 06-11: topo esquerdo AINDA cortado): garante
+        // inset real da barra de status + cantos do ecrã por cima do paddingStart
+        // 16dp da TopBar — sem depender só de fitsSystemWindows.
+        root.setOnApplyWindowInsetsListener { v, insets ->
+            v.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
+                insets.systemWindowInsetRight, 0)
+            insets
+        }
         // TopBar azul — REGRAS EXATAS de Paulo (05-11-2026 21:36:19, que
         // SUBSTITUEM a centragem horizontal anterior): paddingStart 16dp na
         // barra inteira; seta ← padrão 24dp; título depois da seta com gap
@@ -312,7 +320,7 @@ class HistoryActivity : Activity() {
             text = historyDateLabel(r.dataHora); textSize = 12f; setTextColor(0xFF9AA1AB.toInt()); setSingleLine()
         })
         val eurText = when {
-            r.moeda == "EUR" -> "${AmountEditing.display(r.valor)} EUR"      // EUR em EUR = o próprio valor
+            r.moeda == "EUR" -> null                                          // EUR em EUR: já mostrado ao centro — só UMA vez (Paulo 06-11)
             r.valorEur != null -> "${AmountEditing.display(r.valorEur)} EUR" // taxa gravada no ato
             else -> null                                                      // sem taxa gravada: nada inventado
         }

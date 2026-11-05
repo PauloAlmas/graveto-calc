@@ -31,7 +31,7 @@ import android.widget.TextView
 internal fun MainActivity.openCategoryEditor() {
     if (editorSheet != null) return
     val box = contentBox
-    val panelHeight = (box.height * 0.70f).toInt()
+    val panelHeight = (box.height * 0.60f).toInt()   // padronizado 60% (Paulo 06-11)
 
     val dim = View(this).apply {
         setBackgroundColor(0x59000000.toInt()); alpha = 0f
@@ -92,6 +92,7 @@ internal fun MainActivity.openCategoryEditor() {
 
     box.addView(panel, FrameLayout.LayoutParams(MP, panelHeight, Gravity.BOTTOM))
     editorSheet = panel
+    editorGridBox = gridHolder
     fillEditorGrid(gridHolder)
     panel.translationY = panelHeight.toFloat()
     panel.animate().translationY(0f).setDuration(250)
@@ -127,7 +128,7 @@ internal fun MainActivity.fillEditorGrid(gridHolder: LinearLayout) {
         text = "Adicionar"; textSize = 11f; setTextColor(0xB3FFFFFF.toInt())
         gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0)
     })
-    plus.setOnClickListener { showAddCategoryDialog(gridHolder) }
+    plus.setOnClickListener { openNewCategorySheet() }
     grid.addView(plus, GridLayout.LayoutParams().apply { width = cellW; height = WC; setGravity(Gravity.CENTER) })
 
     gridHolder.addView(grid, LinearLayout.LayoutParams(MP, WC))
@@ -256,17 +257,41 @@ internal fun MainActivity.showEditCategoryDialog(idx: Int, gridHolder: LinearLay
     dlg.show()
 }
 
-/** Diálogo «+»: nome + ícone + cor para uma categoria nova (refeito no molde
- * exato da NoteDialog — Paulo 16:59:30: «AlertDialog igual ao da nota»,
- * Cancelar cinza / Guardar verde preenchidos, teclado libertado pelas flags). */
-internal fun MainActivity.showAddCategoryDialog(gridHolder: LinearLayout) {
+/**
+ * «Nova categoria» como BOTTOM SHEET padronizado (Paulo 06-11): mesma estrutura
+ * visual do editor/«Todas as categorias» — folha inferior escura, altura
+ * controlada 60% do ecrã, mesmos paddings. Abre pelo «+» da Action Bar e pela
+ * célula verde «+» do editor. Campos: nome + ícone + cor; Guardar valida e
+ * persiste na base (CategoriesModel), propagando para a barra e o editor.
+ */
+internal fun MainActivity.openNewCategorySheet() {
+    if (sheet != null) return
     var newIcon = CAT_ICONS[0]; var newCor = PALETTE_VIBRANT[0]
-    val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(18), dp(20), dp(16)) }
-    wrap.addView(TextView(this).apply {
+    val box = contentBox
+    val panelHeight = (box.height * 0.60f).toInt()
+
+    val dim = View(this).apply {
+        setBackgroundColor(0x59000000.toInt()); alpha = 0f
+        setOnClickListener { closeSheet() }
+    }
+    box.addView(dim, FrameLayout.LayoutParams(MP, MP))
+    scrim = dim
+
+    val panel = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = GradientDrawable().apply {
+            setColor(0xFF1C1C20.toInt())
+            cornerRadii = floatArrayOf(dp(16).toFloat(), dp(16).toFloat(), dp(16).toFloat(), dp(16).toFloat(), 0f, 0f, 0f, 0f)
+        }
+        elevation = dp(8).toFloat()
+    }
+    panel.addView(TextView(this).apply {
         text = "Nova categoria"; textSize = 17f; setTextColor(Color.WHITE)
         setTypeface(typeface, android.graphics.Typeface.BOLD); gravity = Gravity.CENTER
-        setPadding(0, 0, 0, dp(14))
-    })
+        setPadding(0, dp(16), 0, dp(10))
+    }, LinearLayout.LayoutParams(MP, WC))
+
+    val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), 0, dp(20), 0) }
     val nameInput = EditText(this).apply {
         hint = "Nome (ex: Café)"; setHintTextColor(0x66FFFFFF); setTextColor(Color.WHITE); textSize = 15f
         setSingleLine(); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
@@ -320,17 +345,15 @@ internal fun MainActivity.showAddCategoryDialog(gridHolder: LinearLayout) {
     }
     wrap.addView(android.widget.HorizontalScrollView(this).apply { addView(corRow) }, LinearLayout.LayoutParams(MP, WC))
 
-    val dlg = AlertDialog.Builder(this).setView(wrap).create()
-
     val btnRow = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-        setPadding(0, dp(14), 0, 0)
+        setPadding(0, dp(14), 0, dp(14))
     }
     btnRow.addView(TextView(this).apply {
         text = "Cancelar"; textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
         setTypeface(typeface, android.graphics.Typeface.BOLD)
         background = GradientDrawable().apply { setColor(0xFF5A5A62.toInt()); cornerRadius = dp(22).toFloat() }
-        setOnClickListener { dlg.dismiss() }
+        setOnClickListener { closeSheet() }
     }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(0, 0, dp(6), 0) })
     btnRow.addView(TextView(this).apply {
         text = "Guardar"; textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
@@ -339,12 +362,13 @@ internal fun MainActivity.showAddCategoryDialog(gridHolder: LinearLayout) {
         setOnClickListener {
             val nome = nameInput.text.toString().trim()
             when {
-                nome.isBlank() -> toast("Falta o nome da categoria")   // Toast no TOPO; diálogo fica aberto
+                nome.isBlank() -> toast("Falta o nome da categoria")
                 categories.any { it.nome.equals(nome, true) } -> toast("Já existe uma categoria com esse nome")
                 else -> {
                     categories.add(CatDef(nome, newIcon, newCor))
-                    saveCategories(); refreshActionBar(); fillEditorGrid(gridHolder)
-                    dlg.dismiss()
+                    saveCategories(); refreshActionBar()
+                    editorGridBox?.let { fillEditorGrid(it) }   // editor aberto: grelha atualiza
+                    closeSheet()
                     toast("Categoria guardada")
                 }
             }
@@ -352,16 +376,21 @@ internal fun MainActivity.showAddCategoryDialog(gridHolder: LinearLayout) {
     }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(6), 0, 0, 0) })
     wrap.addView(btnRow, LinearLayout.LayoutParams(MP, WC))
 
-    dlg.setOnShowListener {
-        dlg.window?.setBackgroundDrawable(GradientDrawable().apply {
-            setColor(0xFF2B2B30.toInt()); cornerRadius = dp(18).toFloat()
-        })
-        // Libertar o teclado (a activity usa stateAlwaysHidden|adjustNothing):
-        // sem isto o campo podia não receber foco/teclado no telemóvel.
-        dlg.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
+    panel.addView(ScrollView(this).apply { addView(wrap, LinearLayout.LayoutParams(MP, WC)) },
+        LinearLayout.LayoutParams(MP, 0, 1f))
+
+    box.addView(panel, FrameLayout.LayoutParams(MP, panelHeight, Gravity.BOTTOM))
+    sheet = panel
+    panel.translationY = panelHeight.toFloat()
+    panel.animate().translationY(0f).setDuration(250)
+        .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+    dim.animate().alpha(1f).setDuration(200).start()
+    // Teclado: a activity usa stateAlwaysHidden — pedir foco + IME explicitamente.
+    nameInput.post {
         nameInput.requestFocus()
+        val imm = getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+        imm.showSoftInput(nameInput, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
     }
-    dlg.show()
 }
 
 internal fun MainActivity.closeCategoryEditor() {

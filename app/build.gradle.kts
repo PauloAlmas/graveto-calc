@@ -18,8 +18,8 @@ android {
         applicationId = "pt.graveto.calc"
         minSdk = 24
         targetSdk = 34
-        versionCode = 59
-        versionName = "0.1.28"
+        versionCode = 60
+        versionName = "0.1.29"
         manifestPlaceholders["appLabel"] = "Graveto Calc"
     }
 

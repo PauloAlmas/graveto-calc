@@ -23,7 +23,13 @@ internal data class CatDef(val nome: String, val icon: Int, val cor: Int)
 internal val CAT_ICONS = intArrayOf(
     R.drawable.ic_cat_cart, R.drawable.ic_cat_food, R.drawable.ic_cat_hygiene,
     R.drawable.ic_cat_health, R.drawable.ic_cat_shirt, R.drawable.ic_cat_home,
-    R.drawable.ic_cat_bus, R.drawable.ic_cat_pencil, R.drawable.ic_cat_plus)
+    R.drawable.ic_cat_bus, R.drawable.ic_cat_pencil, R.drawable.ic_cat_plus,
+    // ícones das categorias de viagem (Paulo 05-11 22:08), no seletor do editor
+    R.drawable.ic_cat_zplane, R.drawable.ic_cat_zbag, R.drawable.ic_cat_zcoffee,
+    R.drawable.ic_cat_zdrink, R.drawable.ic_cat_zstar, R.drawable.ic_cat_zcamera,
+    R.drawable.ic_cat_zreceipt, R.drawable.ic_cat_zwash, R.drawable.ic_cat_ztag,
+    R.drawable.ic_cat_zticket, R.drawable.ic_cat_zplate, R.drawable.ic_cat_zexchange,
+    R.drawable.ic_cat_zgrid)
 
 /** Paleta Vibrant — as cores atuais da barra (defeito aprovado). */
 internal val PALETTE_VIBRANT = intArrayOf(
@@ -41,14 +47,35 @@ internal val PALETTE_MONOCHROME = intArrayOf(
 internal val PALETTES = linkedMapOf(
     "Monochrome" to PALETTE_MONOCHROME, "Pastel" to PALETTE_PASTEL, "Vibrant" to PALETTE_VIBRANT)
 
-internal fun defaultCategories(): MutableList<CatDef> = mutableListOf(
-    CatDef("Supermercado", R.drawable.ic_cat_cart, PALETTE_VIBRANT[0]),
-    CatDef("Comida de Rua", R.drawable.ic_cat_food, PALETTE_VIBRANT[1]),
-    CatDef("Higiene", R.drawable.ic_cat_hygiene, PALETTE_VIBRANT[2]),
-    CatDef("Saúde", R.drawable.ic_cat_health, PALETTE_VIBRANT[3]),
-    CatDef("Roupa", R.drawable.ic_cat_shirt, PALETTE_VIBRANT[4]),
-    CatDef("Alojamento", R.drawable.ic_cat_home, PALETTE_VIBRANT[5]),
-    CatDef("Transporte", R.drawable.ic_cat_bus, PALETTE_VIBRANT[6]))
+internal fun defaultCategories(): MutableList<CatDef> {
+    val base7 = mutableListOf(
+        CatDef("Supermercado", R.drawable.ic_cat_cart, PALETTE_VIBRANT[0]),
+        CatDef("Comida de Rua", R.drawable.ic_cat_food, PALETTE_VIBRANT[1]),
+        CatDef("Higiene", R.drawable.ic_cat_hygiene, PALETTE_VIBRANT[2]),
+        CatDef("Saúde", R.drawable.ic_cat_health, PALETTE_VIBRANT[3]),
+        CatDef("Roupa", R.drawable.ic_cat_shirt, PALETTE_VIBRANT[4]),
+        CatDef("Alojamento", R.drawable.ic_cat_home, PALETTE_VIBRANT[5]),
+        CatDef("Transporte", R.drawable.ic_cat_bus, PALETTE_VIBRANT[6]))
+    // instalação nova: as 7 aprovadas ficam na barra; as de viagem juntam-se DEPOIS
+    base7.addAll(travelCategories())
+    return base7
+}
+
+/** Categorias de viagem (Paulo 05-11 22:08): adicionadas ao FIM da lista —
+ * NUNCA sobrepõem a ordem do utilizador na barra (INSERT OR IGNORE na migração). */
+internal fun travelCategories(): List<CatDef> = listOf(
+    CatDef("Restaurantes", R.drawable.ic_cat_zplate, PALETTE_VIBRANT[1]),
+    CatDef("Compras", R.drawable.ic_cat_zbag, PALETTE_VIBRANT[4]),
+    CatDef("Atividades", R.drawable.ic_cat_zstar, PALETTE_VIBRANT[3]),
+    CatDef("Bebidas", R.drawable.ic_cat_zdrink, PALETTE_VIBRANT[2]),
+    CatDef("Café", R.drawable.ic_cat_zcoffee, PALETTE_PASTEL[1]),
+    CatDef("Voos", R.drawable.ic_cat_zplane, PALETTE_VIBRANT[6]),
+    CatDef("Geral", R.drawable.ic_cat_ztag, PALETTE_MONOCHROME[4]),
+    CatDef("Taxas e Impostos", R.drawable.ic_cat_zreceipt, PALETTE_VIBRANT[5]),
+    CatDef("Turismo", R.drawable.ic_cat_zcamera, PALETTE_PASTEL[6]),
+    CatDef("Entretenimento", R.drawable.ic_cat_zticket, PALETTE_PASTEL[3]),
+    CatDef("Lavandaria", R.drawable.ic_cat_zwash, PALETTE_PASTEL[2]),
+    CatDef("Taxas de Câmbio", R.drawable.ic_cat_zexchange, PALETTE_PASTEL[4]))
 
 /** Parser do JSON LEGADO das prefs (mantido para a migração não destrutiva). */
 internal fun loadCategoriesFromPrefs(prefs: SharedPreferences): MutableList<CatDef> {
