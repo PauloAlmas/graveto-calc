@@ -1,0 +1,7 @@
+Graveto Calc 0.1.25 (vc26) - 2026-11-05
+008 - Afino visual linha da moeda selecionada (pedido Paulo 11:56:32):
+1. Fundo: gradiente estatico azul escuro (0D2B66) -> azul medio (3A6EF0); texto mantem-se branco.
+2. Placeholder "Toque para escrever": overlay proprio 14sp, opacidade 50% (B8CCDD, a=0x80), em vez do hint 32sp.
+3. Pulse APENAS na borda (stroke) 40%<->100%, ciclo completo 2s (1000ms ida + REVERSE); fundo nao pulsa.
+Mantido: pausa no brilho maximo ao digitar, retoma apos 2.5s; gestos/layout/dados.
+Mesma chave debug nova (cert 7f683447...) - atualiza SEM desinstalar a 0.1.24.

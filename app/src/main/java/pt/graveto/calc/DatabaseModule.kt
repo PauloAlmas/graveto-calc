@@ -1,0 +1,310 @@
+package pt.graveto.calc
+
+import android.animation.ValueAnimator
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.content.ContentValues
+import android.content.Context
+import android.content.SharedPreferences
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+import android.os.Bundle
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.view.*
+import android.widget.*
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.*
+import kotlin.math.abs
+
+/**
+ * DatabaseModule — lógica de guardar os dados.
+ *
+ * Carrega e guarda o estado da app em SharedPreferences («graveto»): taxas,
+ * moedas personalizadas, linha selecionada, favoritos e expressão em edição.
+ * Inclui também a atualização das taxas de câmbio (rede) e o seu cache local.
+ *
+ * E a gravação de DESPESAS em base SQLite própria («graveto.db», tabela
+ * «expenses»: id, valor, moeda, categoria, data_hora, nota), com anular (undo).
+ * A listagem das despesas guardadas entra no HistoryScreen (fase futura).
+ */
+
+// ------------------------------------------------------------ estado
+internal fun MainActivity.loadState() {
+    prefs = getSharedPreferences("graveto", Context.MODE_PRIVATE)
+    val r = prefs.getString("rates", null)
+    if (r != null) {
+        val o = JSONObject(r)
+        o.keys().forEach { perEur[it] = o.getDouble(it) }
+        updated = prefs.getString("updated", updated)!!
+    } else {
+        // valores INDICATIVOS (aproximados) só para a 1.ª abertura sem rede
+        perEur.putAll(mapOf("EUR" to 1.0, "THB" to 37.5, "BRL" to 6.12, "CNY" to 7.5,
+            "LAK" to 24920.0, "USD" to 1.10, "GBP" to 0.85))
+    }
+    val c = prefs.getString("customs", "[]")!!
+    val arr = JSONArray(c)
+    for (i in 0 until arr.length()) {
+        val o = arr.getJSONObject(i)
+        customs.add(MainActivity.Custom(o.getString("s"), o.getString("n"), o.getString("b"), o.getDouble("r")))
+    }
+    // Ordem das moedas: ORIGEM = base SQLite kv.sel (Paulo 17:06:24). Se a base
+    // ainda não tem a chave, importa a ordem legada das prefs (aditivo — a chave
+    // das prefs fica intacta) e semeia a base.
+    selected.addAll(loadCurrencyOrder(this, prefs.getString("sel", "THB,EUR,BRL,CNY,LAK")!!))
+    prefs.getString("favs", "")!!.split(",").filter { it.isNotBlank() }.forEach { favs.add(it) }
+    expr = prefs.getString("lastExpression", "") ?: ""
+    sel = prefs.getInt("activeCell",0).coerceIn(0,(selected.size-1).coerceAtLeast(0))
+    retainedValue = prefs.getString("preciseValue",null)?.toDoubleOrNull()?.takeIf { it.isFinite() }
+    lastValidResult = prefs.getString("lastValidResult",null)?.toDoubleOrNull()?.takeIf { it.isFinite() } ?: 0.0
+    savedCursor = prefs.getInt("lastCursor",expr.length).coerceIn(0,expr.length)
+    base = prefs.getString("base", "EUR")!!
+    haptic = prefs.getBoolean("haptic", true)
+    loadCategories()    // categorias persistidas (defeito = lista aprovada, UI igual até edição)
+}
+
+internal fun MainActivity.saveState() {
+    val arr = JSONArray()
+    customs.forEach { arr.put(JSONObject().put("s", it.sym).put("n", it.name).put("b", it.base).put("r", it.rate)) }
+    prefs.edit().putString("customs", arr.toString())
+        .putString("sel", selected.joinToString(","))   // espelho legado; a ORIGEM é kv.sel na base
+        .putString("favs", favs.joinToString(","))
+        .putString("base", base).putBoolean("haptic", haptic)
+        .putString("lastExpression",expr).putInt("activeCell",sel)
+        .putString("preciseValue",retainedValue?.toString())
+        .putString("lastValidResult",lastValidResult.toString())
+        .putInt("lastCursor",activeEditor?.selectionStart?.coerceIn(0,expr.length) ?: expr.length).apply()
+    saveCurrencyOrder(this, selected.joinToString(","))
+}
+
+/** Ordem das moedas na base (kv.sel) — origem única (Paulo 17:06:24). */
+internal fun saveCurrencyOrder(ctx: android.content.Context, order: String) {
+    Expenses.get(ctx).writableDatabase.execSQL(
+        "INSERT OR REPLACE INTO kv (key, value) VALUES ('sel', ?)", arrayOf(order))
+}
+
+/** Lê a ordem da base; se a chave ainda não existir, usa o legado das prefs
+ * (importação ADITIVA — nada é apagado) e semeia a base. */
+internal fun loadCurrencyOrder(ctx: android.content.Context, legacySel: String): List<String> {
+    val db = Expenses.get(ctx).writableDatabase
+    db.rawQuery("SELECT value FROM kv WHERE key='sel'", null).use {
+        if (it.moveToFirst()) return it.getString(0).split(",")
+    }
+    saveCurrencyOrder(ctx, legacySel)   // semeia a base; prefs ficam intactas
+    return legacySel.split(",")
+}
+
+// ------------------------------------------------------------ rede
+internal fun MainActivity.refresh() {
+    if(refreshing) return
+    refreshing=true
+    if(ratesBoxReady() && !onConverter) renderRates()
+    Thread {
+        try {
+            val c = URL("https://open.er-api.com/v6/latest/EUR").openConnection() as HttpURLConnection
+            c.connectTimeout = 8000; c.readTimeout = 8000
+            val o = JSONObject(c.inputStream.bufferedReader().readText())
+            if (o.getString("result") != "success") throw Exception("api")
+            val rr = o.getJSONObject("rates")
+            val m = HashMap<String, Double>()
+            rr.keys().forEach { m[it] = rr.getDouble(it) }
+            val stamp = SimpleDateFormat("yyyy.MM.dd HH:mm", Locale.US).format(Date())
+            runOnUiThread {
+                refreshing=false
+                history.clear(); historyFailed.clear()
+                perEur.clear(); perEur.putAll(m); updated = stamp
+                prefs.edit().putString("rates", rr.toString()).putString("updated", stamp).apply()
+                renderAll(); toast("Taxas atualizadas")
+            }
+        } catch (e: Exception) {
+            runOnUiThread { refreshing=false; if(!onConverter) renderRates(); toast("Sem ligação: a usar as últimas taxas") }
+        }
+    }.apply { isDaemon = true }.start()   // neutro no Android; nos testes JVM
+    // uma espera de DNS sem rede não impede o worker de terminar
+}
+
+// ------------------------------------------------------------ gravação de despesas (SQLite)
+
+/**
+ * Base de dados SQLite das despesas.
+ * Tabela «expenses»: id, valor, moeda, categoria, data_hora, nota.
+ * Singleton simples: abre na primeira utilização e acompanha a vida da app.
+ * NÃO toca nas SharedPreferences existentes (estado da app fica intacto).
+ */
+internal class ExpenseDb(private val appCtx: Context) : SQLiteOpenHelper(appCtx, "graveto.db", null, 3) {
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE expenses (" +
+                "id INTEGER PRIMARY KEY, " +
+                "valor REAL NOT NULL, " +
+                "moeda TEXT NOT NULL, " +
+                "categoria TEXT NOT NULL, " +
+                "data_hora INTEGER NOT NULL, " +
+                "nota TEXT NOT NULL DEFAULT '', " +
+                "valor_eur REAL)"        // EUR à taxa do MOMENTO da gravação; NULL se sem taxa
+        )
+        db.execSQL(
+            "CREATE TABLE categories (" +
+                "nome TEXT PRIMARY KEY, " +
+                "icon INTEGER NOT NULL, " +
+                "cor INTEGER NOT NULL, " +
+                "pos INTEGER NOT NULL)"
+        )
+        db.execSQL("CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+    }
+    override fun onUpgrade(db: SQLiteDatabase, oldV: Int, newV: Int) {
+        if (oldV < 2) db.execSQL("ALTER TABLE expenses ADD COLUMN valor_eur REAL")
+        // Registos antigos ficam com valor_eur NULL — NUNCA preenchidos com conversão posterior.
+        if (oldV < 3) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS categories (" +
+                    "nome TEXT PRIMARY KEY, " +
+                    "icon INTEGER NOT NULL, " +
+                    "cor INTEGER NOT NULL, " +
+                    "pos INTEGER NOT NULL)"
+            )
+            db.execSQL("CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+            // Migração NÃO destrutiva das prefs legadas (Paulo 16:59:30): importa
+            // nomes/cores/ícones/ordem existentes; a chave das prefs fica intacta.
+            importLegacyCategories(appCtx, db)
+        }
+    }
+}
+
+internal object Expenses {
+    @Volatile private var db: ExpenseDb? = null
+    @Synchronized fun get(ctx: Context): ExpenseDb = db ?: ExpenseDb(ctx.applicationContext).also { db = it }
+}
+
+/**
+ * Guarda uma despesa: valor da linha em edição, moeda da linha selecionada,
+ * categoria tocada, data/hora atual e nota (vazia nesta fase — edição futura).
+ * Mostra a barra «Despesa Registada / Desfazer». Protegido contra duplo toque acidental.
+ */
+internal fun MainActivity.saveExpense(categoria: String): Boolean {
+    val now = System.currentTimeMillis()
+    // Debounce 400 ms POR ÍCONE (Paulo 16:14:10, faixa 300–500): toques acidentais
+    // no MESMO ícone são ignorados; cliques intencionais >400 ms gravam cada um
+    // uma despesa nova, mesmo com o mesmo valor (ex: 3 cafés iguais).
+    if (now - (lastTapAt[categoria] ?: 0L) < 400) return false
+    val v = currentValue() ?: return false                    // sem valor na linha: não guarda
+    val moeda = selected.getOrNull(sel) ?: base               // moeda da linha selecionada
+    val valorEur = conv(v, moeda, "EUR")?.takeIf { it.isFinite() }   // taxa do MOMENTO da gravação
+    val cv = ContentValues().apply {
+        put("id", now); put("valor", v); put("moeda", moeda)
+        put("categoria", categoria); put("data_hora", now); put("nota", pendingNote)   // nota do modal Lápis
+        if (valorEur == null) putNull("valor_eur") else put("valor_eur", valorEur)
+    }
+    try {
+        Expenses.get(this).writableDatabase.insertOrThrow("expenses", null, cv)
+    } catch (e: Exception) {
+        toast("Não consegui gravar a despesa")
+        return false
+    }
+    lastTapAt[categoria] = now
+    lastExpenseId = now                                       // id visível no aviso «Guardado»
+    // O valor NÃO é limpo (Paulo 16:14:10): fica no ecrã até o utilizador escrever
+    // um novo número; awaitingNewInput faz a 1.ª tecla iniciar um NOVO número.
+    awaitingNewInput = true
+    pendingNote = ""                                          // a nota é de UMA gravação só
+    showSavedSnack(now, v, moeda, categoria)
+    return true
+}
+
+/** Lista todos os registos, mais recentes primeiro (para Histórico / Visão Rápida). */
+internal fun listExpenses(ctx: android.content.Context): List<ExpenseRow> {
+    val out = ArrayList<ExpenseRow>()
+    val c = Expenses.get(ctx).readableDatabase.rawQuery(
+        "SELECT id, valor, moeda, categoria, data_hora, nota, valor_eur FROM expenses ORDER BY data_hora DESC", null)
+    c.use {
+        val eurIdx = it.getColumnIndex("valor_eur")
+        while (it.moveToNext()) {
+            out.add(ExpenseRow(
+                it.getLong(0), it.getDouble(1), it.getString(2), it.getString(3),
+                it.getLong(4), it.getString(5) ?: "",
+                if (it.isNull(eurIdx)) null else it.getDouble(eurIdx)))
+        }
+    }
+    return out
+}
+
+/** Apaga UM registo por id (swipe do Histórico). */
+internal fun deleteExpense(ctx: android.content.Context, id: Long) {
+    Expenses.get(ctx).writableDatabase.delete("expenses", "id = ?", arrayOf(id.toString()))
+}
+
+/** Apaga TODOS os registos — só via «Limpar Tudo» com confirmação. */
+internal fun deleteAllExpenses(ctx: android.content.Context) {
+    Expenses.get(ctx).writableDatabase.delete("expenses", null, null)
+}
+
+/** Apaga SÓ os registos dentro de [ini, fim) — «Limpar Hoje/Ontem» (05-11 21:35),
+ * com o MESMO critério de intervalo usado pela lista e pela contagem X. */
+internal fun deleteExpensesInRange(ctx: android.content.Context, ini: Long, fim: Long) {
+    Expenses.get(ctx).writableDatabase.delete("expenses", "data_hora >= ? AND data_hora < ?",
+        arrayOf(ini.toString(), fim.toString()))
+}
+
+/** Formata o valor para o aviso: 2 casas com vírgula, zeros finais cortados (1,33 · 900,3 · 5). */
+internal fun fmtValorSnack(v: Double): String {
+    var t = String.format(Locale.US, "%.2f", v).replace('.', ',')
+    if (t.contains(',')) t = t.trimEnd('0').trimEnd(',')
+    return t
+}
+
+/**
+ * Aviso «Guardado: <valor> <moeda> - <categoria> / Desfazer» (5 s), branco de
+ * cantos arredondados (referência 15:44:37), NO TOPO logo abaixo da barra azul,
+ * a flutuar sobre a lista (Paulo 16:14:07). A moeda mostrada é a do PRÓPRIO
+ * registo (linha selecionada) — nunca o código EUR colado a outro montante.
+ * Cada aviso transporta o SEU id: «Desfazer» apaga apenas o registo visível.
+ */
+internal fun MainActivity.showSavedSnack(id: Long, v: Double, moeda: String, categoria: String) {
+    snackView?.let { contentBox.removeView(it) }; snackView = null
+    snackHandler.removeCallbacksAndMessages(null)
+    val bar = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(16), 0, dp(8), 0)
+        background = GradientDrawable().apply { setColor(0xFFFFFFFF.toInt()); cornerRadius = dp(24).toFloat() }
+        elevation = dp(4).toFloat()
+    }
+    bar.addView(TextView(this).apply {
+        text = "Guardado: " + fmtValorSnack(v) + " " + moeda + " - " + categoria
+        textSize = 15f; setTextColor(0xFF1B1E24.toInt()); setSingleLine()
+        ellipsize = android.text.TextUtils.TruncateAt.END
+    }, LinearLayout.LayoutParams(0, WC, 1f))
+    bar.addView(TextView(this).apply {
+        text = "Desfazer"; textSize = 15f; setTextColor(0xFF1E7BD6.toInt()); setPadding(dp(16), 0, dp(8), 0)
+        setOnClickListener {
+            deleteExpense(this@showSavedSnack, id)            // apaga SÓ o registo deste aviso
+            if (lastExpenseId == id) lastExpenseId = -1L
+            if (snackView === bar) { contentBox.removeView(bar); snackView = null }
+        }
+    }, LinearLayout.LayoutParams(WC, MP))
+    // PÍLULA flutuante (Paulo 16:25:03): wrap-content centrado, margens laterais,
+    // cantos de pílula — não cobre a lista toda nem a 1.ª moeda de lado a lado.
+    // Largura máxima = ecrã − 32dp, com o texto elipsado: «Desfazer» fica SEMPRE visível.
+    contentBox.addView(bar, FrameLayout.LayoutParams(WC, dp(48), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(6) })
+    bar.post {
+        val maxW = contentBox.width - dp(32)
+        if (bar.width > maxW) { bar.layoutParams.width = maxW; bar.layoutParams = bar.layoutParams }
+    }
+    snackView = bar
+    bar.translationY = -dp(60).toFloat()
+    bar.animate().translationY(0f).setDuration(200).start()  // desliza de cima
+    snackHandler.postDelayed({
+        if (snackView === bar) {
+            snackView = null
+            bar.animate().translationY(-dp(60).toFloat()).setDuration(180)
+                .withEndAction { contentBox.removeView(bar) }.start()
+        }
+    }, 5000)
+}

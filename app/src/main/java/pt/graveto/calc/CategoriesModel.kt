@@ -1,0 +1,146 @@
+package pt.graveto.calc
+
+import android.content.ContentValues
+import android.content.Context
+import android.content.SharedPreferences
+import android.database.sqlite.SQLiteDatabase
+import android.graphics.Color
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * CategoriesModel — a lista dinâmica de categorias (027, pedido Paulo 15:31:53).
+ *
+ * Origem única para a ActionBar, o BottomSheet de seleção e o editor.
+ * Persistida em SharedPreferences («graveto», chave «categories») como JSON.
+ * O defeito é EXATAMENTE a lista aprovada (12:12:09) com as cores/ícones atuais:
+ * a UI aprovada fica pixel-a-pixel igual até Paulo a editar.
+ */
+
+internal data class CatDef(val nome: String, val icon: Int, val cor: Int)
+
+/** Ícones disponíveis para escolha no editor (vectors reais da app). */
+internal val CAT_ICONS = intArrayOf(
+    R.drawable.ic_cat_cart, R.drawable.ic_cat_food, R.drawable.ic_cat_hygiene,
+    R.drawable.ic_cat_health, R.drawable.ic_cat_shirt, R.drawable.ic_cat_home,
+    R.drawable.ic_cat_bus, R.drawable.ic_cat_pencil, R.drawable.ic_cat_plus)
+
+/** Paleta Vibrant — as cores atuais da barra (defeito aprovado). */
+internal val PALETTE_VIBRANT = intArrayOf(
+    0xFF34C759.toInt(), 0xFFFF9F43.toInt(), 0xFF3BC8C3.toInt(),
+    0xFFFF5A5A.toInt(), 0xFFFF7AB8.toInt(), 0xFFB07CFF.toInt(), 0xFF5AA9FF.toInt())
+
+internal val PALETTE_PASTEL = intArrayOf(
+    0xFFA8E6CF.toInt(), 0xFFFFD3B6.toInt(), 0xFFB5EAEA.toInt(),
+    0xFFFFAAA5.toInt(), 0xFFFFC8DD.toInt(), 0xFFCDB4DB.toInt(), 0xFFA0C4FF.toInt())
+
+internal val PALETTE_MONOCHROME = intArrayOf(
+    0xFFF0F0F0.toInt(), 0xFFD6D6D6.toInt(), 0xFFBDBDBD.toInt(),
+    0xFFA3A3A3.toInt(), 0xFF8A8A8A.toInt(), 0xFF707070.toInt(), 0xFF575757.toInt())
+
+internal val PALETTES = linkedMapOf(
+    "Monochrome" to PALETTE_MONOCHROME, "Pastel" to PALETTE_PASTEL, "Vibrant" to PALETTE_VIBRANT)
+
+internal fun defaultCategories(): MutableList<CatDef> = mutableListOf(
+    CatDef("Supermercado", R.drawable.ic_cat_cart, PALETTE_VIBRANT[0]),
+    CatDef("Comida de Rua", R.drawable.ic_cat_food, PALETTE_VIBRANT[1]),
+    CatDef("Higiene", R.drawable.ic_cat_hygiene, PALETTE_VIBRANT[2]),
+    CatDef("Saúde", R.drawable.ic_cat_health, PALETTE_VIBRANT[3]),
+    CatDef("Roupa", R.drawable.ic_cat_shirt, PALETTE_VIBRANT[4]),
+    CatDef("Alojamento", R.drawable.ic_cat_home, PALETTE_VIBRANT[5]),
+    CatDef("Transporte", R.drawable.ic_cat_bus, PALETTE_VIBRANT[6]))
+
+/** Parser do JSON LEGADO das prefs (mantido para a migração não destrutiva). */
+internal fun loadCategoriesFromPrefs(prefs: SharedPreferences): MutableList<CatDef> {
+    val raw = prefs.getString("categories", null) ?: return defaultCategories()
+    return try {
+        val arr = JSONArray(raw)
+        val out = ArrayList<CatDef>()
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            val ic = o.optInt("icon", -1)
+            out.add(CatDef(o.getString("nome"),
+                if (ic in CAT_ICONS) ic else CAT_ICONS[0],
+                o.optInt("cor", PALETTE_VIBRANT[i % PALETTE_VIBRANT.size])))
+        }
+        if (out.isEmpty()) defaultCategories() else out
+    } catch (e: Exception) { defaultCategories() }
+}
+
+internal fun MainActivity.loadCategories() {
+    categories = loadCategoriesFromDb(this)
+}
+
+// ------------------------------------------------------------ persistência SQLite (Paulo 16:59:30)
+// A lista de categorias passa a viver na base «graveto.db», tabela «categories»
+// (nome PK, icon, cor, pos) — a MESMA base das despesas. Importação NÃO
+// destrutiva das prefs legadas: a chave «categories» das prefs NUNCA é apagada.
+
+internal fun queryCategories(db: SQLiteDatabase): MutableList<CatDef> {
+    val out = ArrayList<CatDef>()
+    db.rawQuery("SELECT nome, icon, cor FROM categories ORDER BY pos", null).use {
+        while (it.moveToNext()) out.add(CatDef(it.getString(0), it.getInt(1), it.getInt(2)))
+    }
+    return out
+}
+
+/** Reescreve a tabela em transação com a lista atual (ordem = pos). Dados preservados. */
+internal fun persistCategories(db: SQLiteDatabase, cats: List<CatDef>) {
+    db.beginTransaction()
+    try {
+        db.execSQL("DELETE FROM categories")
+        cats.forEachIndexed { i, c ->
+            db.insertOrThrow("categories", null, ContentValues().apply {
+                put("nome", c.nome); put("icon", c.icon); put("cor", c.cor); put("pos", i)
+            })
+        }
+        db.setTransactionSuccessful()
+    } finally { db.endTransaction() }
+}
+
+/** Chamado no onUpgrade v<3: importa as prefs legadas se existirem; nunca apaga nada. */
+internal fun importLegacyCategories(ctx: Context, db: SQLiteDatabase) {
+    if (queryCategories(db).isNotEmpty()) return
+    val prefs = ctx.getSharedPreferences("graveto", Context.MODE_PRIVATE)
+    if (!prefs.contains("categories")) return   // sem legado: o 1.º load insere o defeito
+    persistCategories(db, loadCategoriesFromPrefs(prefs))
+}
+
+/** Lê as categorias da base a partir de qualquer Context (o Histórico é outra Activity). */
+internal fun loadCategoriesFromDb(ctx: Context): MutableList<CatDef> {
+    val db = Expenses.get(ctx).writableDatabase
+    var out = queryCategories(db)
+    if (out.isEmpty()) {
+        // 1.ª leitura: importa o legado das prefs ou semeia o defeito aprovado
+        out = loadCategoriesFromPrefs(ctx.getSharedPreferences("graveto", Context.MODE_PRIVATE))
+        persistCategories(db, out)
+    }
+    return out
+}
+
+/**
+ * Categoria → (cor, ícone) pelo MODELO persistido — partilhado por Histórico e
+ * Visão Rápida (integração do Editor, main 16:40). Se o nome já não existir no
+ * modelo (categoria apagada depois de registos gravados), cai no fallback neutro
+ * — os REGISTOS antigos nunca são reescritos.
+ */
+internal fun catDefFor(ctx: Context, nome: String): Pair<Int, Int> {
+    val c = loadCategoriesFromDb(ctx).firstOrNull { it.nome == nome }
+        ?: return 0xFF9AA1AB.toInt() to R.drawable.ic_cat_plus
+    return c.cor to c.icon
+}
+
+internal fun MainActivity.saveCategories() {
+    // Persiste na base SQLite (tabela categories); as prefs legadas ficam intactas.
+    persistCategories(Expenses.get(this).writableDatabase, categories)
+}
+
+/** Aplica uma paleta a TODAS as categorias (cicla as cores) e propaga para a barra. */
+internal fun MainActivity.applyPalette(palette: IntArray) {
+    categories = categories.mapIndexed { i, c -> c.copy(cor = palette[i % palette.size]) }.toMutableList()
+    saveCategories(); refreshActionBar()
+}
+
+/** Ícone+cor para uma categoria gravada (histórico); cinza neutro se já não existir. */
+internal fun MainActivity.catDefOf(nome: String): CatDef =
+    categories.firstOrNull { it.nome == nome } ?: CatDef(nome, R.drawable.ic_cat_cart, 0xFF9AA1AB.toInt())

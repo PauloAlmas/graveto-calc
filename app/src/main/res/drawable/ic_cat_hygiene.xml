@@ -1,0 +1,8 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <!-- Saboneteira/frasco de bomba com bolhas (Paulo 17:16:04): substitui a gota,
+         que se confundia com «Água». Mesmo recurso (id estável): os registos e a
+         personalização guardada apontam para o MESMO icon — só o glifo muda. -->
+    <path android:fillColor="#FFFFFF" android:pathData="M11,2c-0.55,0 -1,0.45 -1,1v1.5H9.25C8.56,4.5 8,5.06 8,5.75V7h1v0.01C7.07,7.19 6,8.38 6,10v9c0,1.66 1.34,3 3,3h6c1.66,0 3,-1.34 3,-3v-9c0,-1.62 -1.07,-2.81 -3,-2.99V7h1V5.75c0,-0.69 -0.56,-1.25 -1.25,-1.25H13V3c0,-0.55 -0.45,-1 -1,-1zM16,4.5h4v1.5h-4z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M19.2,10.2m-1.3,0a1.3,1.3 0 1,0 2.6,0a1.3,1.3 0 1,0 -2.6,0"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M20.6,13.6m-0.9,0a0.9,0.9 0 1,0 1.8,0a0.9,0.9 0 1,0 -1.8,0"/>
+</vector>
