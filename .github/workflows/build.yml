@@ -110,13 +110,17 @@ jobs:
             adb exec-out screencap -p > shots/s8c_cor_selecionada.png
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Cancelar"); adb shell input tap $XY || true
             sleep 2
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Menu); adb shell input tap $XY || true
-            sleep 3
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Editar categorias"); adb shell input tap $XY || true
+            adb shell dumpsys input_method | grep -q 'mInputShown=true' && adb shell input keyevent 4; sleep 2
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "Todas as categorias"); adb shell input tap $XY || true
             sleep 3
             adb exec-out screencap -p > shots/s9_editor_paleta.png
-            adb shell input tap 720 300
+            adb shell input keyevent 4
             sleep 2
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "Nova categoria"); adb shell input tap $XY || true
+            sleep 3
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Cancelar"); adb shell input tap $XY || true
+            sleep 2
+            adb shell dumpsys input_method | grep -q 'mInputShown=true' && adb shell input keyevent 4; sleep 2
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "Partilhar"); adb shell input tap $XY || true
             sleep 4
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; grep -qi 'partilhar\|share with\|chooser' /tmp/u.xml && echo SHARE_CHOOSER_OK || echo SHARE_CHOOSER_MISSING
