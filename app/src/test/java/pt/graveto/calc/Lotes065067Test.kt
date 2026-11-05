@@ -46,6 +46,12 @@ class Lotes065067Test {
         assertTrue(loadCategoriesFromDb(a).contains(custom))
         assertEquals(before+custom,loadCategoriesFromDb(a)) // repeated open no duplicates or purge
     }
+    @Test fun shareOnlyOnCalculator() {
+        val a=main()
+        a.showTab(true); assertEquals(android.view.View.VISIBLE,a.shareButton.visibility)
+        a.showTab(false); assertEquals(android.view.View.GONE,a.shareButton.visibility)
+        a.showTab(true); assertEquals(android.view.View.VISIBLE,a.shareButton.visibility)
+    }
     @Test fun localeOverrideAndFallback() {
         val p=ctx.getSharedPreferences("graveto",Context.MODE_PRIVATE)
         p.edit().putString("language","pt").commit()
