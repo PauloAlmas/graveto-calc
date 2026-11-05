@@ -30,7 +30,7 @@ android {
             keyAlias = ks.getProperty("keyAlias")
             keyPassword = ks.getProperty("keyPassword")
         }
-        named("debug") {
+        if (rootProject.file("debug.keystore").exists()) named("debug") {
             storeFile = rootProject.file("debug.keystore")
             storePassword = "android"
             keyAlias = "androiddebugkey"
