@@ -133,13 +133,17 @@ internal fun MainActivity.openAllCategoriesSheet() {
 
     val panel = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setBackgroundColor(0xFF17191C.toInt())
+        background = GradientDrawable().apply {
+            setColor(0xFF1C1C20.toInt())
+            cornerRadii = floatArrayOf(dp(16).toFloat(), dp(16).toFloat(), dp(16).toFloat(), dp(16).toFloat(), 0f, 0f, 0f, 0f)
+        }
+        elevation = dp(8).toFloat()
     }
     panel.addView(TextView(this).apply {
         text = "Todas as categorias"; setTextColor(0xFFFFFFFF.toInt())
-        textSize = 15f; typeface = android.graphics.Typeface.DEFAULT_BOLD
-        gravity = Gravity.CENTER_VERTICAL; setPadding(dp(20), 0, dp(20), 0)
-    }, LinearLayout.LayoutParams(MP, dp(56)))
+        textSize = 17f; typeface = android.graphics.Typeface.DEFAULT_BOLD
+        gravity = Gravity.CENTER; setPadding(0, dp(16), 0, dp(10))
+    }, LinearLayout.LayoutParams(MP, WC))
 
     val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     var i = 0
