@@ -58,8 +58,8 @@ jobs:
             adb install -r apk/app-debug-signed.apk
             adb shell monkey -p pt.graveto.calc.debug -c android.intent.category.LAUNCHER 1
             sleep 25
-            D=$(adb shell wm density | awk '{print $3}')
-            W=$(adb shell wm size | awk '{print $3}' | cut -dx -f1)
+            D=$(adb shell wm density | tr -d '\r' | awk '{print $3}')
+            W=$(adb shell wm size | tr -d '\r' | awk '{print $3}' | cut -dx -f1)
             mkdir -p shots
             adb exec-out screencap -p > shots/s1_calculator.png
             XT=$(( W - 26*D/160 )); YT=$(( 28*D/160 ))
@@ -72,6 +72,7 @@ jobs:
             adb exec-out screencap -p > shots/s3_drawer.png
             adb shell input keyevent 4
       - name: Upload screenshots
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: visual-qa-shots
