@@ -90,8 +90,10 @@ internal fun MainActivity.openCategoryEditor() {
         addView(palBar, LinearLayout.LayoutParams(WC, WC))
     }, LinearLayout.LayoutParams(MP, WC))
 
-    box.addView(panel, FrameLayout.LayoutParams(MP, panelHeight, Gravity.BOTTOM))
+    val lp = FrameLayout.LayoutParams(MP, panelHeight, Gravity.BOTTOM)
+    box.addView(panel, lp)
     editorSheet = panel
+    trackImeAboveKeyboard(panel, box, lp, panelHeight) { editorSheet === panel }
     editorGridBox = gridHolder
     fillEditorGrid(gridHolder)
     panel.translationY = panelHeight.toFloat()
@@ -393,28 +395,10 @@ internal fun MainActivity.openNewCategorySheet() {
     dim.animate().alpha(1f).setDuration(200).start()
     // IME insets reais: adjustNothing não reduz visibleDisplayFrame em todos
     // os Android. Campo e botões são fixos; só ícones/cores deslizam.
-    fun placeAboveIme(insets: android.view.WindowInsets?) {
-        if (sheet !== panel || insets == null) return
-        val imeBottom = if (android.os.Build.VERSION.SDK_INT >= 30)
-            insets.getInsets(android.view.WindowInsets.Type.ime()).bottom else 0
-        val boxY = IntArray(2).also { box.getLocationOnScreen(it) }[1]
-        val rootY = IntArray(2).also { box.rootView.getLocationOnScreen(it) }[1]
-        val imeTop = rootY + box.rootView.height - imeBottom
-        val overlap = if (imeBottom > 0) (boxY + box.height - imeTop).coerceAtLeast(0) else 0
-        val height = minOf(panelHeight, (box.height - overlap).coerceAtLeast(dp(220)))
-        if (lp.height != height || lp.bottomMargin != overlap) {
-            lp.height = height; lp.bottomMargin = overlap; panel.layoutParams = lp
-        }
-    }
-    panel.setOnApplyWindowInsetsListener { _, insets -> placeAboveIme(insets); insets }
-    panel.viewTreeObserver.addOnGlobalLayoutListener(object : android.view.ViewTreeObserver.OnGlobalLayoutListener {
-        override fun onGlobalLayout() {
-            if (sheet !== panel) {
-                if (panel.viewTreeObserver.isAlive) panel.viewTreeObserver.removeOnGlobalLayoutListener(this)
-            } else placeAboveIme(panel.rootWindowInsets)
-        }
-    })
-    panel.requestApplyInsets()
+    // Paulo 06-11 05:41: com o teclado aberto a folha EXPANDE até ao topo da
+    // contentBox (deixa de ficar limitada a 60%) para a paleta de cores
+    // ficar INTEIRA e acessível acima do teclado, sem ScrollView esmagado.
+    trackImeAboveKeyboard(panel, box, lp, panelHeight) { sheet === panel }
     // Teclado: a activity usa stateAlwaysHidden — pedir foco + IME explicitamente.
     nameInput.post {
         nameInput.requestFocus()
@@ -433,4 +417,39 @@ internal fun MainActivity.closeCategoryEditor() {
             contentBox.removeView(panel)
             dim?.let { contentBox.removeView(it) }
         }.start()
+}
+
+/**
+ * Folha ancorada ao fundo que sobe e EXPANDE acima do teclado (IME):
+ * sem teclado fica com baseHeight (60% padronizado); com teclado ocupa todo
+ * o espaço da contentBox acima do IME, para nada ficar cortado/esmagado.
+ * isCurrent() deve identificar a folha viva (ex.: { sheet === panel }) para
+ * o listener se remover depois de fechar.
+ */
+private fun MainActivity.trackImeAboveKeyboard(
+    panel: View, box: FrameLayout, lp: FrameLayout.LayoutParams, baseHeight: Int,
+    isCurrent: () -> Boolean
+) {
+    fun place(insets: android.view.WindowInsets?) {
+        if (!isCurrent() || insets == null) return
+        val imeBottom = if (android.os.Build.VERSION.SDK_INT >= 30)
+            insets.getInsets(android.view.WindowInsets.Type.ime()).bottom else 0
+        val boxY = IntArray(2).also { box.getLocationOnScreen(it) }[1]
+        val rootY = IntArray(2).also { box.rootView.getLocationOnScreen(it) }[1]
+        val imeTop = rootY + box.rootView.height - imeBottom
+        val overlap = if (imeBottom > 0) (boxY + box.height - imeTop).coerceAtLeast(0) else 0
+        val height = if (overlap > 0) (box.height - overlap).coerceAtLeast(dp(220)) else baseHeight
+        if (lp.height != height || lp.bottomMargin != overlap) {
+            lp.height = height; lp.bottomMargin = overlap; panel.layoutParams = lp
+        }
+    }
+    panel.setOnApplyWindowInsetsListener { _, insets -> place(insets); insets }
+    panel.viewTreeObserver.addOnGlobalLayoutListener(object : android.view.ViewTreeObserver.OnGlobalLayoutListener {
+        override fun onGlobalLayout() {
+            if (!isCurrent()) {
+                if (panel.viewTreeObserver.isAlive) panel.viewTreeObserver.removeOnGlobalLayoutListener(this)
+            } else place(panel.rootWindowInsets)
+        }
+    })
+    panel.requestApplyInsets()
 }
