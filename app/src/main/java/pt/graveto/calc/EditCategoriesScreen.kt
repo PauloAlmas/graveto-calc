@@ -145,6 +145,7 @@ internal fun MainActivity.editorCell(
     cell.addView(ImageView(cell.context).apply {
         background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(cat.cor) }
         setImageResource(cat.icon); scaleType = ImageView.ScaleType.FIT_CENTER
+        imageTintList = android.content.res.ColorStateList.valueOf(0xFF1B1E24.toInt())
         val p = dp(13); setPadding(p, p, p, p)
     }, LinearLayout.LayoutParams(dp(52), dp(52)))
     cell.addView(TextView(cell.context).apply {
@@ -379,12 +380,33 @@ internal fun MainActivity.openNewCategorySheet() {
     panel.addView(ScrollView(this).apply { addView(wrap, LinearLayout.LayoutParams(MP, WC)) },
         LinearLayout.LayoutParams(MP, 0, 1f))
 
-    box.addView(panel, FrameLayout.LayoutParams(MP, panelHeight, Gravity.BOTTOM))
+    val lp = FrameLayout.LayoutParams(MP, panelHeight, Gravity.BOTTOM)
+    box.addView(panel, lp)
     sheet = panel
     panel.translationY = panelHeight.toFloat()
     panel.animate().translationY(0f).setDuration(250)
         .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
     dim.animate().alpha(1f).setDuration(200).start()
+    // Teclado: a activity usa adjustNothing, por isso o IME TAPAVA o campo e os
+    // botões (defeito visto no QA visual 06-11). Listener de layout: quando o
+    // IME abre, o sheet sobe (bottomMargin) e encolhe para caber acima dele;
+    // o ScrollView interno mantém campo, ícones, cores e botões acessíveis.
+    val rootView = box.rootView
+    val outRect = android.graphics.Rect()
+    lateinit var layoutListener: android.view.ViewTreeObserver.OnGlobalLayoutListener
+    layoutListener = android.view.ViewTreeObserver.OnGlobalLayoutListener {
+        if (sheet !== panel) { box.viewTreeObserver.removeOnGlobalLayoutListener(layoutListener); return@OnGlobalLayoutListener }
+        rootView.getWindowVisibleDisplayFrame(outRect)
+        val screenH = rootView.height
+        val imeH = (screenH - outRect.bottom).coerceAtLeast(0)
+        val boxTop = IntArray(2).also { box.getLocationOnScreen(it) }[1]
+        val avail = (outRect.bottom - boxTop).coerceAtLeast(dp(180))
+        val want = minOf(panelHeight, avail)
+        if (lp.height != want || lp.bottomMargin != imeH) {
+            lp.height = want; lp.bottomMargin = imeH; panel.layoutParams = lp
+        }
+    }
+    box.viewTreeObserver.addOnGlobalLayoutListener(layoutListener)
     // Teclado: a activity usa stateAlwaysHidden — pedir foco + IME explicitamente.
     nameInput.post {
         nameInput.requestFocus()
