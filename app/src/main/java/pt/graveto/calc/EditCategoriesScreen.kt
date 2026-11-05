@@ -226,7 +226,6 @@ internal fun MainActivity.showEditCategoryDialog(idx: Int, gridHolder: LinearLay
             width = dp(52); height = dp(52); setMargins(dp(3), dp(3), dp(3), dp(3))
         })
     }
-    wrap.addView(iconGrid, LinearLayout.LayoutParams(MP, WC))
     val corRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10), 0, dp(6)) }
     val corViews = ArrayList<View>()
     (PALETTE_VIBRANT + PALETTE_PASTEL + PALETTE_MONOCHROME).distinct().forEach { cor ->
@@ -244,7 +243,11 @@ internal fun MainActivity.showEditCategoryDialog(idx: Int, gridHolder: LinearLay
         corViews.add(cv)
         corRow.addView(cv, LinearLayout.LayoutParams(dp(30), dp(30)).apply { setMargins(dp(3), 0, dp(3), 0) })
     }
-    wrap.addView(ScrollView(this).apply { addView(corRow) }, LinearLayout.LayoutParams(MP, WC))
+    // Paulo 06-11 05:50: cores VISÍVEIS e SELECIONÁVEIS primeiro — a paleta fica
+    // acima da grelha de 19 ícones (que desliza) e o ScrollView vertical cortava
+    // o excesso horizontal; HorizontalScrollView deixa percorrer todas as cores.
+    wrap.addView(android.widget.HorizontalScrollView(this).apply { addView(corRow) }, LinearLayout.LayoutParams(MP, WC))
+    wrap.addView(iconGrid, LinearLayout.LayoutParams(MP, WC))
 
     val dlg = AlertDialog.Builder(this).setView(wrap)
         .setNegativeButton(t(R.string.ui_006), null)
@@ -329,8 +332,6 @@ internal fun MainActivity.openNewCategorySheet() {
             width = dp(52); height = dp(52); setMargins(dp(3), dp(3), dp(3), dp(3))
         })
     }
-    wrap.addView(iconGrid, LinearLayout.LayoutParams(MP, WC))
-
     val corRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0, dp(10), 0, dp(4)) }
     val corViews = ArrayList<View>()
     (PALETTE_VIBRANT + PALETTE_PASTEL + PALETTE_MONOCHROME).distinct().forEach { cor ->
@@ -348,7 +349,10 @@ internal fun MainActivity.openNewCategorySheet() {
         corViews.add(cv)
         corRow.addView(cv, LinearLayout.LayoutParams(dp(30), dp(30)).apply { setMargins(dp(3), 0, dp(3), 0) })
     }
+    // Paulo 06-11 05:50 (ponto 1): com 19 ícones a paleta ficava abaixo da dobra
+    // mesmo com a folha expandida — cores primeiro, grelha de ícones desliza.
     wrap.addView(android.widget.HorizontalScrollView(this).apply { addView(corRow) }, LinearLayout.LayoutParams(MP, WC))
+    wrap.addView(iconGrid, LinearLayout.LayoutParams(MP, WC))
 
     val btnRow = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
