@@ -60,10 +60,14 @@ jobs:
             sleep 25
             mkdir -p shots
             adb exec-out screencap -p > shots/s1_calculator.png
-            D=$(adb shell wm density | tr -d '\r' | awk '{print $3}'); W=$(adb shell wm size | tr -d '\r' | awk '{print $3}' | cut -dx -f1); adb shell input tap $(( W - 26*D/160 )) $(( 28*D/160 ))
+            adb shell uiautomator dump /sdcard/u1.xml
+            adb shell cat /sdcard/u1.xml | tr -d '\r' > /tmp/u1.xml
+            XY=$(python3 -c "import re;x=open('/tmp/u1.xml').read();m=re.search('content-desc=\"Taxas\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',x);print((int(m.group(1))+int(m.group(3)))//2,(int(m.group(2))+int(m.group(4)))//2)"); adb shell input tap $XY
             sleep 3
             adb exec-out screencap -p > shots/s2_taxas.png
-            D=$(adb shell wm density | tr -d '\r' | awk '{print $3}'); adb shell input tap $(( 26*D/160 )) $(( 28*D/160 ))
+            adb shell uiautomator dump /sdcard/u2.xml
+            adb shell cat /sdcard/u2.xml | tr -d '\r' > /tmp/u2.xml
+            XY=$(python3 -c "import re;x=open('/tmp/u2.xml').read();m=re.search('content-desc=\"Menu\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',x);print((int(m.group(1))+int(m.group(3)))//2,(int(m.group(2))+int(m.group(4)))//2)"); adb shell input tap $XY
             sleep 3
             adb exec-out screencap -p > shots/s3_drawer.png
             adb shell input keyevent 4
