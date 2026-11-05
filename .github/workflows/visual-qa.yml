@@ -1,0 +1,53 @@
+name: visual-qa
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download signed APK from build run 42081103482
+        uses: actions/download-artifact@v4
+        with:
+          name: GravetoCalc-0.1.29-correcoes-vc60-DEBUG
+          run-id: 42081103482
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Boot emulator, install, capture screens (dados DEMO, sem dados reais)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: Nexus 6
+          script: |
+            set -e
+            adb install -r apk/app-debug-signed.apk
+            adb shell monkey -p pt.graveto.calc.debug -c android.intent.category.LAUNCHER 1
+            sleep 25
+            D=$(adb shell wm density | awk '{print $3}')
+            W=$(adb shell wm size | awk '{print $3}' | cut -dx -f1)
+            mkdir -p shots
+            adb exec-out screencap -p > shots/s1_calculator.png
+            XT=$(( W - 26*D/160 )); YT=$(( 28*D/160 ))
+            adb shell input tap $XT $YT
+            sleep 3
+            adb exec-out screencap -p > shots/s2_taxas.png
+            XM=$(( 26*D/160 ))
+            adb shell input tap $XM $YT
+            sleep 3
+            adb exec-out screencap -p > shots/s3_drawer.png
+            adb shell input keyevent 4
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-qa-shots
+          path: shots/*.png
