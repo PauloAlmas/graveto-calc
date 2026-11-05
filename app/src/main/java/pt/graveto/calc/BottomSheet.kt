@@ -59,7 +59,7 @@ internal fun MainActivity.openSheet() {
     handleWrap.addView(handle, LinearLayout.LayoutParams(dp(40), dp(4)))
     panel.addView(handleWrap, LinearLayout.LayoutParams(MP, WC))
     panel.addView(TextView(this).apply {
-        text = "Selecione a categoria para ${fmt(v)} $code"
+        text = t(R.string.category_for, fmt(v), code)
         textSize = 16f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
         setPadding(dp(16), dp(4), dp(16), dp(8))
     }, LinearLayout.LayoutParams(MP, WC))
@@ -140,7 +140,7 @@ internal fun MainActivity.openAllCategoriesSheet() {
         elevation = dp(8).toFloat()
     }
     panel.addView(TextView(this).apply {
-        text = "Todas as categorias"; setTextColor(0xFFFFFFFF.toInt())
+        text = t(R.string.ui_001); setTextColor(0xFFFFFFFF.toInt())
         textSize = 17f; typeface = android.graphics.Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER; setPadding(0, dp(16), 0, dp(10))
     }, LinearLayout.LayoutParams(MP, WC))

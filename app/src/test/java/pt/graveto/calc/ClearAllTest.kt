@@ -26,7 +26,7 @@ import java.util.Calendar
  * (21:36): texto dinâmico, apagar SÓ o filtro ativo, diálogo escuro de
  * confirmação com textos/cores exatos. Tudo com dados DEMO de teste. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], qualifiers = "xxhdpi")
+@Config(sdk = [33], qualifiers = "pt-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ClearAllTest {
 

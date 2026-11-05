@@ -55,7 +55,7 @@ internal fun MainActivity.showQuickHistory() {
         val rows = listExpenses(this).let { l -> if (filtro == null) l else l.filter { it.categoria == filtro } }.take(5)
         if (rows.isEmpty()) {
             listBox.addView(TextView(this).apply {
-                text = "Sem registos."; textSize = 14f; setTextColor(0x99FFFFFF.toInt())
+                text = t(R.string.ui_045); textSize = 14f; setTextColor(0x99FFFFFF.toInt())
                 setPadding(0, dp(10), 0, dp(10))
             })
             return
@@ -108,7 +108,7 @@ internal fun MainActivity.showQuickHistory() {
 
     // «More Transactions ⌄» → abre o ecrã inteiro de Histórico
     panel.addView(TextView(this).apply {
-        text = "More Transactions  ⌄"; textSize = 14f; setTextColor(0xFFB9BEC6.toInt())
+        text = t(R.string.ui_076); textSize = 14f; setTextColor(0xFFB9BEC6.toInt())
         gravity = Gravity.CENTER; setPadding(0, dp(14), 0, dp(2))
         setOnClickListener { closeQuickHistory(); startActivity(android.content.Intent(this@showQuickHistory, HistoryActivity::class.java)) }
     }, LinearLayout.LayoutParams(MP, WC))

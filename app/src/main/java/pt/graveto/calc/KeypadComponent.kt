@@ -58,7 +58,7 @@ internal fun MainActivity.key(k: String) {
     val end = editor?.selectionEnd?.coerceAtLeast(0) ?: start
     val change = if(k == "=") {
         val value = retainedValue ?: eval(expr)
-        if(value == null || !value.isFinite()) { toast("Não é possível calcular"); return }
+        if(value == null || !value.isFinite()) { toast(t(R.string.ui_036)); return }
         retainedValue = value
         val result = AmountEditing.editDisplay(value); AmountEditing.Change(result, result.length)
     } else { retainedValue = null; AmountEditing.key(expr, start, end, k) }
@@ -76,6 +76,7 @@ internal fun MainActivity.key(k: String) {
 
 private fun MainActivity.keyButton(label: String, color: Int, size: Float, bold: Boolean, onTap: () -> Unit): TextView {
     return TextView(this).apply {
+        addTapRipple()
         text = label
         textSize = size
         gravity = Gravity.CENTER

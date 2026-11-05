@@ -58,7 +58,7 @@ internal fun buildCsv(rows: List<ExpenseRow>): String {
  * (nunca deixa ficheiro vazio/parcial: apaga e declara). */
 internal fun MainActivity.exportCsvFile(): File? {
     val rows = listExpenses(this)
-    if (rows.isEmpty()) { toast("Sem registos para exportar"); return null }
+    if (rows.isEmpty()) { toast(t(R.string.ui_050)); return null }
     val dir = File(cacheDir, "exports").apply { mkdirs() }
     val nome = "graveto-despesas-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ".csv"
     val f = File(dir, nome)

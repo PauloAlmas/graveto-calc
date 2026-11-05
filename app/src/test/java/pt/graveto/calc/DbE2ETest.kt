@@ -17,7 +17,7 @@ import org.robolectric.annotation.Config
  * Não usa dados reais do utilizador — corre em sandbox JVM.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33])
+@Config(sdk = [33], qualifiers = "pt")
 class DbE2ETest {
 
     private val ctx: Context get() = RuntimeEnvironment.getApplication()

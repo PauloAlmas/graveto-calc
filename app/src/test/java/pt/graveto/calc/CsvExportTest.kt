@@ -15,7 +15,7 @@ import org.robolectric.shadows.ShadowLooper
 /** Prova da exportação CSV (Paulo 17:34:41): formato PT, neutralização de
  * fórmulas, UTF-8+BOM, ficheiro real na cache e partilha pelo provider. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33])
+@Config(sdk = [33], qualifiers = "pt")
 class CsvExportTest {
 
     private val ctx: Context get() = RuntimeEnvironment.getApplication()

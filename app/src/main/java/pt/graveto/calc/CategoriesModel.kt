@@ -23,14 +23,15 @@ internal data class CatDef(val nome: String, val icon: Int, val cor: Int)
 internal val CAT_ICONS = intArrayOf(
     R.drawable.ic_cat_cart, R.drawable.ic_cat_food, R.drawable.ic_cat_hygiene,
     R.drawable.ic_cat_health, R.drawable.ic_cat_shirt, R.drawable.ic_cat_home,
-    R.drawable.ic_cat_bus, R.drawable.ic_cat_pencil, R.drawable.ic_cat_plus,
+    R.drawable.ic_cat_bus,
     // ícones das categorias de viagem (Paulo 05-11 22:08), no seletor do editor
     R.drawable.ic_cat_zplane, R.drawable.ic_cat_zbag, R.drawable.ic_cat_zcoffee,
     R.drawable.ic_cat_zdrink, R.drawable.ic_cat_zstar, R.drawable.ic_cat_zcamera,
     R.drawable.ic_cat_zreceipt, R.drawable.ic_cat_zwash, R.drawable.ic_cat_ztag,
-    R.drawable.ic_cat_zticket, R.drawable.ic_cat_zplate, R.drawable.ic_cat_zexchange,
-    R.drawable.ic_cat_zgrid)
+    R.drawable.ic_cat_zticket, R.drawable.ic_cat_zplate, R.drawable.ic_cat_zexchange)
 
+/** Ícones de ferramentas excluídos do seletor. Categorias antigas do utilizador
+ * não são apagadas nem filtradas só por usarem estes ícones. */
 /** Paleta Vibrant — as cores atuais da barra (defeito aprovado). */
 internal val PALETTE_VIBRANT = intArrayOf(
     0xFF34C759.toInt(), 0xFFFF9F43.toInt(), 0xFF3BC8C3.toInt(),
@@ -87,7 +88,7 @@ internal fun loadCategoriesFromPrefs(prefs: SharedPreferences): MutableList<CatD
             val o = arr.getJSONObject(i)
             val ic = o.optInt("icon", -1)
             out.add(CatDef(o.getString("nome"),
-                if (ic in CAT_ICONS) ic else CAT_ICONS[0],
+                if (ic in CAT_ICONS || ic == R.drawable.ic_cat_pencil || ic == R.drawable.ic_cat_plus || ic == R.drawable.ic_cat_zgrid) ic else CAT_ICONS[0],
                 o.optInt("cor", PALETTE_VIBRANT[i % PALETTE_VIBRANT.size])))
         }
         if (out.isEmpty()) defaultCategories() else out

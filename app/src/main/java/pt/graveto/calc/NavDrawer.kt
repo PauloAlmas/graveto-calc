@@ -105,24 +105,24 @@ private fun MainActivity.buildNavPanel(): View {
         setTypeface(typeface, android.graphics.Typeface.BOLD)
     })
     header.addView(TextView(this).apply {
-        text = "Multi-currency Converter"; textSize = 13f
+        text = t(R.string.ui_082); textSize = 13f
         setTextColor(0xCCFFFFFF.toInt())
     })
     box.addView(header, LinearLayout.LayoutParams(MP, dp(120)))
 
     // Itens na ordem e com os rótulos LITERAIS da maquete; cada seleção fecha
     // o menu E executa a navegação/ação (lógica pedida).
-    addNavItem(box, DrawerIcon.Kind.HOME, "Home / Calculadora", active = onConverter) { showTab(true) }
-    addNavItem(box, DrawerIcon.Kind.HISTORY, "Histórico") {
+    addNavItem(box, DrawerIcon.Kind.HOME, t(R.string.ui_018), active = onConverter) { showTab(true) }
+    addNavItem(box, DrawerIcon.Kind.HISTORY, t(R.string.ui_019)) {
         startActivity(Intent(this, HistoryActivity::class.java))
     }
-    addNavItem(box, DrawerIcon.Kind.COINS, "Gerir Moedas") { gerirMoedasDialog() }
-    addNavItem(box, DrawerIcon.Kind.DOWNLOAD, "Exportar CSV") { exportCsvFile()?.let { shareCsv(it) } }
+    addNavItem(box, DrawerIcon.Kind.COINS, t(R.string.ui_020)) { gerirMoedasDialog() }
+    addNavItem(box, DrawerIcon.Kind.DOWNLOAD, t(R.string.ui_021)) { exportCsvFile()?.let { shareCsv(it) } }
     // Divisor antes de Definições/Acerca (maquete)
     val div = View(this).apply { setBackgroundColor(NAV_DIVIDER) }
     box.addView(div, LinearLayout.LayoutParams(MP, dp(1)).apply { setMargins(dp(16), dp(8), dp(16), dp(8)) })
-    addNavItem(box, DrawerIcon.Kind.SETTINGS, "Definições") { settingsDialog() }
-    addNavItem(box, DrawerIcon.Kind.INFO, "Acerca") { aboutDialog() }
+    addNavItem(box, DrawerIcon.Kind.SETTINGS, t(R.string.ui_022)) { settingsDialog() }
+    addNavItem(box, DrawerIcon.Kind.INFO, t(R.string.ui_023)) { aboutDialog() }
     return box
 }
 
@@ -152,26 +152,43 @@ private fun MainActivity.addNavItem(box: LinearLayout, kind: DrawerIcon.Kind, la
 /** «Definições»: casa das opções que viviam no menu «Mais» e não são itens
  * diretos do drawer — NENHUMA função perdida na migração. */
 internal fun MainActivity.settingsDialog() {
-    val items = arrayOf(
-        "Atualizar taxas", "Taxas personalizadas",
-        "Vibração das teclas: " + if (haptic) "sim" else "não",
-        "Visão Rápida"
-    )
-    AlertDialog.Builder(this).setTitle("Definições").setItems(items) { d, which ->
+    val wrap = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), dp(8))
+    }
+    wrap.addView(android.widget.CheckBox(this).apply {
+        text = t(R.string.ui_027); isChecked = clearAfterSave
+        setOnCheckedChangeListener { _, checked -> clearAfterSave = checked; saveState() }
+    })
+    wrap.addView(android.widget.CheckBox(this).apply {
+        text = t(R.string.ui_028); isChecked = haptic
+        setOnCheckedChangeListener { _, checked -> haptic = checked; saveState() }
+    })
+    val items = arrayOf(t(R.string.ui_024), t(R.string.ui_025),
+        t(R.string.ui_026), t(R.string.ui_029) + " / Language 🇵🇹 🇬🇧")
+    AlertDialog.Builder(this).setTitle(t(R.string.ui_022)).setView(wrap).setItems(items) { _, which ->
         when (which) {
             0 -> refresh()
             1 -> customsDialog()
-            2 -> { haptic = !haptic; saveState() }
-            3 -> showQuickHistory()
+            2 -> showQuickHistory()
+            3 -> languageDialog()
         }
-        d.dismiss()
-    }.show()
+    }.setNegativeButton(t(R.string.ui_009), null).show()
+}
+
+internal fun MainActivity.languageDialog() {
+    val codes = arrayOf("system", "pt", "en")
+    val labels = arrayOf(t(R.string.ui_030), "🇵🇹 Português", "🇬🇧 English")
+    val current = prefs.getString("language", "system")
+    AlertDialog.Builder(this).setTitle(t(R.string.ui_029)).setSingleChoiceItems(labels, codes.indexOf(current).coerceAtLeast(0)) { dialog, which ->
+        prefs.edit().putString("language", codes[which]).apply()
+        saveState(); dialog.dismiss(); recreate()
+    }.setNegativeButton(t(R.string.ui_006), null).show()
 }
 
 /** «Acerca»: o antigo diálogo «Sobre» do menu, texto intacto, versão atual. */
 internal fun MainActivity.aboutDialog() {
-    AlertDialog.Builder(this).setTitle("Graveto Calc 0.1.28")
-        .setMessage("Taxas: Exchange Rate API (open.er-api.com), atualizadas ao abrir a app. Dados guardados só no telemóvel.\n\nGestos: Seleciona uma célula e desliza para a direita para trocar a sua moeda. Esquerda no Conversor abre Taxas; em Taxas, direita regressa. Arrasta até metade do ecrã para confirmar.")
+    AlertDialog.Builder(this).setTitle("Graveto Calc ${packageManager.getPackageInfo(packageName, 0).versionName}")
+        .setMessage(t(R.string.about_message))
         .setPositiveButton("OK", null).show()
 }
 

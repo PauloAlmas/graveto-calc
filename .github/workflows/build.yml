@@ -15,7 +15,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
-      - run: gradle --no-daemon assembleDebug
+      - run: gradle --no-daemon assembleDebug testDebugUnitTest --tests pt.graveto.calc.Lotes065067Test --tests pt.graveto.calc.DbE2ETest
       - name: Sign APK with durable debug keystore
         env:
           KS_B64: ${{ secrets.GRAVETO_DEBUG_KEYSTORE_B64 }}
@@ -27,7 +27,7 @@ jobs:
           "$ANDROID_HOME/build-tools/$BT/apksigner" sign             --ks "$RUNNER_TEMP/debug.keystore" --ks-key-alias graveto-debug             --ks-pass "pass:$KS_PASS" --key-pass "pass:$KEY_PASS"             --out app/build/outputs/apk/debug/app-debug-signed.apk             app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: GravetoCalc-0.1.31-ime-fix-vc62-DEBUG
+          name: GravetoCalc-0.1.32-lotes065-067-vc63-DEBUG
           path: app/build/outputs/apk/debug/app-debug-signed.apk
 
   visual-qa:
@@ -40,7 +40,7 @@ jobs:
       - name: Download signed APK (mesmo run)
         uses: actions/download-artifact@v4
         with:
-          name: GravetoCalc-0.1.31-ime-fix-vc62-DEBUG
+          name: GravetoCalc-0.1.32-lotes065-067-vc63-DEBUG
           path: apk
       - name: Enable KVM
         run: |
@@ -57,30 +57,40 @@ jobs:
             adb install -r apk/app-debug-signed.apk
             echo aW1wb3J0IHJlLHN5cwp4PW9wZW4oIi90bXAvdS54bWwiKS5yZWFkKCkKYXR0cix2YWw9c3lzLmFyZ3ZbMV0sc3lzLmFyZ3ZbMl0KbT1yZS5zZWFyY2goYXR0cisnPSInK3JlLmVzY2FwZSh2YWwpKyciW14+XSpib3VuZHM9IlxbKFxkKyksKFxkKylcXVxbKFxkKyksKFxkKylcXSInLHgpCmlmIG5vdCBtOiBzeXMuZXhpdCgibm90IGZvdW5kOiAiK3ZhbCkKcHJpbnQoKGludChtLmdyb3VwKDEpKStpbnQobS5ncm91cCgzKSkpLy8yLChpbnQobS5ncm91cCgyKSkraW50KG0uZ3JvdXAoNCkpKS8vMikK | base64 -d > /tmp/center.py
             adb shell monkey -p pt.graveto.calc.debug -c android.intent.category.LAUNCHER 1
-            sleep 25
+            sleep 20
             mkdir -p shots
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "Todas as categorias"); adb shell input tap $XY || true
-            sleep 3
-            adb exec-out screencap -p > shots/s6_todas.png || true
-            adb shell input keyevent 4
+            adb exec-out screencap -p > shots/s1_en.png
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py text 8); for N in 1 2 3 4 5 6 7; do adb shell input tap $XY; done
             sleep 2
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "Todas as categorias"); adb shell input swipe $XY $XY 900 || true
-            sleep 3
-            adb exec-out screencap -p > shots/s5_editor.png || true
-            adb shell input keyevent 4
-            sleep 2
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "Nova categoria"); adb shell input tap $XY || true
-            sleep 4
-            adb exec-out screencap -p > shots/s7_nova.png || true
-            adb shell input keyevent 4
+            adb exec-out screencap -p > shots/s2_8888888.png
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Supermercado); adb shell input tap $XY
             sleep 1
+            adb exec-out screencap -p > shots/s3_saved_clear.png
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Menu); adb shell input tap $XY
+            sleep 3
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc History); adb shell input tap $XY
+            sleep 3
+            adb exec-out screencap -p > shots/s4_history.png
             adb shell input keyevent 4
             sleep 2
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Menu); adb shell input tap $XY || true
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Share); adb shell input tap $XY
             sleep 3
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Acerca) || { sleep 2; adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Acerca) || true; }; adb shell input tap $XY || true
+            adb exec-out screencap -p > shots/s5_share.png
+            adb shell input keyevent 4
+            sleep 2
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Menu); adb shell input tap $XY
             sleep 3
-            adb exec-out screencap -p > shots/s8_acerca.png || true
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Settings); adb shell input tap $XY
+            sleep 3
+            adb exec-out screencap -p > shots/s6_settings.png
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py text "Language / Language 🇵🇹 🇬🇧"); adb shell input tap $XY || true
+            sleep 2
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py text "🇵🇹 Português"); adb shell input tap $XY || true
+            sleep 6
+            adb exec-out screencap -p > shots/s7_pt.png
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "Nova categoria"); adb shell input tap $XY || true
+            sleep 3
+            adb exec-out screencap -p > shots/s8_pt_nova.png
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4

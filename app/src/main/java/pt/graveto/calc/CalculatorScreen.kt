@@ -38,7 +38,7 @@ internal fun MainActivity.share() {
             Triple(code, name(code), if (i == sel) v else conv(v, selected[sel], code))
         }
         val text = "$stamp, " + results.joinToString(" = ") { (code, _, value) ->
-            "${if (value == null || !value.isFinite()) "indisponível" else fmt(value)} $code"
+            "${if (value == null || !value.isFinite()) t(R.string.ui_080) else fmt(value)} $code"
         } + "\nGraveto Calc · https://almasadventures.com"
         val width = 1080
         val rowHeight = 210
@@ -53,8 +53,8 @@ internal fun MainActivity.share() {
         }
         canvas.drawColor(0xFFF6F6F6.toInt())
         label("Graveto Calc", 44f, 92f, 58f, 0xFF303553.toInt(), true)
-        label("Conversor de moedas", 44f, 144f, 32f, 0xFF616779.toInt())
-        label("Resultado · $stamp", 44f, 210f, 29f, 0xFF616779.toInt())
+        label(t(R.string.ui_077), 44f, 144f, 32f, 0xFF616779.toInt())
+        label(t(R.string.result_date, stamp), 44f, 210f, 29f, 0xFF616779.toInt())
         paint.shader = android.graphics.LinearGradient(0f,260f,0f,(260 + results.size*rowHeight).toFloat(),
             intArrayOf(0xFF22254A.toInt(),0xFF86718E.toInt(),0xFF966176.toInt()),null,android.graphics.Shader.TileMode.CLAMP)
         canvas.drawRect(0f,260f,width.toFloat(),(260 + results.size*rowHeight).toFloat(),paint)
@@ -67,7 +67,7 @@ internal fun MainActivity.share() {
             paint.textSize=34f; paint.typeface=android.graphics.Typeface.DEFAULT_BOLD
             val fitted=android.text.TextUtils.ellipsize("$code $title",android.text.TextPaint(paint),820f,android.text.TextUtils.TruncateAt.END).toString()
             label(fitted, 170f, y+65f, 34f, Color.WHITE,true)
-            val valueText=if(value == null || !value.isFinite()) "indisponível" else fmt(value)
+            val valueText=if(value == null || !value.isFinite()) t(R.string.ui_080) else fmt(value)
             paint.textSize=64f
             val size=minOf(64f,64f*820f/maxOf(820f,paint.measureText(valueText)))
             label(valueText,170f,y+145f,size,Color.WHITE,true)
@@ -75,7 +75,7 @@ internal fun MainActivity.share() {
         val foot=260f+results.size*rowHeight
         label("Graveto Calc · almasadventures.com",44f,foot+65f,33f,0xFF303553.toInt(),true)
         paint.textSize=25f
-        val note=android.text.TextUtils.ellipsize("Taxas: $updated · valores indicativos",android.text.TextPaint(paint),992f,android.text.TextUtils.TruncateAt.END).toString()
+        val note=android.text.TextUtils.ellipsize(t(R.string.rates_note, updated),android.text.TextPaint(paint),992f,android.text.TextUtils.TruncateAt.END).toString()
         label(note,44f,foot+116f,25f,0xFF616779.toInt())
         val dir=java.io.File(cacheDir,"shared-results").apply { mkdirs() }
         val file=java.io.File(dir,"resultado-${System.currentTimeMillis()}.png")
@@ -85,9 +85,9 @@ internal fun MainActivity.share() {
         val intent=Intent(Intent.ACTION_SEND).setType("image/png")
             .putExtra(Intent.EXTRA_STREAM,uri).putExtra(Intent.EXTRA_TEXT,text)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        intent.clipData=android.content.ClipData.newUri(contentResolver,"Resultado Graveto Calc",uri)
-        startActivity(Intent.createChooser(intent,"Partilhar resultado"))
-    } catch(e: Exception) { toast("Não consegui preparar a imagem. Tenta novamente.") }
+        intent.clipData=android.content.ClipData.newUri(contentResolver,t(R.string.ui_079),uri)
+        startActivity(Intent.createChooser(intent,t(R.string.ui_078)))
+    } catch(e: Exception) { toast(t(R.string.ui_081)) }
 }
 
 internal fun MainActivity.hideAmountKeyboard() {
@@ -114,18 +114,21 @@ internal fun MainActivity.buildUi() {
     }
     bar.addView(hamb, FrameLayout.LayoutParams(dp(44), dp(44), Gravity.START or Gravity.CENTER_VERTICAL).apply { marginStart = dp(4) })
     val title = TextView(this).apply {
-        text = "Graveto Calc"; textSize = 20f; setTextColor(Color.WHITE)
+        text = "Graveto Calc"; textSize = 18f; setTextColor(Color.WHITE)
         setTypeface(typeface, android.graphics.Typeface.BOLD); gravity = Gravity.CENTER; setSingleLine()
     }
-    bar.addView(title, FrameLayout.LayoutParams(MP, MP))   // largura total + gravidade CENTER: centrado exato (ref. 17:19)
+    bar.addView(title, FrameLayout.LayoutParams(MP, MP).apply { setMargins(dp(112), 0, dp(112), 0) })   // largura total + gravidade CENTER: centrado exato (ref. 17:19)
     val right = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     tabConv = TopIcon(this, TopIcon.Kind.SWAP).apply {
-        contentDescription = "Conversor"; setOnClickListener { showTab(true) }
+        contentDescription = t(R.string.ui_032); setOnClickListener { showTab(true) }
     }
     tabRates = TopIcon(this, TopIcon.Kind.PERCENT).apply {
-        contentDescription = "Taxas"; setOnClickListener { showTab(false) }
+        contentDescription = t(R.string.ui_033); setOnClickListener { showTab(false) }
     }
-    listOf<View>(tabConv, tabRates).forEach { right.addView(it, LinearLayout.LayoutParams(dp(44), dp(44))) }
+    shareButton = TopIcon(this, TopIcon.Kind.SHARE).apply {
+        contentDescription = t(R.string.ui_031); setOnClickListener { share() }
+    }
+    listOf<View>(tabConv, shareButton, tabRates).forEach { right.addView(it, LinearLayout.LayoutParams(dp(36), dp(44))) }
     bar.addView(right, FrameLayout.LayoutParams(WC, WC, Gravity.END or Gravity.CENTER_VERTICAL).apply { marginEnd = dp(4) })
     root.addView(bar, LinearLayout.LayoutParams(MP, dp(56)))   // altura FIXA 56dp (Paulo 17:36:12)
 
@@ -147,7 +150,7 @@ internal fun MainActivity.buildUi() {
 
     ratesScroll = PullRatesScroll(this).apply {
         onRefresh = { refresh() }
-        onPull = { ready -> if(!refreshing) refreshLabel?.text=if(ready) "Solta para atualizar" else "Puxa para atualizar" }
+        onPull = { ready -> if(!refreshing) refreshLabel?.text=if(ready) t(R.string.ui_057) else t(R.string.ui_056) }
         onScrolled = { y -> topButton.visibility=if(y>dp(160)) View.VISIBLE else View.GONE }
         setBackgroundColor(0xFF3B3560.toInt())
     }
@@ -155,7 +158,7 @@ internal fun MainActivity.buildUi() {
     ratesScroll.addView(ratesBox)
     content.addView(ratesScroll, FrameLayout.LayoutParams(MP, MP))
     topButton=TextView(this).apply {
-        text="↑ Topo"; textSize=16f; setTextColor(Color.WHITE); setPadding(dp(16),dp(12),dp(16),dp(12))
+        text=t(R.string.ui_058); textSize=16f; setTextColor(Color.WHITE); setPadding(dp(16),dp(12),dp(16),dp(12))
         background=GradientDrawable().apply { setColor(0xFF1E7BD6.toInt()); cornerRadius=dp(24).toFloat() }
         visibility=View.GONE; setOnClickListener { ratesScroll.smoothScrollTo(0,0) }
     }
@@ -180,6 +183,7 @@ internal fun MainActivity.showTab(conv: Boolean) {
     // o % fica VERDE só quando o ecrã Taxas está ativo.
     tabConv.active = false
     tabRates.active = !conv
+    shareButton.visibility = if (conv) View.VISIBLE else View.GONE
     convView.translationX = 0f; ratesScroll.translationX = 0f
     topButton.visibility=if(!conv && ratesScroll.scrollY>dp(160)) View.VISIBLE else View.GONE
     if (!conv) renderRates()
@@ -222,10 +226,10 @@ internal fun MainActivity.currencyPanel(i: Int): View {
         setBackgroundColor(0xFF3B3560.toInt())
     }
     panel.addView(TextView(this).apply {
-        text = "‹  Trocar ${selected[i]} por…"; textSize = 20f; setTextColor(Color.WHITE)
+        text = t(R.string.replace_currency, selected[i]); textSize = 20f; setTextColor(Color.WHITE)
         setPadding(0, dp(8), 0, dp(12)); setOnClickListener { closeDrawer() }
     })
-    val search = EditText(this).apply { hint = "Pesquisar moeda"; setTextColor(Color.WHITE); setHintTextColor(0xBBFFFFFF.toInt()); setSingleLine() }
+    val search = EditText(this).apply { hint = t(R.string.ui_059); setTextColor(Color.WHITE); setHintTextColor(0xBBFFFFFF.toInt()); setSingleLine() }
     val list = ListView(this)
     val codes = allCodes(); val ordered = favs.filter { it in codes } + codes.filter { it !in favs }
     val filtered = ArrayList<String>()
@@ -268,7 +272,7 @@ internal fun MainActivity.pick(title: String, onPick: (String) -> Unit) {
     val all = allCodes()
     val ordered = favs.filter { it in all } + all.filter { it !in favs }
     val cur = ArrayList<String>()
-    val et = EditText(this).apply { hint = "Pesquisar"; setSingleLine() }
+    val et = EditText(this).apply { hint = t(R.string.ui_060); setSingleLine() }
     val lv = ListView(this)
     fun fill(q: String) {
         cur.clear()
@@ -283,49 +287,49 @@ internal fun MainActivity.pick(title: String, onPick: (String) -> Unit) {
     })
     val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, dp(12), 0) }
     box.addView(et); box.addView(lv, LinearLayout.LayoutParams(MP, dp(420)))
-    val dlg = AlertDialog.Builder(this).setTitle(title).setView(box).setNegativeButton("Cancelar", null).create()
+    val dlg = AlertDialog.Builder(this).setTitle(title).setView(box).setNegativeButton(t(R.string.ui_006), null).create()
     lv.setOnItemClickListener { _, _, p, _ -> dlg.dismiss(); onPick(cur[p]) }
     dlg.show()
 }
 
 internal fun MainActivity.customsDialog() {
-    val b = AlertDialog.Builder(this).setTitle("Taxas personalizadas")
-        .setPositiveButton("Adicionar") { _, _ -> addCustom() }
-        .setNegativeButton("Fechar", null)
-    if (customs.isEmpty()) b.setMessage("Ainda sem moedas personalizadas.")
+    val b = AlertDialog.Builder(this).setTitle(t(R.string.ui_025))
+        .setPositiveButton(t(R.string.ui_005)) { _, _ -> addCustom() }
+        .setNegativeButton(t(R.string.ui_009), null)
+    if (customs.isEmpty()) b.setMessage(t(R.string.ui_071))
     else b.setItems(customs.map { "${it.sym}: 1 ${it.base} = ${it.rate} ${it.sym}  (toque para apagar)" }.toTypedArray()) { _, i ->
-        AlertDialog.Builder(this).setMessage("Apagar ${customs[i].sym}?")
-            .setPositiveButton("Apagar") { _, _ ->
+        AlertDialog.Builder(this).setMessage(t(R.string.delete_currency, customs[i].sym))
+            .setPositiveButton(t(R.string.ui_010)) { _, _ ->
                 val s = customs[i].sym; customs.removeAt(i); selected.remove(s); favs.remove(s)
                 while (selected.size < 2) selected.add("EUR")
                 if (sel >= selected.size) sel = 0
                 saveState(); renderAll()
-            }.setNegativeButton("Cancelar", null).show()
+            }.setNegativeButton(t(R.string.ui_006), null).show()
     }
     b.show()
 }
 
 internal fun MainActivity.addCustom() {
     val caps = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
-    val sym = EditText(this).apply { hint = "Símbolo (ex.: GRV)"; inputType = caps; setSingleLine() }
-    val nm = EditText(this).apply { hint = "Nome"; setSingleLine() }
-    val bs = EditText(this).apply { hint = "Moeda base (ex.: EUR)"; inputType = caps; setText("EUR"); setSingleLine() }
-    val rt = EditText(this).apply { hint = "Taxa: 1 base = ? símbolo"; inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL }
+    val sym = EditText(this).apply { hint = t(R.string.ui_066); inputType = caps; setSingleLine() }
+    val nm = EditText(this).apply { hint = t(R.string.ui_067); setSingleLine() }
+    val bs = EditText(this).apply { hint = t(R.string.ui_068); inputType = caps; setText("EUR"); setSingleLine() }
+    val rt = EditText(this).apply { hint = t(R.string.ui_069); inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL }
     val lay = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), 0) }
     listOf(sym, nm, bs, rt).forEach { lay.addView(it) }
-    AlertDialog.Builder(this).setTitle("Nova moeda personalizada").setView(lay)
-        .setPositiveButton("Guardar") { _, _ ->
+    AlertDialog.Builder(this).setTitle(t(R.string.ui_070)).setView(lay)
+        .setPositiveButton(t(R.string.ui_007)) { _, _ ->
             val s = sym.text.toString().trim().uppercase()
             val b = bs.text.toString().trim().uppercase()
             val r = rt.text.toString().replace(',', '.').toDoubleOrNull()
             if (s.length !in 2..6 || perEur[b] == null || r == null || r <= 0.0 || perEur.containsKey(s)) {
-                toast("Dados inválidos (símbolo 2–6 letras, base existente, taxa > 0)")
+                toast(t(R.string.ui_072))
             } else {
                 customs.removeAll { it.sym == s }
                 customs.add(MainActivity.Custom(s, nm.text.toString().ifBlank { s }, b, r))
-                saveState(); renderAll(); toast("Moeda $s guardada")
+                saveState(); renderAll(); toast(t(R.string.currency_saved, s))
             }
-        }.setNegativeButton("Cancelar", null).show()
+        }.setNegativeButton(t(R.string.ui_006), null).show()
 }
 
 
@@ -336,23 +340,23 @@ internal fun MainActivity.addCustom() {
 internal fun MainActivity.gerirMoedasDialog() {
     val slots = selected.map { "$it — ${name(it)}" }.toTypedArray()
     AlertDialog.Builder(this)
-        .setTitle("Trocar qual moeda?")
+        .setTitle(t(R.string.ui_073))
         .setItems(slots) { _, which ->
             val atuais = selected.toSet()
             val livres = allCodes().filter { it !in atuais || it == selected[which] }
             val livresLbl = livres.map { "$it — ${name(it)}" }.toTypedArray()
             AlertDialog.Builder(this)
-                .setTitle("Nova moeda para a posição ${which + 1}")
+                .setTitle(t(R.string.new_currency_position, which + 1))
                 .setItems(livresLbl) { _, pick ->
                     selected[which] = livres[pick]
                     saveState()              // persiste a ordem/seleção na BASE (kv.sel)
                     renderConverter()        // UI atualiza imediatamente
-                    toast("Moeda trocada: ${livres[pick]}")
+                    toast(t(R.string.currency_changed, livres[pick]))
                 }
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(t(R.string.ui_006), null)
                 .show()
         }
-        .setNegativeButton("Cancelar", null)
+        .setNegativeButton(t(R.string.ui_006), null)
         .show()
 }
 
@@ -361,7 +365,7 @@ internal fun MainActivity.gerirMoedasDialog() {
  * Limpeza (Paulo 02:04:08): sem sublinhado nem traço; ativo = VERDE app,
  * inativo = branco 60%. O estado ativo é usado apenas no ícone % (Taxas). */
 internal class TopIcon(context: Context, private val kind: Kind) : android.view.View(context) {
-    enum class Kind { MENU, SWAP, PERCENT, DOTS }
+    enum class Kind { MENU, SWAP, PERCENT, DOTS, SHARE }
     var active: Boolean = false
         set(v) { field = v; invalidate() }
     private val stroke = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
@@ -395,6 +399,14 @@ internal class TopIcon(context: Context, private val kind: Kind) : android.view.
                 c.drawLine(cx - h + r / 2f, cy + h - r / 2f, cx + h - r / 2f, cy - h + r / 2f, stroke)
                 c.drawCircle(cx - s / 4f, cy - s / 4f, r, stroke)
                 c.drawCircle(cx + s / 4f, cy + s / 4f, r, stroke)
+            }
+            Kind.SHARE -> {
+                val r = s / 8f
+                c.drawLine(cx-h+r, cy, cx+h-r, cy-h+r, stroke)
+                c.drawLine(cx-h+r, cy, cx+h-r, cy+h-r, stroke)
+                c.drawCircle(cx-h+r, cy, r, stroke)
+                c.drawCircle(cx+h-r, cy-h+r, r, stroke)
+                c.drawCircle(cx+h-r, cy+h-r, r, stroke)
             }
             Kind.DOTS -> {                      // ⋮ menu «Mais» (Paulo 17:36:12 — a engrenagem parecia um sol)
                 val r = s / 9f

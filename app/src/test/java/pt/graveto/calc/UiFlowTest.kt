@@ -21,7 +21,7 @@ import org.robolectric.shadows.ShadowLooper
  * Histórico (binding + delete), «+» da ActionBar, «+» do Editor, paletas, drag de moedas.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33])
+@Config(sdk = [33], qualifiers = "pt")
 class UiFlowTest {
 
     private val ctx: Context get() = RuntimeEnvironment.getApplication()
@@ -277,7 +277,7 @@ class UiFlowTest {
         assertTrue(allViews(bar).filterIsInstance<TextView>().none { it.text.contains("Save") })
     }
 
-    @org.robolectric.annotation.Config(qualifiers = "xxhdpi")   // densidade de telemóvel real
+    @org.robolectric.annotation.Config(qualifiers = "pt-xxhdpi")   // densidade de telemóvel real
     @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)  // raster real (legacy só regista)
     @Test
     fun topBar_renderHonestoParaRevisao() {
@@ -310,7 +310,7 @@ class UiFlowTest {
     }
 
     // ---------- Tooltip COMPACTO: não tapa o valor da última moeda (17:50:07) ----------
-    @org.robolectric.annotation.Config(qualifiers = "xxhdpi")
+    @org.robolectric.annotation.Config(qualifiers = "pt-xxhdpi")
     @Test
     fun tooltip_compactoNaoTapaUltimaMoeda() {
         val act = novaMainActivity()
@@ -636,7 +636,7 @@ class UiFlowTest {
     }
 
     // ---------- Raster DEMO do Resumo Diário para revisão (NÃO é prova de dispositivo) ----------
-    @org.robolectric.annotation.Config(qualifiers = "xxhdpi")
+    @org.robolectric.annotation.Config(qualifiers = "pt-xxhdpi")
     @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
     @Test
     fun historico_resumoDiario_renderDemoParaRevisao() {
@@ -683,7 +683,7 @@ class UiFlowTest {
         assertFalse("zero registos no filtro não pode mostrar Total", t.any { it.startsWith("Total") })
     }
 
-    @org.robolectric.annotation.Config(qualifiers = "xxhdpi")
+    @org.robolectric.annotation.Config(qualifiers = "pt-xxhdpi")
     @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
     @Test
     fun historico_topBarMedidasSetaTitulo() {

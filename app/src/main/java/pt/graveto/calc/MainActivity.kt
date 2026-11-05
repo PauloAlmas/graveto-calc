@@ -33,6 +33,8 @@ internal const val WC = ViewGroup.LayoutParams.WRAP_CONTENT
  * DatabaseModule, TaxasScreen e BottomSheet.
  */
 class MainActivity : Activity() {
+    override fun attachBaseContext(base: android.content.Context) { super.attachBaseContext(languageContext(base)) }
+
 
     /** true quando a lista de taxas já foi construída (lateinit só pode ser lida neste ficheiro). */
     internal fun ratesBoxReady(): Boolean = ::ratesBox.isInitialized
@@ -50,7 +52,7 @@ class MainActivity : Activity() {
     internal var pulseResume: Runnable? = null
     internal val favs = LinkedHashSet<String>()
     internal var base = "EUR"
-    internal var updated = "valores indicativos"
+    internal var updated = ""
     internal var sel = 0
     internal var expr = ""
     internal var savedCursor = -1
@@ -68,9 +70,11 @@ class MainActivity : Activity() {
     internal val amountViews = ArrayList<TextView>()
     internal var updatingEditor = false
     internal var haptic = true
+    internal var clearAfterSave = true                    // 066 (Paulo 02:26): defeito ON
     internal var onConverter = true
 
     internal lateinit var tabConv: TopIcon
+    internal lateinit var shareButton: TopIcon
     internal lateinit var tabRates: TopIcon
     internal lateinit var convView: LinearLayout
     internal lateinit var rowsBox: LinearLayout
@@ -128,6 +132,7 @@ class MainActivity : Activity() {
         super.onCreate(b)
         window.statusBarColor = 0xFF3A83CC.toInt()
         window.navigationBarColor = 0xFF3F93E3.toInt()
+        updated = t(R.string.ui_054)
         loadState()
         buildUi()
         renderAll()

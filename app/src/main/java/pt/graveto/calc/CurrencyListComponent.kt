@@ -43,7 +43,7 @@ internal fun MainActivity.allCodes(): List<String> = (perEur.keys + customs.map 
 
 internal fun MainActivity.name(c: String): String {
     customs.firstOrNull { it.sym == c }?.let { return it.name }
-    return try { Currency.getInstance(c).getDisplayName(Locale("pt", "PT")) } catch (e: Exception) { c }
+    return try { Currency.getInstance(c).getDisplayName(resources.configuration.locales[0]) } catch (e: Exception) { c }
 }
 
 internal fun MainActivity.flag(c: String): String {
@@ -147,7 +147,7 @@ internal fun MainActivity.renderConverter() {
                             val gdx = ev.rawX - gDownX; val gdy = ev.rawY - gDownY
                             if (dragIdx < 0 && kotlin.math.abs(gdy) > dp(48) && kotlin.math.abs(gdy) > kotlin.math.abs(gdx) * 1.5f && ev.eventTime - gDownT < 400) {
                                 gFling = true
-                                if (gdy < 0) showQuickHistory() else toast("Fixar Moeda")
+                                if (gdy < 0) showQuickHistory() else toast(t(R.string.ui_035))
                             }
                         }
                         gFling
@@ -248,7 +248,7 @@ internal fun MainActivity.renderConverter() {
         amountViews.add(value)
         if (i == sel) {
             val ph = TextView(this).apply {
-                text = "Toque para escrever"; textSize = 14f
+                text = t(R.string.ui_034); textSize = 14f
                 setTextColor(0x80B8CCDD.toInt()); setSingleLine()
                 visibility = if (expr.isBlank()) android.view.View.VISIBLE else android.view.View.GONE
                 setOnClickListener { select(i) }
