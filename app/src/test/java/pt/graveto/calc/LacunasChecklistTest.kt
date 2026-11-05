@@ -43,8 +43,11 @@ class LacunasChecklistTest {
 
     @Test
     fun ponto10_baseDeDadosSoTemCategorias() {
+        // O 1.º arranque semeia o defeito na 1.ª leitura (loadCategoriesFromDb),
+        // não no onCreate — o teste usa o MESMO caminho da app.
+        loadCategoriesFromDb(ctx)
         val db = Expenses.get(ctx).writableDatabase
-        assertTrue(queryCategories(db).isNotEmpty())   // seed do 1.º arranque
+        assertTrue(queryCategories(db).isNotEmpty())
         val cur = db.rawQuery(
             "SELECT COUNT(*) FROM categories WHERE icon IN (?, ?, ?)",
             toolIcons.map { it.toString() }.toTypedArray())
