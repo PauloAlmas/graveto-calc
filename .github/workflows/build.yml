@@ -16,6 +16,12 @@ jobs:
         with:
           gradle-version: "8.11.1"
       - run: gradle --no-daemon assembleDebug testDebugUnitTest --tests pt.graveto.calc.Lotes065067Test --tests pt.graveto.calc.DbE2ETest
+      - name: Preserve test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: app/build/test-results/testDebugUnitTest/
       - name: Sign APK with durable debug keystore
         env:
           KS_B64: ${{ secrets.GRAVETO_DEBUG_KEYSTORE_B64 }}

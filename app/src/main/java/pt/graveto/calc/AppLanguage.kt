@@ -6,9 +6,9 @@ import java.util.Locale
 
 internal fun Context.t(id: Int, vararg args: Any): String = getString(id, *args)
 internal fun languageContext(base: Context): Context {
-    val override = base.getSharedPreferences("graveto", Context.MODE_PRIVATE).getString("language", "system")
+    val selectedLanguage = base.getSharedPreferences("graveto", Context.MODE_PRIVATE).getString("language", "system")
     val system = android.content.res.Resources.getSystem().configuration.locales[0].language
-    val code = if (override == "pt" || override == "en") override else if (system.startsWith("pt")) "pt" else "en"
+    val code = if (selectedLanguage == "pt" || selectedLanguage == "en") selectedLanguage else if (system.startsWith("pt")) "pt" else "en"
     val config = Configuration(base.resources.configuration)
     config.setLocale(Locale(code))
     return base.createConfigurationContext(config)
