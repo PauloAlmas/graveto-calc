@@ -75,12 +75,27 @@ internal fun MainActivity.openCategoryEditor() {
                 if (haptic) it.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
                 // Efeito amplo declarado: re-tinta TODAS as categorias. Só aplica
                 // depois de confirmar; Cancelar não muda nada.
-                android.app.AlertDialog.Builder(this@openCategoryEditor)
-                    .setTitle(t(R.string.palette_title, label))
-                    .setMessage(t(R.string.palette_confirm, label))
-                    .setNegativeButton(t(R.string.ui_006), null)
-                    .setPositiveButton(t(R.string.ui_008)) { _, _ -> applyPalette(palette); fillEditorGrid(gridHolder) }
-                    .show()
+                // 06-11 08:29: confirmação em folha inferior (sem janela central)
+                dialogSheet(t(R.string.palette_title, label)) { w2 ->
+                    w2.addView(TextView(this).apply {
+                        text = t(R.string.palette_confirm, label); textSize = 15f
+                        setTextColor(0xDDFFFFFF.toInt()); setPadding(dp(4), dp(8), dp(4), dp(14))
+                    }, LinearLayout.LayoutParams(MP, WC))
+                    val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+                    row.addView(TextView(this).apply {
+                        text = t(R.string.ui_006); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                        setTypeface(typeface, android.graphics.Typeface.BOLD)
+                        background = GradientDrawable().apply { setColor(0xFF5A5A62.toInt()); cornerRadius = dp(22).toFloat() }
+                        setOnClickListener { closeSheet() }
+                    }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(0, 0, dp(6), 0) })
+                    row.addView(TextView(this).apply {
+                        text = t(R.string.ui_008); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                        setTypeface(typeface, android.graphics.Typeface.BOLD)
+                        background = GradientDrawable().apply { setColor(0xFF34C759.toInt()); cornerRadius = dp(22).toFloat() }
+                        setOnClickListener { closeSheet(); applyPalette(palette); fillEditorGrid(gridHolder) }
+                    }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(6), 0, 0, 0) })
+                    w2.addView(row, LinearLayout.LayoutParams(MP, WC))
+                }
             }
         }, LinearLayout.LayoutParams(WC, WC).apply { setMargins(dp(4), 0, dp(4), 0) })
     }
@@ -435,9 +450,11 @@ internal fun MainActivity.openNewCategorySheet() {
         corViews.add(cv)
         corRow.addView(cv, LinearLayout.LayoutParams(dp(30), dp(30)).apply { setMargins(dp(3), 0, dp(3), 0) })
     }
-    // Paulo 06-11 05:50 (ponto 1): com 19 ícones a paleta ficava abaixo da dobra
-    // mesmo com a folha expandida — cores primeiro, grelha de ícones desliza.
-    wrap.addView(android.widget.HorizontalScrollView(this).apply { addView(corRow) }, LinearLayout.LayoutParams(MP, WC))
+    // Paulo 06-11 05:50 (ponto 1): cores primeiro, grelha de ícones desliza.
+    // Paulo 06-11 08:38 (print3): a paleta ficava CORTADA pelo teclado dentro
+    // do scroll — passa a ser FIXA logo abaixo do nome; só a grelha desliza.
+    panel.addView(android.widget.HorizontalScrollView(this).apply { addView(corRow) },
+        LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(20), dp(4), dp(20), 0) })
     wrap.addView(iconGrid, LinearLayout.LayoutParams(MP, WC))
 
     val btnRow = LinearLayout(this).apply {
