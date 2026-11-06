@@ -272,67 +272,128 @@ internal fun MainActivity.rowAt(x: Float, y: Float): Int? {
 
 // ------------------------------------------------------------ diálogos
 internal fun MainActivity.pick(title: String, onPick: (String) -> Unit) {
+    // Paulo 06-11 08:29: «Which currency to replace?» deixa de ser janela
+    // central — folha inferior padronizada com pesquisa + lista (mesma função).
     val all = allCodes()
     val ordered = favs.filter { it in all } + all.filter { it !in favs }
     val cur = ArrayList<String>()
-    val et = EditText(this).apply { hint = t(R.string.ui_060); setSingleLine() }
-    val lv = ListView(this)
-    fun fill(q: String) {
-        cur.clear()
-        cur.addAll(ordered.filter { q.isBlank() || it.contains(q, true) || name(it).contains(q, true) })
-        lv.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, cur.map { "${flag(it)}  $it  ${name(it)}" })
+    dialogSheet(title) { wrap ->
+        val et = EditText(this).apply { hint = t(R.string.ui_060); setSingleLine() }
+        val lv = ListView(this)
+        fun fill(q: String) {
+            cur.clear()
+            cur.addAll(ordered.filter { q.isBlank() || it.contains(q, true) || name(it).contains(q, true) })
+            lv.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, cur.map { "${flag(it)}  $it  ${name(it)}" })
+        }
+        fill("")
+        et.addTextChangedListener(object : TextWatcher {
+            override fun afterTextChanged(s: Editable?) { fill(s.toString()) }
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+        })
+        lv.setOnItemClickListener { _, _, p, _ -> closeSheet(); onPick(cur[p]) }
+        wrap.addView(et, LinearLayout.LayoutParams(MP, WC))
+        wrap.addView(lv, LinearLayout.LayoutParams(MP, dp(300)))
+        wrap.addView(TextView(this).apply {
+            text = t(R.string.ui_006); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            background = GradientDrawable().apply { setColor(0xFF5A5A62.toInt()); cornerRadius = dp(22).toFloat() }
+            setOnClickListener { closeSheet() }
+        }, LinearLayout.LayoutParams(MP, dp(44)).apply { setMargins(0, dp(10), 0, 0) })
     }
-    fill("")
-    et.addTextChangedListener(object : TextWatcher {
-        override fun afterTextChanged(s: Editable?) { fill(s.toString()) }
-        override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-        override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-    })
-    val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, dp(12), 0) }
-    box.addView(et); box.addView(lv, LinearLayout.LayoutParams(MP, dp(420)))
-    val dlg = AlertDialog.Builder(this).setTitle(title).setView(box).setNegativeButton(t(R.string.ui_006), null).create()
-    lv.setOnItemClickListener { _, _, p, _ -> dlg.dismiss(); onPick(cur[p]) }
-    dlg.show()
 }
 
 internal fun MainActivity.customsDialog() {
-    val b = AlertDialog.Builder(this).setTitle(t(R.string.ui_025))
-        .setPositiveButton(t(R.string.ui_005)) { _, _ -> addCustom() }
-        .setNegativeButton(t(R.string.ui_009), null)
-    if (customs.isEmpty()) b.setMessage(t(R.string.ui_071))
-    else b.setItems(customs.map { "${it.sym}: 1 ${it.base} = ${it.rate} ${it.sym}  (toque para apagar)" }.toTypedArray()) { _, i ->
-        AlertDialog.Builder(this).setMessage(t(R.string.delete_currency, customs[i].sym))
-            .setPositiveButton(t(R.string.ui_010)) { _, _ ->
-                val s = customs[i].sym; customs.removeAt(i); selected.remove(s); favs.remove(s)
-                while (selected.size < 2) selected.add("EUR")
-                if (sel >= selected.size) sel = 0
-                saveState(); renderAll()
-            }.setNegativeButton(t(R.string.ui_006), null).show()
+    // 06-11 08:29 (espírito «fim das janelas ao centro»): folha inferior.
+    dialogSheet(t(R.string.ui_025)) { wrap ->
+        if (customs.isEmpty()) {
+            wrap.addView(TextView(this).apply {
+                text = t(R.string.ui_071); textSize = 15f; setTextColor(0xDDFFFFFF.toInt())
+                setPadding(dp(4), dp(8), dp(4), dp(12))
+            }, LinearLayout.LayoutParams(MP, WC))
+        } else {
+            customs.forEachIndexed { i, c ->
+                wrap.addView(TextView(this).apply {
+                    text = "${c.sym}: 1 ${c.base} = ${c.rate} ${c.sym}  (toque para apagar)"
+                    textSize = 15f; setTextColor(Color.WHITE)
+                    setPadding(dp(4), dp(12), dp(4), dp(12))
+                    addTapRipple()
+                    setOnClickListener {
+                        closeSheet()
+                        // Confirmar apagar em folha (sem janela central)
+                        dialogSheet(t(R.string.ui_025)) { w2 ->
+                            w2.addView(TextView(this).apply {
+                                text = t(R.string.delete_currency, c.sym); textSize = 15f
+                                setTextColor(Color.WHITE); setPadding(dp(4), dp(8), dp(4), dp(14))
+                            }, LinearLayout.LayoutParams(MP, WC))
+                            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+                            row.addView(TextView(this).apply {
+                                text = t(R.string.ui_006); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                                background = GradientDrawable().apply { setColor(0xFF5A5A62.toInt()); cornerRadius = dp(22).toFloat() }
+                                setOnClickListener { closeSheet() }
+                            }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(0, 0, dp(6), 0) })
+                            row.addView(TextView(this).apply {
+                                text = t(R.string.ui_010); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                                background = GradientDrawable().apply { setColor(0xFFFF3B30.toInt()); cornerRadius = dp(22).toFloat() }
+                                setOnClickListener {
+                                    val s = c.sym; customs.removeAt(i); selected.remove(s); favs.remove(s)
+                                    while (selected.size < 2) selected.add("EUR")
+                                    if (sel >= selected.size) sel = 0
+                                    saveState(); renderAll(); closeSheet()
+                                }
+                            }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(6), 0, 0, 0) })
+                            w2.addView(row, LinearLayout.LayoutParams(MP, WC))
+                        }
+                    }
+                }, LinearLayout.LayoutParams(MP, WC))
+            }
+        }
+        wrap.addView(TextView(this).apply {
+            text = t(R.string.ui_005); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            background = GradientDrawable().apply { setColor(0xFF34C759.toInt()); cornerRadius = dp(22).toFloat() }
+            setOnClickListener { closeSheet(); addCustom() }
+        }, LinearLayout.LayoutParams(MP, dp(44)).apply { setMargins(0, dp(12), 0, 0) })
     }
-    b.show()
 }
 
 internal fun MainActivity.addCustom() {
-    val caps = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
-    val sym = EditText(this).apply { hint = t(R.string.ui_066); inputType = caps; setSingleLine() }
-    val nm = EditText(this).apply { hint = t(R.string.ui_067); setSingleLine() }
-    val bs = EditText(this).apply { hint = t(R.string.ui_068); inputType = caps; setText("EUR"); setSingleLine() }
-    val rt = EditText(this).apply { hint = t(R.string.ui_069); inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL }
-    val lay = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), 0) }
-    listOf(sym, nm, bs, rt).forEach { lay.addView(it) }
-    AlertDialog.Builder(this).setTitle(t(R.string.ui_070)).setView(lay)
-        .setPositiveButton(t(R.string.ui_007)) { _, _ ->
-            val s = sym.text.toString().trim().uppercase()
-            val b = bs.text.toString().trim().uppercase()
-            val r = rt.text.toString().replace(',', '.').toDoubleOrNull()
-            if (s.length !in 2..6 || perEur[b] == null || r == null || r <= 0.0 || perEur.containsKey(s)) {
-                toast(t(R.string.ui_072))
-            } else {
-                customs.removeAll { it.sym == s }
-                customs.add(MainActivity.Custom(s, nm.text.toString().ifBlank { s }, b, r))
-                saveState(); renderAll(); toast(t(R.string.currency_saved, s))
+    // 06-11 08:29: folha inferior (4 campos, sobe acima do teclado).
+    dialogSheet(t(R.string.ui_070)) { wrap ->
+        val caps = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+        val sym = EditText(this).apply { hint = t(R.string.ui_066); inputType = caps; setSingleLine() }
+        val nm = EditText(this).apply { hint = t(R.string.ui_067); setSingleLine() }
+        val bs = EditText(this).apply { hint = t(R.string.ui_068); inputType = caps; setText("EUR"); setSingleLine() }
+        val rt = EditText(this).apply { hint = t(R.string.ui_069); inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL }
+        listOf(sym, nm, bs, rt).forEach { wrap.addView(it, LinearLayout.LayoutParams(MP, WC)) }
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0, dp(12), 0, 0) }
+        row.addView(TextView(this).apply {
+            text = t(R.string.ui_006); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            background = GradientDrawable().apply { setColor(0xFF5A5A62.toInt()); cornerRadius = dp(22).toFloat() }
+            setOnClickListener { closeSheet() }
+        }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(0, 0, dp(6), 0) })
+        row.addView(TextView(this).apply {
+            text = t(R.string.ui_007); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            background = GradientDrawable().apply { setColor(0xFF34C759.toInt()); cornerRadius = dp(22).toFloat() }
+            setOnClickListener {
+                val s = sym.text.toString().trim().uppercase()
+                val b = bs.text.toString().trim().uppercase()
+                val r = rt.text.toString().replace(',', '.').toDoubleOrNull()
+                if (s.length !in 2..6 || perEur[b] == null || r == null || r <= 0.0 || perEur.containsKey(s)) {
+                    toast(t(R.string.ui_072))
+                } else {
+                    customs.removeAll { it.sym == s }
+                    customs.add(MainActivity.Custom(s, nm.text.toString().ifBlank { s }, b, r))
+                    saveState(); renderAll(); closeSheet(); toast(t(R.string.currency_saved, s))
+                }
             }
-        }.setNegativeButton(t(R.string.ui_006), null).show()
+        }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(6), 0, 0, 0) })
+        wrap.addView(row, LinearLayout.LayoutParams(MP, WC))
+    }
 }
 
 
@@ -341,26 +402,30 @@ internal fun MainActivity.addCustom() {
  * mantém a ordem das restantes e o índice selecionado; persiste via saveState
  * (origem: kv.sel na base). */
 internal fun MainActivity.gerirMoedasDialog() {
-    val slots = selected.map { "$it — ${name(it)}" }.toTypedArray()
-    AlertDialog.Builder(this)
-        .setTitle(t(R.string.ui_073))
-        .setItems(slots) { _, which ->
-            val atuais = selected.toSet()
-            val livres = allCodes().filter { it !in atuais || it == selected[which] }
-            val livresLbl = livres.map { "$it — ${name(it)}" }.toTypedArray()
-            AlertDialog.Builder(this)
-                .setTitle(t(R.string.new_currency_position, which + 1))
-                .setItems(livresLbl) { _, pick ->
-                    selected[which] = livres[pick]
-                    saveState()              // persiste a ordem/seleção na BASE (kv.sel)
-                    renderConverter()        // UI atualiza imediatamente
-                    toast(t(R.string.currency_changed, livres[pick]))
+    // 06-11 08:29: folha inferior — lista dos 5 espaços; tocar num espaço abre
+    // a folha «Which currency to replace?» (pick) com pesquisa.
+    dialogSheet(t(R.string.ui_073)) { wrap ->
+        selected.forEachIndexed { i, code ->
+            wrap.addView(TextView(this).apply {
+                text = "${flag(code)}  $code  ${name(code)}"
+                textSize = 16f; setTextColor(Color.WHITE)
+                setPadding(dp(4), dp(14), dp(4), dp(14))
+                addTapRipple()
+                setOnClickListener {
+                    val atuais = selected.toSet()
+                    val livres = allCodes().filter { it !in atuais || it == selected[i] }
+                    closeSheet()
+                    pick(t(R.string.new_currency_position, i + 1)) { code2 ->
+                        if (code2 !in livres) { toast(t(R.string.ui_072)); return@pick }
+                        selected[i] = code2
+                        saveState()              // persiste a ordem/seleção na BASE (kv.sel)
+                        renderConverter()        // UI atualiza imediatamente
+                        toast(t(R.string.currency_changed, code2))
+                    }
                 }
-                .setNegativeButton(t(R.string.ui_006), null)
-                .show()
+            }, LinearLayout.LayoutParams(MP, WC))
         }
-        .setNegativeButton(t(R.string.ui_006), null)
-        .show()
+    }
 }
 
 /** Ícone 24dp da TopBar, desenhado em Canvas (Paulo 17:19:16): ≡ menu, ⇄
