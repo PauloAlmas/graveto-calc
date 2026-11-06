@@ -322,18 +322,18 @@ internal fun MainActivity.customsDialog() {
                         closeSheet()
                         // Confirmar apagar em folha (sem janela central)
                         dialogSheet(t(R.string.ui_025)) { w2 ->
-                            w2.addView(TextView(this).apply {
+                            w2.addView(TextView(this@customsDialog).apply {
                                 text = t(R.string.delete_currency, c.sym); textSize = 15f
                                 setTextColor(Color.WHITE); setPadding(dp(4), dp(8), dp(4), dp(14))
                             }, LinearLayout.LayoutParams(MP, WC))
-                            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-                            row.addView(TextView(this).apply {
+                            val row = LinearLayout(this@customsDialog).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+                            row.addView(TextView(this@customsDialog).apply {
                                 text = t(R.string.ui_006); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
                                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                                 background = GradientDrawable().apply { setColor(0xFF5A5A62.toInt()); cornerRadius = dp(22).toFloat() }
                                 setOnClickListener { closeSheet() }
                             }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(0, 0, dp(6), 0) })
-                            row.addView(TextView(this).apply {
+                            row.addView(TextView(this@customsDialog).apply {
                                 text = t(R.string.ui_010); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
                                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                                 background = GradientDrawable().apply { setColor(0xFFFF3B30.toInt()); cornerRadius = dp(22).toFloat() }
