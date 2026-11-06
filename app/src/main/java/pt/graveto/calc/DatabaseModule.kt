@@ -241,7 +241,7 @@ internal fun MainActivity.saveExpense(categoria: String): Boolean {
         expr = ""; retainedValue = null; lastValidResult = 0.0
         val ev = activeEditor
         if (ev != null) {
-            ev.animate().alpha(0f).setDuration(350).withEndAction {
+            ev.animate().alpha(0f).setDuration(700).withEndAction {
                 if (expr.isEmpty()) {   // tecla durante o fade: o novo valor fica
                     updatingEditor = true; ev.setText(""); updatingEditor = false
                     refreshAmounts()
