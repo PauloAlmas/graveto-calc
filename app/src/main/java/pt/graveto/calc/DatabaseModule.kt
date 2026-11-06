@@ -235,13 +235,13 @@ internal fun MainActivity.saveExpense(categoria: String): Boolean {
     // (comportamento 16:14:10). AwaitingNewInput continua: a 1.ª tecla inicia
     // um NOVO número em ambos os casos.
     if (clearAfterSave) {
-        // Paulo 06-11 06:45 (ponto 13): o valor ANTIGO faz fade out (350ms) e
+        // Paulo 06-11 08:43 (cirúrgico): o valor ANTIGO faz fade out (700ms, dobro) e
         // SÓ DEPOIS aparece o 0,00 — o cérebro regista o guardar. Os dados já
         // ficam limpos de imediato (teclas durante a animação não se perdem).
         expr = ""; retainedValue = null; lastValidResult = 0.0
         val ev = activeEditor
         if (ev != null) {
-            ev.animate().alpha(0f).setDuration(350).withEndAction {
+            ev.animate().alpha(0f).setDuration(700).withEndAction {
                 if (expr.isEmpty()) {   // tecla durante o fade: o novo valor fica
                     updatingEditor = true; ev.setText(""); updatingEditor = false
                     refreshAmounts()
