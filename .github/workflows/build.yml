@@ -125,13 +125,13 @@ jobs:
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "Todas as categorias"); adb shell input tap $XY || true
             sleep 3
             adb exec-out screencap -p > shots/s9_editor_paleta.png
-            adb shell input swipe 720 1900 720 900; sleep 2
-            adb exec-out screencap -p > shots/s15_grelha_fundo.png
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Supermercado"); adb shell input tap $XY || true
             sleep 3
             adb exec-out screencap -p > shots/s14_editar_sheet.png
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Cancelar"); adb shell input tap $XY || true
             sleep 2
+            adb shell input swipe 720 1900 720 900; sleep 2
+            adb exec-out screencap -p > shots/s15_grelha_fundo.png
             adb shell input keyevent 4
             sleep 2
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "Nova categoria"); adb shell input tap $XY || true
@@ -165,7 +165,9 @@ jobs:
             adb exec-out screencap -p > shots/s11b_eur_selecionado.png
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py text 5); adb shell input tap $XY
             sleep 1
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Supermercado); adb shell screenrecord --time-limit 4 /sdcard/fade.mp4 & REC=$!; sleep 1; adb shell input tap $XY; wait $REC; adb pull /sdcard/fade.mp4 shots/fade.mp4
+            adb shell settings put global animator_duration_scale 10.0
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Supermercado); adb shell screenrecord --time-limit 8 /sdcard/fade.mp4 & REC=$!; sleep 1; adb shell input tap $XY; wait $REC; adb pull /sdcard/fade.mp4 shots/fade.mp4
+            adb shell settings put global animator_duration_scale 1.0
             sleep 1
             adb exec-out run-as pt.graveto.calc.debug cat databases/graveto.db > /tmp/q3.db; python3 -c "import sqlite3;c=sqlite3.connect('/tmp/q3.db');print('COUNT_AFTER_EUR5',c.execute('select count(*) from expenses').fetchone()[0]);print('LASTROW',c.execute('select valor,moeda,categoria,valor_eur from expenses order by id desc limit 1').fetchone())"
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Menu); adb shell input tap $XY || true
@@ -187,37 +189,20 @@ jobs:
             sleep 2
             adb exec-out screencap -p > shots/s19_clear_off.png
 
-            # ===== PONTO 15 — prova auto-locale ISOLADA no fim (07:54 main):
-            # cada wait com timeout EXPLÍCITO (falha o passo, não finge pronto),
-            # boot completo validado antes da captura, idioma verificado no dump.
-            locale_proof() {
-              LOC=$1; SHOT=$2; NEEDLE=$3; TAG=$4
-              timeout 60 adb root || { echo "${TAG}_ROOT_TIMEOUT"; exit 1; }
-              sleep 3
-              adb shell setprop persist.sys.locale $LOC
-              adb reboot
-              timeout 120 adb wait-for-device || { echo "${TAG}_DEVICE_NAO_VOLTOU"; exit 1; }
-              BOOT=""
-              for i in $(seq 1 45); do
-                BOOT=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
-                [ "$BOOT" = "1" ] && break
-                sleep 2
-              done
-              [ "$BOOT" = "1" ] || { echo "${TAG}_BOOT_INCOMPLETO"; exit 1; }
-              # app FRESCA: apaga dados (a fase A escolheu PT manual) — prova a
-              # deteção AUTOMÁTICA (language=system), não o override manual.
-              adb shell pm clear pt.graveto.calc.debug
-              sleep 2
-              adb shell monkey -p pt.graveto.calc.debug -c android.intent.category.LAUNCHER 1
-              sleep 15
-              adb exec-out screencap -p > shots/$SHOT
-              adb shell uiautomator dump /sdcard/u.xml
-              adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml
-              grep -q "$NEEDLE" /tmp/u.xml && echo "${TAG}_IDIOMA_OK" || { echo "${TAG}_IDIOMA_ERRADO"; exit 1; }
-            }
-            locale_proof pt-PT s0_auto_pt.png "Toque para escrever" LOCALE_PT
-            locale_proof de-DE s0_auto_en.png "Tap to type" LOCALE_EN
-            # repõe en-US (provas já capturadas; falha aqui não invalida nada)
+            # ===== PONTO 15 — prova auto-locale ISOLADA no fim (linhas únicas:
+            # o runner executa cada linha em sh -c separado). Timeouts explícitos
+            # FALHAM o passo; boot completo validado; app fresca (pm clear);
+            # idioma verificado no dump. =====
+            timeout 60 adb root || { echo LOCALE_ROOT_TIMEOUT; exit 1; }
+            adb shell setprop persist.sys.locale pt-PT; adb reboot; timeout 120 adb wait-for-device || { echo LOCALE_PT_DEVICE_NAO_VOLTOU; exit 1; }
+            B=""; for i in $(seq 1 45); do B=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r'); [ "$B" = "1" ] && break; sleep 2; done; [ "$B" = "1" ] || { echo LOCALE_PT_BOOT_INCOMPLETO; exit 1; }
+            adb shell pm clear pt.graveto.calc.debug; sleep 2; adb shell monkey -p pt.graveto.calc.debug -c android.intent.category.LAUNCHER 1; sleep 15
+            adb exec-out screencap -p > shots/s0_auto_pt.png; adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; grep -q "Toque para escrever" /tmp/u.xml && echo LOCALE_PT_IDIOMA_OK || { echo LOCALE_PT_IDIOMA_ERRADO; exit 1; }
+            timeout 60 adb root || { echo LOCALE_ROOT2_TIMEOUT; exit 1; }
+            adb shell setprop persist.sys.locale de-DE; adb reboot; timeout 120 adb wait-for-device || { echo LOCALE_EN_DEVICE_NAO_VOLTOU; exit 1; }
+            B=""; for i in $(seq 1 45); do B=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r'); [ "$B" = "1" ] && break; sleep 2; done; [ "$B" = "1" ] || { echo LOCALE_EN_BOOT_INCOMPLETO; exit 1; }
+            adb shell pm clear pt.graveto.calc.debug; sleep 2; adb shell monkey -p pt.graveto.calc.debug -c android.intent.category.LAUNCHER 1; sleep 15
+            adb exec-out screencap -p > shots/s0_auto_en.png; adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; grep -q "Tap to type" /tmp/u.xml && echo LOCALE_EN_IDIOMA_OK || { echo LOCALE_EN_IDIOMA_ERRADO; exit 1; }
             timeout 60 adb shell setprop persist.sys.locale en-US && adb reboot || echo "AVISO: reposicao en-US falhou (sem impacto nas provas)"
       - name: Upload screenshots
         if: always()
