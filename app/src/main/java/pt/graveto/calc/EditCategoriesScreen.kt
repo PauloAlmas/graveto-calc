@@ -77,18 +77,18 @@ internal fun MainActivity.openCategoryEditor() {
                 // depois de confirmar; Cancelar não muda nada.
                 // 06-11 08:29: confirmação em folha inferior (sem janela central)
                 dialogSheet(t(R.string.palette_title, label)) { w2 ->
-                    w2.addView(TextView(this@showEditCategoryDialog).apply {
+                    w2.addView(TextView(this@openCategoryEditor).apply {
                         text = t(R.string.palette_confirm, label); textSize = 15f
                         setTextColor(0xDDFFFFFF.toInt()); setPadding(dp(4), dp(8), dp(4), dp(14))
                     }, LinearLayout.LayoutParams(MP, WC))
-                    val row = LinearLayout(this@showEditCategoryDialog).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-                    row.addView(TextView(this@showEditCategoryDialog).apply {
+                    val row = LinearLayout(this@openCategoryEditor).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+                    row.addView(TextView(this@openCategoryEditor).apply {
                         text = t(R.string.ui_006); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
                         setTypeface(typeface, android.graphics.Typeface.BOLD)
                         background = GradientDrawable().apply { setColor(0xFF5A5A62.toInt()); cornerRadius = dp(22).toFloat() }
                         setOnClickListener { closeSheet() }
                     }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(0, 0, dp(6), 0) })
-                    row.addView(TextView(this@showEditCategoryDialog).apply {
+                    row.addView(TextView(this@openCategoryEditor).apply {
                         text = t(R.string.ui_008); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
                         setTypeface(typeface, android.graphics.Typeface.BOLD)
                         background = GradientDrawable().apply { setColor(0xFF34C759.toInt()); cornerRadius = dp(22).toFloat() }
