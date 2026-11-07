@@ -114,9 +114,11 @@ class DbE2ETest {
         assertEquals(3, cats.size)
         assertEquals(listOf("Transporte","Água","Supermercado"), cats.map { it.nome })   // ordem intacta
         assertEquals(listOf(0xFF111111.toInt(),0xFF222222.toInt(),0xFF333333.toInt()), cats.map { it.cor }) // cores intactas
-        assertEquals(V["bus"], cats[0].icon)      // ids inteiros preservados
-        assertEquals(V["hygiene"], cats[1].icon)  // «Água» mantém o MESMO id do recurso (glifo mudou no asset)
-        assertEquals(V["cart"], cats[2].icon)
+        // ids legados (type 0x7f01) REMAPEADOS para o id ATUAL do MESMO drawable
+        // (dependências novas deslocam os ids compilados; o drawable é o invariante)
+        assertEquals(R.drawable.ic_cat_bus, cats[0].icon)
+        assertEquals(R.drawable.ic_cat_hygiene, cats[1].icon)   // «Água» mantém o MESMO drawable
+        assertEquals(R.drawable.ic_cat_cart, cats[2].icon)
         // persistido na base: segunda leitura vem da tabela, não das prefs
         prefs.edit().remove("categories").commit()
         val cats2 = loadCategoriesFromDb(ctx)
