@@ -159,9 +159,10 @@ class DrawerTest {
         act.navDrawer!!.translationX = 0f; act.navScrim!!.alpha = 0.6f
         val bmp = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888)
         act.navFrame.draw(android.graphics.Canvas(bmp))
-        FileOutputStream("/downloads/vc59-drawer.png").use {
+        val outDir = java.io.File("build/outputs/test-shots").apply { mkdirs() }   // CI nao tem /downloads
+        FileOutputStream(java.io.File(outDir, "vc59-drawer.png")).use {
             bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        assertTrue(java.io.File("/downloads/vc59-drawer.png").length() > 0)
+        assertTrue(java.io.File(outDir, "vc59-drawer.png").length() > 0)
     }
 
     @Test
@@ -173,8 +174,8 @@ class DrawerTest {
         val bmp = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888)
         act.navFrame.draw(android.graphics.Canvas(bmp))
         val top = Bitmap.createBitmap(bmp, 0, 0, 1080, 168)   // 56dp × 3 (xxhdpi)
-        FileOutputStream("/downloads/vc59-topbar-principal.png").use {
+        FileOutputStream(java.io.File(outDir, "vc59-topbar-principal.png")).use {
             top.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        assertTrue(java.io.File("/downloads/vc59-topbar-principal.png").length() > 0)
+        assertTrue(java.io.File(outDir, "vc59-topbar-principal.png").length() > 0)
     }
 }

@@ -281,7 +281,9 @@ class UiFlowTest {
         act.tabConv.performClick()
         ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
         assertTrue(act.onConverter)
-        assertTrue(act.tabConv.active)
+        // Regra aprovada (06-11 02:04): SEM destaque na Calculadora; so o % fica verde nas Taxas.
+        assertFalse(act.tabConv.active)
+        assertFalse(act.tabRates.active)
         // SEM texto «Save»/botão Guardar na TopBar
         assertTrue(allViews(bar).filterIsInstance<TextView>().none { it.text.contains("Save") })
     }
@@ -669,7 +671,8 @@ class UiFlowTest {
         // não os glifos. Revisto pelo main como anexo etiquetado DEMO.
         val bmp = android.graphics.Bitmap.createBitmap(1080, 2400, android.graphics.Bitmap.Config.ARGB_8888)
         root.draw(android.graphics.Canvas(bmp))
-        java.io.FileOutputStream("/downloads/historico-resumo-DEMO-vc57.png").use {
+        val outDir = java.io.File("build/outputs/test-shots").apply { mkdirs() }   // CI nao tem /downloads
+        java.io.FileOutputStream(java.io.File(outDir, "historico-resumo-DEMO-vc57.png")).use {
             bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
         }
         // Geometria ligada ao código: chips sob a TopBar; cartão acima da lista
