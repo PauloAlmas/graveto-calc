@@ -254,7 +254,7 @@ internal fun MainActivity.dialogSheet(title: String, buildBody: (LinearLayout) -
 }
 
 /** Popup de alteração de cor/ícone de uma categoria existente. */
-internal fun MainActivity.showEditCategoryDialog(idx: Int, gridHolder: LinearLayout) {
+internal fun MainActivity.showEditCategoryDialog(idx: Int, gridHolder: LinearLayout? = null) {
     // Paulo 06-11 06:40 (pontos 3+4): o «Editar» passa a ser a MESMA folha
     // inferior de 60% que o «Nova categoria» — paleta por cima da grelha de
     // ícones (sempre visível e a deslizar na horizontal), botões fixos em
@@ -286,7 +286,7 @@ internal fun MainActivity.showEditCategoryDialog(idx: Int, gridHolder: LinearLay
     }, LinearLayout.LayoutParams(MP, WC))
 
     val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), 0, dp(20), 0) }
-    val corRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0, dp(10), 0, dp(4)) }
+    val corRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(10), 0, dp(4)) }
     val corViews = ArrayList<View>()
     (PALETTE_VIBRANT + PALETTE_PASTEL + PALETTE_MONOCHROME).distinct().forEach { cor ->
         val cv = View(this).apply {
@@ -303,7 +303,10 @@ internal fun MainActivity.showEditCategoryDialog(idx: Int, gridHolder: LinearLay
         corViews.add(cv)
         corRow.addView(cv, LinearLayout.LayoutParams(dp(30), dp(30)).apply { setMargins(dp(3), 0, dp(3), 0) })
     }
-    wrap.addView(android.widget.HorizontalScrollView(this).apply { addView(corRow) }, LinearLayout.LayoutParams(MP, WC))
+    wrap.addView(android.widget.HorizontalScrollView(this).apply {
+        isHorizontalScrollBarEnabled = false
+        addView(corRow, LinearLayout.LayoutParams(WC, WC))   // WC: sem LP o pai impõe MATCH_PARENT e a paleta fica cortada sem scroll
+    }, LinearLayout.LayoutParams(MP, WC))
 
     val iconGrid = GridLayout(this).apply { columnCount = 5; setPadding(0, dp(12), 0, 0) }
     val iconViews = ArrayList<ImageView>()
@@ -344,7 +347,8 @@ internal fun MainActivity.showEditCategoryDialog(idx: Int, gridHolder: LinearLay
         background = GradientDrawable().apply { setColor(0xFF34C759.toInt()); cornerRadius = dp(22).toFloat() }
         setOnClickListener {
             categories[idx] = cat.copy(icon = newIcon, cor = newCor)
-            saveCategories(); refreshActionBar(); fillEditorGrid(gridHolder)
+            saveCategories(); refreshActionBar()
+            (gridHolder ?: editorGridBox)?.let { fillEditorGrid(it) }
             closeSheet()
             toast(t(R.string.ui_014))
         }
@@ -433,7 +437,7 @@ internal fun MainActivity.openNewCategorySheet() {
             width = dp(52); height = dp(52); setMargins(dp(3), dp(3), dp(3), dp(3))
         })
     }
-    val corRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0, dp(10), 0, dp(4)) }
+    val corRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(10), 0, dp(4)) }
     val corViews = ArrayList<View>()
     (PALETTE_VIBRANT + PALETTE_PASTEL + PALETTE_MONOCHROME).distinct().forEach { cor ->
         val cv = View(this).apply {
@@ -453,8 +457,10 @@ internal fun MainActivity.openNewCategorySheet() {
     // Paulo 06-11 05:50 (ponto 1): cores primeiro, grelha de ícones desliza.
     // Paulo 06-11 08:38 (print3): a paleta ficava CORTADA pelo teclado dentro
     // do scroll — passa a ser FIXA logo abaixo do nome; só a grelha desliza.
-    panel.addView(android.widget.HorizontalScrollView(this).apply { addView(corRow) },
-        LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(20), dp(4), dp(20), 0) })
+    panel.addView(android.widget.HorizontalScrollView(this).apply {
+        isHorizontalScrollBarEnabled = false
+        addView(corRow, LinearLayout.LayoutParams(WC, WC))   // WC: sem LP o pai impõe MATCH_PARENT e a paleta fica cortada sem scroll
+    }, LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(20), dp(4), dp(20), 0) })
     wrap.addView(iconGrid, LinearLayout.LayoutParams(MP, WC))
 
     val btnRow = LinearLayout(this).apply {
