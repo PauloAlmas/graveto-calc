@@ -43,6 +43,8 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug-signed.apk
 
   visual-qa:
+    # OPT-IN: so corre por workflow_dispatch manual (Paulo: sem testes UI emulador nos pushes)
+    if: github.event_name == 'workflow_dispatch'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 25
