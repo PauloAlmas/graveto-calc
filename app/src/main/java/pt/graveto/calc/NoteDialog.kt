@@ -83,10 +83,14 @@ internal fun MainActivity.showNoteDialog() {
             setColor(0xFF2B2B30.toInt()); cornerRadius = dp(18).toFloat()
         })
         dlg.window?.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
-        dlg.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        input.requestFocus()
-        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-        imm.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
+        dlg.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        // Como na vc71: o showSoftInput tem de ir POSTED — o OnShowListener
+        // corre antes da janela ganhar foco e o pedido síncrono é ignorado.
+        input.post {
+            input.requestFocus()
+            val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+            imm.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
+        }
     }
     // vc71: qualquer janela que abre o IME tem de o esconder ao fechar.
     dlg.setOnDismissListener {
