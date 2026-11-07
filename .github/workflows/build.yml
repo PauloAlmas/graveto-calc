@@ -33,7 +33,7 @@ jobs:
           "$ANDROID_HOME/build-tools/$BT/apksigner" sign             --ks "$RUNNER_TEMP/debug.keystore" --ks-key-alias graveto-debug             --ks-pass "pass:$KS_PASS" --key-pass "pass:$KEY_PASS"             --out app/build/outputs/apk/debug/app-debug-signed.apk             app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: GravetoCalc-0.1.40-3fixes-vc71-DEBUG
+          name: GravetoCalc-0.1.41-alertdialogs-vc72-DEBUG
           path: app/build/outputs/apk/debug/app-debug-signed.apk
 
   visual-qa:
@@ -47,7 +47,7 @@ jobs:
       - name: Download signed APK (mesmo run)
         uses: actions/download-artifact@v4
         with:
-          name: GravetoCalc-0.1.40-3fixes-vc71-DEBUG
+          name: GravetoCalc-0.1.41-alertdialogs-vc72-DEBUG
           path: apk
       - name: Enable KVM
         run: |
