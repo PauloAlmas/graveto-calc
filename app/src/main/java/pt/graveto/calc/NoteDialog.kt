@@ -58,9 +58,10 @@ internal fun MainActivity.showNoteDialog() {
                 val nota = input.text.toString().trim()
                 pendingNote = nota
                 closeSheet()
-                // Feedback pedido (Paulo 16:59:30): Toast no TOPO ao guardar.
+                // Feedback pedido (Paulo 16:59:30; reforço 07-11 13:12): Toast
+                // no TOPO DEPOIS da folha fechar (z-ordem garantida), 3,5 s.
                 // A nota continua PENDENTE para a próxima despesa — nada na DB aqui.
-                if (nota.isNotBlank()) toast(t(R.string.ui_075))
+                if (nota.isNotBlank()) toastHandler.postDelayed({ toast(t(R.string.ui_075), 3500) }, 250)
             }
         }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(6), 0, 0, 0) })
         wrap.addView(btnRow, LinearLayout.LayoutParams(MP, WC))

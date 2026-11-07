@@ -45,8 +45,8 @@ class CsvExportTest {
             ExpenseRow(1704114360000L, 8.0, "USD", "=HYPERLINK(\"x\")", 1704114360000L, "+cmd", null))
         val csv = buildCsv(rows)
         val lines = csv.lines().filter { it.isNotEmpty() }
-        assertTrue(csv.startsWith("﻿"))                       // BOM UTF-8
-        assertEquals("Data;Hora;Categoria;Moeda;Valor;Valor EUR;Nota", lines[0].removePrefix("\uFEFF"))
+        assertFalse("sem BOM (Paulo 07-11)", csv.startsWith("﻿"))
+        assertEquals("Data;Hora;Categoria;Moeda;Valor;Valor EUR;Nota", lines[0])
         assertTrue("decimais PT: ${lines[1]}", lines[1].contains("1234,5"))
         assertTrue("nota citada: ${lines[1]}", lines[1].contains("\"pão; \"\"integral\"\"\""))
         assertTrue("categoria = neutralizada: ${lines[2]}", lines[2].contains("'=HYPERLINK"))

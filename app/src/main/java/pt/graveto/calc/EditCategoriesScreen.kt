@@ -545,7 +545,7 @@ internal fun MainActivity.trackImeAboveKeyboard(
         val rootY = IntArray(2).also { box.rootView.getLocationOnScreen(it) }[1]
         val imeTop = rootY + box.rootView.height - imeBottom
         val overlap = if (imeBottom > 0) (boxY + box.height - imeTop).coerceAtLeast(0) else 0
-        val height = if (overlap > 0) (box.height - overlap).coerceAtLeast(dp(220)) else baseHeight
+        val height = if (overlap > 0) (box.height - overlap).coerceAtLeast(dp(220)) else baseHeight.coerceAtMost(box.height)
         if (lp.height != height || lp.bottomMargin != overlap) {
             lp.height = height; lp.bottomMargin = overlap; panel.layoutParams = lp
         }

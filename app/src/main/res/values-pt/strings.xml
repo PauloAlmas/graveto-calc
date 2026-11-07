@@ -75,7 +75,7 @@
   <string name="ui_072">Dados inválidos (símbolo 2–6 letras, base existente, taxa &gt; 0)</string>
   <string name="ui_073">Trocar qual moeda?</string>
   <string name="ui_074">Ex: Almoço com João...</string>
-  <string name="ui_075">Nota guardada com sucesso!</string>
+  <string name="ui_075">Nota guardada!</string>
   <string name="ui_076">More Transactions  ⌄</string>
   <string name="ui_077">Conversor de moedas</string>
   <string name="ui_078">Partilhar resultado</string>

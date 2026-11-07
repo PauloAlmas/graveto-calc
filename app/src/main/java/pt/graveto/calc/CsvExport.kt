@@ -16,7 +16,7 @@ import java.util.Locale
  * no painel de partilha do sistema.
  *
  * Formato PT: separador «;», decimais com vírgula, datas dd/MM/aaaa HH:mm,
- * UTF-8 COM BOM (Excel PT abre acentos corretamente — decisão minha a validar).
+ * UTF-8 SEM BOM (Paulo 07-11 13:12: com BOM o Excel mostrava «ï»¿Data» na 1.ª coluna).
  * Campos de texto com «;», aspas ou quebras são citados («"» duplicadas).
  * Neutralização de fórmulas: texto começado por = + - @ TAB CR ganha prefixo
  * «'» no FICHEIRO — os dados na base NUNCA são alterados.
@@ -39,7 +39,7 @@ internal fun csvNum(v: Double): String {
 internal fun buildCsv(rows: List<ExpenseRow>): String {
     val df = SimpleDateFormat("dd/MM/yyyy", Locale("pt", "PT"))
     val hf = SimpleDateFormat("HH:mm", Locale("pt", "PT"))
-    val sb = StringBuilder("﻿")   // BOM UTF-8 (Excel PT)
+    val sb = StringBuilder()   // SEM BOM (Paulo 07-11 13:12: Excel mostrava «ï»¿Data»)
     sb.append("Data;Hora;Categoria;Moeda;Valor;Valor EUR;Nota\n")
     rows.forEach { r ->
         val d = Date(r.dataHora)
