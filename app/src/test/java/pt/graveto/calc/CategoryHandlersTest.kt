@@ -93,22 +93,22 @@ class CategoryHandlersTest {
         act.showEditCategoryDialog(idx)
         val sheet = act.sheet ?: error("folha Editar não abriu")
         assertEquals("Supermercado", sheetEditText(sheet).text.toString())   // pré-preenchido
-        sheetEditText(sheet).setText("Compras")
+        sheetEditText(sheet).setText("ZZRENOMEADA")
         clickSave(sheet)
         val rows = listExpenses(ctx)
         assertEquals(3, rows.size)                                   // nenhum registo perdido
-        assertEquals(2, rows.count { it.categoria == "Compras" })
+        assertEquals(2, rows.count { it.categoria == "ZZRENOMEADA" })
         assertEquals(0, rows.count { it.categoria == "Supermercado" })
         val r1 = rows.first { it.dataHora == 1000L }
         assertEquals(12.5, r1.valor, 0.0001); assertEquals("EUR", r1.moeda)
         assertEquals("Café", r1.nota); assertEquals(12.5, r1.valorEur!!, 0.0001)
         assertNull(rows.first { it.dataHora == 2000L }.valorEur)     // NULL preservado
         assertEquals("Transporte", rows.first { it.dataHora == 1500L }.categoria)  // intocada
-        assertTrue("BD sem Compras após rename",
-            queryCategories(Expenses.get(ctx).writableDatabase).any { it.nome == "Compras" })
+        assertTrue("BD sem ZZRENOMEADA após rename",
+            queryCategories(Expenses.get(ctx).writableDatabase).any { it.nome == "ZZRENOMEADA" })
         controller.recreate()
         val act2 = controller.get()
-        assertTrue(act2.categories.any { it.nome == "Compras" })
+        assertTrue(act2.categories.any { it.nome == "ZZRENOMEADA" })
         assertFalse(act2.categories.any { it.nome == "Supermercado" })
     }
 
