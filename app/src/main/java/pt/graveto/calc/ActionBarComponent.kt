@@ -25,7 +25,8 @@ import android.widget.TextView
  * lista aprovada, a UI fica igual até à 1.ª edição. Slots 0-6 = primeiras 7
  * categorias (ordem editável); 7 = Lápis → modal «Adicionar nota»; 8 = «+»
  * sem ação de toque (o «+» verde pedido vive dentro do editor).
- * LONG PRESS em qualquer ícone: abre o editor de categorias (Paulo 16:33:58).
+ * LONG PRESS: num ícone de CATEGORIA abre a folha de EDIÇÃO dessa categoria
+ * (cor/ícone pré-selecionados); nas 3 ações mantém o editor geral (vc73).
  */
 
 internal fun MainActivity.buildActionBar(): View {
@@ -132,11 +133,14 @@ private fun MainActivity.fillActionBar(bar: LinearLayout) {
             }
             val p = dp(7)
             setPadding(p, p, p, p)
-            // LONG PRESS em QUALQUER ícone abre o editor de categorias
-            // (Paulo 16:33:58 — substitui o balão-tooltip anterior; não grava nem abre outro modal).
+            // vc73: LONG PRESS num ícone de CATEGORIA abre a folha de EDIÇÃO
+            // dessa categoria (cor/ícone pré-selecionados; sem campo de nome —
+            // renomear quebraria os registos do Histórico, que guardam o nome).
+            // Nas 3 ações (Lápis/grelha/+) mantém o editor geral de categorias.
             setOnLongClickListener {
                 if (haptic) it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                openCategoryEditor(); true
+                if (i < 7 && cat != null) showEditCategoryDialog(i) else openCategoryEditor()
+                true
             }
         }
         // Tamanho inicial; o diâmetro REAL é ajustado ao layout (listener abaixo).

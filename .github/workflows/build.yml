@@ -33,7 +33,7 @@ jobs:
           "$ANDROID_HOME/build-tools/$BT/apksigner" sign             --ks "$RUNNER_TEMP/debug.keystore" --ks-key-alias graveto-debug             --ks-pass "pass:$KS_PASS" --key-pass "pass:$KEY_PASS"             --out app/build/outputs/apk/debug/app-debug-signed.apk             app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: GravetoCalc-0.1.41-alertdialogs-vc72-DEBUG
+          name: GravetoCalc-0.1.42-longpress-cores-vc73-DEBUG
           path: app/build/outputs/apk/debug/app-debug-signed.apk
 
   visual-qa:
@@ -47,7 +47,7 @@ jobs:
       - name: Download signed APK (mesmo run)
         uses: actions/download-artifact@v4
         with:
-          name: GravetoCalc-0.1.41-alertdialogs-vc72-DEBUG
+          name: GravetoCalc-0.1.42-longpress-cores-vc73-DEBUG
           path: apk
       - name: Enable KVM
         run: |
@@ -101,11 +101,28 @@ jobs:
             sleep 1
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc About 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_SOBRE
             sleep 1
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; grep -q "Graveto Calc 0.1.41" /tmp/u.xml && echo SOBRE_DIALOG_OK || echo SOBRE_DIALOG_MISSING
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; grep -q "Graveto Calc 0.1.42" /tmp/u.xml && echo SOBRE_DIALOG_OK || echo SOBRE_DIALOG_MISSING
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();ts=[n for n in root.iter('node') if (n.get('text') or '').startswith('Graveto Calc 0.')];b=tuple(map(int,re.findall(r'[0-9]+',ts[0].get('bounds')))) if ts else None;print('SOBRE_TITLE_BOUNDS=%s'%(b,) if b else 'SOBRE_BOUNDS_MISSING')"
             adb exec-out screencap -p > shots/s26_sobre_dialog.png
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text OK 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_SOBRE_OK
             sleep 1
+            # FIX vc73-1: LONG PRESS num icone de categoria -> folha EDITAR essa categoria (nao Nova)
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Supermercado 2>/dev/null); [ -n "$XY" ] && adb shell input swipe $XY $XY 800 || echo TAP_SKIP_LONGPRESS
+            sleep 2
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; grep -q 'text="Supermercado"' /tmp/u.xml && grep -q 'text="Save"' /tmp/u.xml && ! grep -q 'text="New category"' /tmp/u.xml && echo LONGPRESS_EDIT_OK || echo LONGPRESS_EDIT_MISSING
+            adb exec-out screencap -p > shots/s27_longpress_edit.png
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Cancel" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_EDIT_CANCEL
+            sleep 1
+            # FIX vc73-2: paleta de cores DESLIZA na Nova categoria (filho WC no HSV; antes MATCH_PARENT cortava as pontas)
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "New category" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NEWCAT_CORES
+            sleep 3
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();h=[n for n in root.iter('node') if n.get('class')=='android.widget.HorizontalScrollView'];b=lambda n:tuple(map(int,re.findall(r'[0-9]+',n.get('bounds'))));hb=b(h[0]) if h else None;c=list(h[0]) if h else [];cb=b(c[0]) if c else None;open('/tmp/cores_left.txt','w').write(str(cb[0]) if cb else '');open('/tmp/cores_swipe.txt','w').write('%d %d %d %d'%(hb[2]-30,(hb[1]+hb[3])//2,hb[0]+30,(hb[1]+hb[3])//2) if hb else '');print('CORES_HSV_OK' if hb else 'CORES_HSV_MISSING')"
+            SW=$(cat /tmp/cores_swipe.txt); [ -n "$SW" ] && adb shell input swipe $SW || echo CORES_SWIPE_SKIP
+            sleep 1
+            adb exec-out screencap -p > shots/s28_cores_scroll_fim.png
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();h=[n for n in root.iter('node') if n.get('class')=='android.widget.HorizontalScrollView'];b=lambda n:tuple(map(int,re.findall(r'[0-9]+',n.get('bounds'))));c=list(h[0]) if h else [];cb=b(c[0]) if c else None;prev=open('/tmp/cores_left.txt').read();print('CORES_SCROLLED_OK left %s -> %s'%(prev,cb[0]) if cb and prev and cb[0]<int(prev) else 'CORES_SCROLLED_MISSING left %s -> %s'%(prev,cb and cb[0]))"
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Cancel" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_CORES_CANCEL
+            sleep 1; adb shell dumpsys input_method | grep -q 'mInputShown=true' && echo CORES_IME_STILL_OPEN || echo CORES_IME_CLOSED_OK
             # FIX vc72: prova DEMO «categorias iguais» — criar categoria, reiniciar a app, reabrir a grelha: o nome tem de estar lá (BD → grelha, sem mock)
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "All categories" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_GRID_CAT
             sleep 2
