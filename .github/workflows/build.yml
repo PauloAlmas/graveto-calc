@@ -65,6 +65,9 @@ jobs:
             rm -rf shots; mkdir -p shots   # pasta limpa: provas só deste run
             echo aW1wb3J0IHJlLHN5cwp4PW9wZW4oIi90bXAvdS54bWwiKS5yZWFkKCkKYXR0cix2YWw9c3lzLmFyZ3ZbMV0sc3lzLmFyZ3ZbMl0KbT1yZS5zZWFyY2goYXR0cisnPSInK3JlLmVzY2FwZSh2YWwpKyciW14+XSpib3VuZHM9IlxbKFxkKyksKFxkKylcXVxbKFxkKyksKFxkKylcXSInLHgpCmlmIG5vdCBtOiBzeXMuZXhpdCgibm90IGZvdW5kOiAiK3ZhbCkKcHJpbnQoKGludChtLmdyb3VwKDEpKStpbnQobS5ncm91cCgzKSkpLy8yLChpbnQobS5ncm91cCgyKSkraW50KG0uZ3JvdXAoNCkpKS8vMikK | base64 -d > /tmp/center.py
             echo aW1wb3J0IHN5cyxyZSx4bWwuZXRyZWUuRWxlbWVudFRyZWUgYXMgRQphdHRyLG5lZWRsZT1zeXMuYXJndlsxOjNdCmZvciBuIGluIEUucGFyc2UoJy90bXAvdS54bWwnKS5pdGVyKCdub2RlJyk6CiAgICBpZiBuZWVkbGUgaW4gbi5nZXQoYXR0ciwnJyk6CiAgICAgICAgYSxiLGMsZD1tYXAoaW50LHJlLmZpbmRhbGwocidcZCsnLG4uZ2V0KCdib3VuZHMnLCcnKSkpCiAgICAgICAgcHJpbnQoKGErYykvLzIsKGIrZCkvLzIpO3N5cy5leGl0KDApCnN5cy5leGl0KCdub3QgZm91bmQgc3Vic3RyaW5nOiAnK25lZWRsZSkK | base64 -d > /tmp/xmlcenter.py
+            echo IyEvYmluL3NoCmFkYiBzaGVsbCBybSAtZiAvc2RjYXJkL3UueG1sCm9rPTAKZm9yIGkgaW4gMSAyIDMgNCA1OyBkbwogIGFkYiBzaGVsbCB1aWF1dG9tYXRvciBkdW1wIC9zZGNhcmQvdS54bWwgPi9kZXYvbnVsbCAyPiYxCiAgaWYgYWRiIHNoZWxsIGNhdCAvc2RjYXJkL3UueG1sIDI+L2Rldi9udWxsIHwgdHIgLWQgJ1xyJyA+IC90bXAvdS54bWwgJiYgZ3JlcCAtcSBoaWVyYXJjaHkgL3RtcC91LnhtbDsgdGhlbiBvaz0xOyBicmVhazsgZmkKICBzbGVlcCAxCmRvbmUKWyAiJG9rIiA9IDEgXSB8fCBlY2hvIERVTVBfRkFJTEVECg== | base64 -d > /tmp/dump.sh; chmod +x /tmp/dump.sh   # dump fresco com retry (evita u.xml stale)
+            echo aW1wb3J0IHN5cyxyZSx4bWwuZXRyZWUuRWxlbWVudFRyZWUgYXMgRQphdHRyLG5lZWRsZT1zeXMuYXJndlsxOjNdCmZvciBuIGluIEUucGFyc2UoJy90bXAvdS54bWwnKS5pdGVyKCdub2RlJyk6CiAgICBpZiBuLmdldChhdHRyLCcnKT09bmVlZGxlOgogICAgICAgIGEsYixjLGQ9bWFwKGludCxyZS5maW5kYWxsKHInXGQrJyxuLmdldCgnYm91bmRzJywnJykpKQogICAgICAgIHByaW50KChhK2MpLy8yLChiK2QpLy8yKTtzeXMuZXhpdCgwKQpzeXMuZXhpdCgnbm90IGZvdW5kIGV4YWN0OiAnK25lZWRsZSkK | base64 -d > /tmp/xmlexact.py   # match EXATO de atributo (substring colidia com snackbar/display)
+            echo aW1wb3J0IHN5cyx6bGliLHN0cnVjdApkZWYgbG9hZChwKToKICAgIGQ9b3BlbihwLCdyYicpLnJlYWQoKTtwb3M9ODt3PWg9Y3Q9Tm9uZTtpZGF0PWInJwogICAgd2hpbGUgcG9zPGxlbihkKToKICAgICAgICBsbj1zdHJ1Y3QudW5wYWNrKCc+SScsZFtwb3M6cG9zKzRdKVswXTt0eXA9ZFtwb3MrNDpwb3MrOF0KICAgICAgICBpZiB0eXA9PWInSUhEUic6dyxoLGJkLGN0PXN0cnVjdC51bnBhY2soJz5JSUJCJyxkW3Bvcys4OnBvcysxOF0pCiAgICAgICAgZWxpZiB0eXA9PWInSURBVCc6aWRhdCs9ZFtwb3MrODpwb3MrOCtsbl0KICAgICAgICBwb3MrPTEyK2xuCiAgICBjaD17MDoxLDI6MywzOjEsNDoyLDY6NH1bY3RdO3Jhdz16bGliLmRlY29tcHJlc3MoaWRhdCk7c3RyaWRlPXcqY2gKICAgIG91dD1ieXRlYXJyYXkoKTtwcmV2PWJ5dGVhcnJheShzdHJpZGUpO2k9MAogICAgZm9yIHkgaW4gcmFuZ2UoaCk6CiAgICAgICAgZj1yYXdbaV07aSs9MTtsaW5lPWJ5dGVhcnJheShyYXdbaTppK3N0cmlkZV0pO2krPXN0cmlkZQogICAgICAgIGlmIGY9PTE6CiAgICAgICAgICAgIGZvciB4IGluIHJhbmdlKGNoLHN0cmlkZSk6bGluZVt4XT0obGluZVt4XStsaW5lW3gtY2hdKSYyNTUKICAgICAgICBlbGlmIGY9PTI6CiAgICAgICAgICAgIGZvciB4IGluIHJhbmdlKHN0cmlkZSk6bGluZVt4XT0obGluZVt4XStwcmV2W3hdKSYyNTUKICAgICAgICBlbGlmIGY9PTM6CiAgICAgICAgICAgIGZvciB4IGluIHJhbmdlKHN0cmlkZSk6bGluZVt4XT0obGluZVt4XSsoKGxpbmVbeC1jaF0gaWYgeD49Y2ggZWxzZSAwKStwcmV2W3hdKS8vMikmMjU1CiAgICAgICAgZWxpZiBmPT00OgogICAgICAgICAgICBmb3IgeCBpbiByYW5nZShzdHJpZGUpOgogICAgICAgICAgICAgICAgYT1saW5lW3gtY2hdIGlmIHg+PWNoIGVsc2UgMDtiPXByZXZbeF07Yz1wcmV2W3gtY2hdIGlmIHg+PWNoIGVsc2UgMAogICAgICAgICAgICAgICAgcHA9YStiLWM7cGEscGIscGM9YWJzKHBwLWEpLGFicyhwcC1iKSxhYnMocHAtYykKICAgICAgICAgICAgICAgIGxpbmVbeF09KGxpbmVbeF0rKGEgaWYgKHBhPD1wYiBhbmQgcGE8PXBjKSBlbHNlIChiIGlmIHBiPD1wYyBlbHNlIGMpKSkmMjU1CiAgICAgICAgb3V0Kz1saW5lO3ByZXY9bGluZQogICAgcmV0dXJuIHcsaCxjaCxvdXQKdyxoLGMsYT1sb2FkKHN5cy5hcmd2WzFdKTt3MixoMixjMixiPWxvYWQoc3lzLmFyZ3ZbMl0pCnkwLHkxPWludChzeXMuYXJndlszXSksaW50KHN5cy5hcmd2WzRdKQphc3NlcnQgKHcsaCxjKT09KHcyLGgyLGMyKSwnZGltIG1pc21hdGNoJwpkaWZmPTA7bj0wCmZvciB5IGluIHJhbmdlKHkwLHkxKToKICAgIHMxPWFbeSp3KmM6KHkrMSkqdypjXTtzMj1iW3kqdypjOih5KzEpKncqY10KICAgIGRpZmYrPXN1bShhYnMocC1xKSBmb3IgcCxxIGluIHppcChzMSxzMikpO24rPWxlbihzMSkKcHJpbnQoZGlmZi9tYXgobiwxKSkK | base64 -d > /tmp/pngdiff.py   # diff de pixeis por banda (stdlib)
             adb shell monkey -p pt.graveto.calc.debug -c android.intent.category.LAUNCHER 1
             sleep 20
             mkdir -p shots
@@ -72,244 +75,255 @@ jobs:
             # ===== PROVAS DIRECIONADAS vc71 — CEDO (flake de emulador matou 2 runs
             # antes do fim; as provas dos 3 fixes correm nos 1.os 90s) =====
             # FIX 1: Nova categoria com TECLADO ABERTO -> botoes+grelha acima
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "New category" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NEWCAT
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc "New category" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NEWCAT
             sleep 3
             adb shell dumpsys input_method | grep -q 'mInputShown=true' && echo NEWCAT_IME_OPEN_OK || echo NEWCAT_IME_OPEN_MISSING
             adb exec-out screencap -p > shots/s23_newcat_ime.png
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();bs=[tuple(map(int,re.findall(r'[0-9]+',n.get('bounds')))) for n in root.iter('node') if n.get('text') in ('Save','Cancel')];print('NEWCAT_BTNS_BOTTOM=%d'%max(b[3] for b in bs) if bs else 'NEWCAT_BTNS_MISSING')"
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Cancel" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NEWCAT_CANCEL
+            /tmp/dump.sh; python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();bs=[tuple(map(int,re.findall(r'[0-9]+',n.get('bounds')))) for n in root.iter('node') if n.get('text') in ('Save','Cancel')];print('NEWCAT_BTNS_BOTTOM=%d'%max(b[3] for b in bs) if bs else 'NEWCAT_BTNS_MISSING')"
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlcenter.py text "Cancel" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NEWCAT_CANCEL
             sleep 1; adb shell dumpsys input_method | grep -q 'mInputShown=true' && echo NEWCAT_IME_STILL_OPEN || echo NEWCAT_IME_CLOSED_OK; sleep 1
             # FIX 3: nota -> Toast no topo + IME fecha + principal inteiro
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "Add note" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NOTA
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc "Add note" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NOTA
             sleep 2
             adb shell dumpsys input_method | grep -q 'mInputShown=true' && echo NOTA_IME_OPEN_OK || echo NOTA_IME_OPEN_MISSING
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();ts=[n for n in root.iter('node') if (n.get('text') or '').startswith('Add note for')];b=tuple(map(int,re.findall(r'[0-9]+',ts[0].get('bounds')))) if ts else None;print('NOTA_DIALOG_TITLE_BOUNDS=%s'%(b,) if b else 'NOTA_DIALOG_MISSING');fs=[(n.get('class'),n.get('text')) for n in root.iter('node') if n.get('focused')=='true'];print('NOTA_FOCUSED_NODE=%s'%(fs,) if fs else 'NOTA_FOCUSED_NONE')"
+            /tmp/dump.sh; python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();ts=[n for n in root.iter('node') if (n.get('text') or '').startswith('Add note for')];b=tuple(map(int,re.findall(r'[0-9]+',ts[0].get('bounds')))) if ts else None;print('NOTA_DIALOG_TITLE_BOUNDS=%s'%(b,) if b else 'NOTA_DIALOG_MISSING');fs=[(n.get('class'),n.get('text')) for n in root.iter('node') if n.get('focused')=='true'];print('NOTA_FOCUSED_NODE=%s'%(fs,) if fs else 'NOTA_FOCUSED_NONE')"
             adb shell dumpsys input_method | grep -E "mInputShown|mServedView|mCurRootView|mImeWindowVis|mCurFocusedWindow" | head -12 | sed 's/^/IMEDBG /'
             adb exec-out screencap -p > shots/s23b_nota_dialog_ime.png
             adb shell input text "teste"
             sleep 1
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Save" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NOTA_GUARDAR
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlcenter.py text "Save" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NOTA_GUARDAR
             sleep 1
             adb exec-out screencap -p > shots/s24_nota_toast.png
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; grep -q "Note saved!" /tmp/u.xml && echo NOTA_TOAST_OK || echo NOTA_TOAST_MISSING
+            /tmp/dump.sh; grep -q "Note saved!" /tmp/u.xml && echo NOTA_TOAST_OK || echo NOTA_TOAST_MISSING
             adb shell dumpsys input_method | grep -q 'mInputShown=true' && echo NOTA_IME_STILL_OPEN || echo NOTA_IME_CLOSED_OK
             sleep 1
             adb exec-out screencap -p > shots/s25_principal_inteiro.png
             sleep 2
             # FIX vc72: janela «Acerca» = AlertDialog pequeno centrado (não folha)
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Menu 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_MENU_SOBRE
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc Menu 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_MENU_SOBRE
             sleep 1
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc About 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_SOBRE
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc About 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_SOBRE
             sleep 1
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; grep -q "Graveto Calc 0.1.42" /tmp/u.xml && echo SOBRE_DIALOG_OK || echo SOBRE_DIALOG_MISSING
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();ts=[n for n in root.iter('node') if (n.get('text') or '').startswith('Graveto Calc 0.')];b=tuple(map(int,re.findall(r'[0-9]+',ts[0].get('bounds')))) if ts else None;print('SOBRE_TITLE_BOUNDS=%s'%(b,) if b else 'SOBRE_BOUNDS_MISSING')"
+            /tmp/dump.sh; grep -q "Graveto Calc 0.1.42" /tmp/u.xml && echo SOBRE_DIALOG_OK || echo SOBRE_DIALOG_MISSING
+            /tmp/dump.sh; python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();ts=[n for n in root.iter('node') if (n.get('text') or '').startswith('Graveto Calc 0.')];b=tuple(map(int,re.findall(r'[0-9]+',ts[0].get('bounds')))) if ts else None;print('SOBRE_TITLE_BOUNDS=%s'%(b,) if b else 'SOBRE_BOUNDS_MISSING')"
             adb exec-out screencap -p > shots/s26_sobre_dialog.png
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text OK 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_SOBRE_OK
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlcenter.py text OK 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_SOBRE_OK
             sleep 1
             # FIX vc73-1: LONG PRESS num icone de categoria -> folha EDITAR essa categoria (nao Nova)
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Supermercado 2>/dev/null); [ -n "$XY" ] && adb shell input swipe $XY $XY 800 || echo TAP_SKIP_LONGPRESS
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc Supermercado 2>/dev/null); [ -n "$XY" ] && adb shell input swipe $XY $XY 800 || echo TAP_SKIP_LONGPRESS
             sleep 2
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; python3 -c "import xml.etree.ElementTree as E;root=E.parse('/tmp/u.xml').getroot();ns=list(root.iter('node'));ed=[n for n in ns if n.get('class')=='android.widget.EditText' and n.get('text')=='Supermercado'];ti=[n for n in ns if (n.get('text') or '').startswith('Edit category')];nc=[n for n in ns if n.get('text')=='New category'];print('LONGPRESS_EDIT_OK' if ed and ti and not nc else 'LONGPRESS_EDIT_MISSING ed=%d ti=%d nc=%d'%(len(ed),len(ti),len(nc)))"
+            /tmp/dump.sh; python3 -c "import xml.etree.ElementTree as E;root=E.parse('/tmp/u.xml').getroot();ns=list(root.iter('node'));ed=[n for n in ns if n.get('class')=='android.widget.EditText' and n.get('text')=='Supermercado'];ti=[n for n in ns if (n.get('text') or '').startswith('Edit category')];nc=[n for n in ns if n.get('text')=='New category'];print('LONGPRESS_EDIT_OK' if ed and ti and not nc else 'LONGPRESS_EDIT_MISSING ed=%d ti=%d nc=%d'%(len(ed),len(ti),len(nc)))"
 
             adb exec-out screencap -p > shots/s27_longpress_edit.png
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Cancel" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_EDIT_CANCEL
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlcenter.py text "Cancel" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_EDIT_CANCEL
             sleep 1
             # FIX vc73-2: paleta de cores DESLIZA na Nova categoria (filho WC no HSV; antes MATCH_PARENT cortava as pontas)
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "New category" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NEWCAT_CORES
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc "New category" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NEWCAT_CORES
             sleep 3
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();h=[n for n in root.iter('node') if n.get('class')=='android.widget.HorizontalScrollView'];b=lambda n:tuple(map(int,re.findall(r'[0-9]+',n.get('bounds'))));hb=b(h[0]) if h else None;c=list(h[0]) if h else [];cb=b(c[0]) if c else None;open('/tmp/cores_left.txt','w').write(str(cb[0]) if cb else '');open('/tmp/cores_swipe.txt','w').write('%d %d %d %d'%(hb[2]-30,(hb[1]+hb[3])//2,hb[0]+30,(hb[1]+hb[3])//2) if hb else '');print('CORES_HSV_OK' if hb else 'CORES_HSV_MISSING')"
+            /tmp/dump.sh; python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();h=[n for n in root.iter('node') if n.get('class')=='android.widget.HorizontalScrollView'];b=lambda n:tuple(map(int,re.findall(r'[0-9]+',n.get('bounds'))));hb=b(h[0]) if h else None;open('/tmp/cores_swipe.txt','w').write('%d %d %d %d'%(hb[2]-30,(hb[1]+hb[3])//2,hb[0]+30,(hb[1]+hb[3])//2) if hb else '');open('/tmp/cores_band.txt','w').write('%d %d'%(hb[1],hb[3]) if hb else '');print('CORES_HSV_OK' if hb else 'CORES_HSV_MISSING')"
+            adb exec-out screencap -p > shots/s28a_cores_scroll_inicio.png
             SW=$(cat /tmp/cores_swipe.txt); [ -n "$SW" ] && adb shell input swipe $SW || echo CORES_SWIPE_SKIP
             sleep 1
             adb exec-out screencap -p > shots/s28_cores_scroll_fim.png
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();h=[n for n in root.iter('node') if n.get('class')=='android.widget.HorizontalScrollView'];b=lambda n:tuple(map(int,re.findall(r'[0-9]+',n.get('bounds'))));c=list(h[0]) if h else [];cb=b(c[0]) if c else None;prev=open('/tmp/cores_left.txt').read();print('CORES_SCROLLED_OK left %s -> %s'%(prev,cb[0]) if cb and prev and cb[0]<int(prev) else 'CORES_SCROLLED_MISSING left %s -> %s'%(prev,cb and cb[0]))"
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Cancel" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_CORES_CANCEL
+            B=$(cat /tmp/cores_band.txt 2>/dev/null); [ -n "$B" ] && python3 /tmp/pngdiff.py shots/s28a_cores_scroll_inicio.png shots/s28_cores_scroll_fim.png $B | awk '{printf "CORES_SCROLLED_%s meandiff=%.2f\n",($1>2.0?"OK":"MISSING"),$1}' || echo CORES_SCROLLED_MISSING noband
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlcenter.py text "Cancel" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_CORES_CANCEL
             sleep 1; adb shell dumpsys input_method | grep -q 'mInputShown=true' && echo CORES_IME_STILL_OPEN || echo CORES_IME_CLOSED_OK
             # FIX vc72: prova DEMO «categorias iguais» — criar categoria, reiniciar a app, reabrir a grelha: o nome tem de estar lá (BD → grelha, sem mock)
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "All categories" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_GRID_CAT
-            sleep 2
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "New category" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NEWCAT2
-            sleep 2
+            # vc73-r2: display limpo 1.º (expressão «ZZPROVA» dava falso positivo nos greps — run 42358737506); folha aberta DIRETO no ícone + (com a grelha aberta o toque caía na folha)
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlexact.py text C 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_CLEAR_C
+            sleep 1
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc "New category" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NEWCAT2
+            sleep 3
+            /tmp/dump.sh; grep -q 'text="Save"' /tmp/u.xml && echo CAT_SHEET_OPEN_OK || echo CAT_SHEET_OPEN_MISSING
+            /tmp/dump.sh; XY=$(python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();ns=[n for n in root.iter('node') if n.get('class')=='android.widget.EditText'];b=list(map(int,re.findall(r'[0-9]+',ns[0].get('bounds')))) if ns else [];print((b[0]+b[2])//2,(b[1]+b[3])//2) if b else ''" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_CAT_NAMEFIELD
+            sleep 1
             adb shell input text "ZZPROVA"
             sleep 1
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Save" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_CAT_SAVE
+            /tmp/dump.sh; grep -q 'text="ZZPROVA"' /tmp/u.xml && echo CAT_NAME_TYPED_OK || echo CAT_NAME_TYPED_MISSING
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlcenter.py text "Save" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_CAT_SAVE
             sleep 2
+            /tmp/dump.sh; grep -q 'text="Save"' /tmp/u.xml && echo CAT_SHEET_STILL_OPEN || echo CAT_SAVED_UI_OK
             adb shell input keyevent 4; sleep 1
             adb shell am force-stop pt.graveto.calc.debug
             sleep 1
             adb shell monkey -p pt.graveto.calc.debug -c android.intent.category.LAUNCHER 1 >/dev/null
             sleep 5
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "All categories" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_GRID_CAT2
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc "All categories" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_GRID_CAT2
             sleep 2
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; grep -q "ZZPROVA" /tmp/u.xml && echo CAT_PERSIST_UI_OK || echo CAT_PERSIST_UI_MISSING
+            /tmp/dump.sh; python3 -c "import xml.etree.ElementTree as E;root=E.parse('/tmp/u.xml').getroot();print('CAT_PERSIST_UI_OK' if any((n.get('text') or '')=='ZZPROVA' for n in root.iter('node')) else 'CAT_PERSIST_UI_MISSING')"
             adb shell input keyevent 4; sleep 1
             # FIX vc73-3 (DEMO): RENOMEAR categoria migra o histórico — gravar despesa em ZZPROVA, renomear na folha Editar, histórico mostra o novo nome
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py text 8 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_DIGIT8
+            # vc73-r2: match EXATO (snackbar «Saved: … ZZPROVA» colidia por substring — run 42358737506); espera de 5s pelo snackbar; force-stop+relaunch antes do histórico (back sem folha saía da app)
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py text 8 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_DIGIT8
             sleep 1
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "All categories" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_GRID_SAVE
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc "All categories" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_GRID_SAVE
             sleep 2
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text ZZPROVA 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_ZZSAVE
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlexact.py text ZZPROVA 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_ZZSAVE
+            sleep 5   # snackbar «Saved: … ZZPROVA» desaparece (<3s) — evita o toque no texto errado
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc "All categories" 2>/dev/null); [ -n "$XY" ] && adb shell input swipe $XY $XY 800 || echo TAP_SKIP_EDITOR_OPEN
             sleep 2
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "All categories" 2>/dev/null); [ -n "$XY" ] && adb shell input swipe $XY $XY 800 || echo TAP_SKIP_EDITOR_OPEN
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlexact.py text ZZPROVA 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_ZZEDIT
             sleep 2
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text ZZPROVA 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_ZZEDIT
-            sleep 2
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; python3 -c "import xml.etree.ElementTree as E;root=E.parse('/tmp/u.xml').getroot();ns=list(root.iter('node'));ed=[n for n in ns if n.get('class')=='android.widget.EditText' and n.get('text')=='ZZPROVA'];ti=[n for n in ns if (n.get('text') or '')=='Edit category: ZZPROVA'];print('RENAME_PREFILL_OK' if ed and ti else 'RENAME_PREFILL_MISSING ed=%d ti=%d'%(len(ed),len(ti)))"
+            /tmp/dump.sh; python3 -c "import xml.etree.ElementTree as E;root=E.parse('/tmp/u.xml').getroot();ns=list(root.iter('node'));ed=[n for n in ns if n.get('class')=='android.widget.EditText' and n.get('text')=='ZZPROVA'];ti=[n for n in ns if (n.get('text') or '')=='Edit category: ZZPROVA'];print('RENAME_PREFILL_OK' if ed and ti else 'RENAME_PREFILL_MISSING ed=%d ti=%d'%(len(ed),len(ti)))"
             adb exec-out screencap -p > shots/s29_rename_edit.png
             adb shell input keyevent KEYCODE_MOVE_HOME; for N in 1 2 3 4 5 6 7; do adb shell input keyevent KEYCODE_DEL; done
             adb shell input text "ZZRENOMEADA"
             sleep 1
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Save" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_ZZSAVE2
+            /tmp/dump.sh; grep -q 'text="ZZRENOMEADA"' /tmp/u.xml && echo RENAME_TYPED_OK || echo RENAME_TYPED_MISSING
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlcenter.py text "Save" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_ZZSAVE2
             sleep 2
-            adb shell input keyevent 4; sleep 1
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Menu 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_MENU_HIST
+            adb shell input keyevent 4; sleep 1   # fecha o editor se ainda estiver aberto
+            adb shell am force-stop pt.graveto.calc.debug; sleep 1
+            adb shell monkey -p pt.graveto.calc.debug -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 5
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc Menu 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_MENU_HIST
             sleep 2
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc History 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_HIST
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc History 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_HIST
             sleep 3
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; grep -q "ZZRENOMEADA" /tmp/u.xml && ! grep -q "ZZPROVA" /tmp/u.xml && echo RENAME_HIST_UI_OK || echo RENAME_HIST_UI_MISSING
+            /tmp/dump.sh; grep -q "ZZRENOMEADA" /tmp/u.xml && ! grep -q "ZZPROVA" /tmp/u.xml && echo RENAME_HIST_UI_OK || echo RENAME_HIST_UI_MISSING
             adb exec-out screencap -p > shots/s30_rename_history.png
             adb shell input keyevent 4; sleep 2
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py text 8); for N in 1 2 3 4 5 6 7; do adb shell input tap $XY; sleep 0.35; done
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py text 8); for N in 1 2 3 4 5 6 7; do adb shell input tap $XY; sleep 0.35; done
             sleep 2
             adb exec-out screencap -p > shots/s2_8888888.png
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; grep -q "88888888" /tmp/u.xml && echo VALUES_ON_SCREEN_OK || echo VALUES_ON_SCREEN_MISSING
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "Add note"); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NOTE
+            /tmp/dump.sh; grep -q "88888888" /tmp/u.xml && echo VALUES_ON_SCREEN_OK || echo VALUES_ON_SCREEN_MISSING
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc "Add note"); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NOTE
             sleep 2
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; grep -q "Add note" /tmp/u.xml && echo NOTE_SHEET_OK || echo NOTE_SHEET_MISSING
+            /tmp/dump.sh; grep -q "Add note" /tmp/u.xml && echo NOTE_SHEET_OK || echo NOTE_SHEET_MISSING
             adb exec-out screencap -p > shots/s20_note_sheet.png
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Cancel"); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NOTE_CANCEL
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlcenter.py text "Cancel"); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NOTE_CANCEL
             sleep 2
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Menu 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_MENU_PICK
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc Menu 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_MENU_PICK
             sleep 3
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Manage currencies" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_GERIR
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlcenter.py text "Manage currencies" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_GERIR
             sleep 3
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; grep -q "Which currency to replace" /tmp/u.xml && echo GERIR_SHEET_OK || echo GERIR_SHEET_MISSING
+            /tmp/dump.sh; grep -q "Which currency to replace" /tmp/u.xml && echo GERIR_SHEET_OK || echo GERIR_SHEET_MISSING
             adb exec-out screencap -p > shots/s21_gerir_sheet.png
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "EUR  Euro" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_PICKROW
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlcenter.py text "EUR  Euro" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_PICKROW
             sleep 3
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; grep -q "Search currencies" /tmp/u.xml && echo PICK_SHEET_OK || echo PICK_SHEET_MISSING
+            /tmp/dump.sh; grep -q "Search currencies" /tmp/u.xml && echo PICK_SHEET_OK || echo PICK_SHEET_MISSING
             adb exec-out screencap -p > shots/s22_pick_sheet.png
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Cancel" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_PICK_CANCEL
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlcenter.py text "Cancel" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_PICK_CANCEL
             sleep 2
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; grep -q "Search currencies" /tmp/u.xml && adb shell input keyevent 4 || echo PICK_CLOSED
+            /tmp/dump.sh; grep -q "Search currencies" /tmp/u.xml && adb shell input keyevent 4 || echo PICK_CLOSED
             sleep 1
             adb shell run-as pt.graveto.calc.debug rm -f cache/shared-results/* 2>/dev/null; echo SHARE_CACHE_CLEARED
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Share); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_SHARE
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc Share); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_SHARE
             sleep 4
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; grep -qi 'share with\|partilhar\|chooser' /tmp/u.xml && echo SHARE_CHOOSER_OK || echo SHARE_CHOOSER_MISSING
+            /tmp/dump.sh; grep -qi 'share with\|partilhar\|chooser' /tmp/u.xml && echo SHARE_CHOOSER_OK || echo SHARE_CHOOSER_MISSING
             adb exec-out screencap -p > shots/s10_share_chooser.png
             adb shell input keyevent 4; sleep 2
             F=$(adb shell run-as pt.graveto.calc.debug ls -t cache/shared-results 2>/dev/null | head -1 | tr -d '\r'); echo "shared file: [$F]"; [ -n "$F" ] && adb shell run-as pt.graveto.calc.debug stat -c 'shared_mtime=%y' "cache/shared-results/$F" || echo SHARE_PNG_BAD_nofile
             [ -n "$F" ] && adb exec-out run-as pt.graveto.calc.debug cat "cache/shared-results/$F" > /tmp/shared.png 2>/dev/null; python3 -c "import os;p='/tmp/shared.png';d=open(p,'rb').read() if os.path.exists(p) else b'';print('SHARE_PNG_OK bytes=%d'%len(d)) if d[:8]==b'\x89PNG\r\n\x1a\n' and len(d)>5000 else print('SHARE_PNG_BAD bytes=%d'%len(d))"; cp /tmp/shared.png shots/s10_shared_result.png 2>/dev/null || true
             adb shell pidof pt.graveto.calc.debug >/dev/null && echo APP_ALIVE || echo APP_NOT_RUNNING; adb logcat -d -s AndroidRuntime:E | tail -3 | grep -q FATAL && echo CRASH_DETECTED || echo NO_CRASH
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py text 8); adb shell screenrecord --time-limit 4 /sdcard/key-ripple.mp4 & REC=$!; sleep 1; adb shell input swipe $XY $XY 700; wait $REC; adb pull /sdcard/key-ripple.mp4 shots/key-ripple.mp4
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py text 8); adb shell screenrecord --time-limit 4 /sdcard/key-ripple.mp4 & REC=$!; sleep 1; adb shell input swipe $XY $XY 700; wait $REC; adb pull /sdcard/key-ripple.mp4 shots/key-ripple.mp4
 
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Supermercado 2>/dev/null); adb shell screenrecord --time-limit 4 /sdcard/save-feedback.mp4 & REC=$!; sleep 1; [ -n "$XY" ] && adb shell input swipe $XY $XY 250 || echo TAP_SKIP_SAVE_FEEDBACK; wait $REC; adb pull /sdcard/save-feedback.mp4 shots/save-feedback.mp4
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc Supermercado 2>/dev/null); adb shell screenrecord --time-limit 4 /sdcard/save-feedback.mp4 & REC=$!; sleep 1; [ -n "$XY" ] && adb shell input swipe $XY $XY 250 || echo TAP_SKIP_SAVE_FEEDBACK; wait $REC; adb pull /sdcard/save-feedback.mp4 shots/save-feedback.mp4
             sleep 1
             adb exec-out screencap -p > shots/s3_saved_clear.png
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Menu); adb shell input tap $XY
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc Menu); adb shell input tap $XY
             sleep 3
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc History); adb shell input tap $XY
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc History); adb shell input tap $XY
             sleep 3
             adb exec-out screencap -p > shots/s4_history.png
             adb shell input keyevent 4
             sleep 2
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Share); adb shell input tap $XY
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc Share); adb shell input tap $XY
             sleep 3
             sleep 7
             adb exec-out screencap -p > shots/s5_share.png
             adb shell input keyevent 4
             sleep 2
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Menu); adb shell input tap $XY
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc Menu); adb shell input tap $XY
             sleep 3
             adb exec-out screencap -p > shots/s13_drawer.png
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Settings); adb shell input tap $XY
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc Settings); adb shell input tap $XY
             sleep 3
             adb exec-out screencap -p > shots/s6_settings.png
             cp /tmp/u.xml shots/settings-ui.xml
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Language"); adb shell input tap $XY || true
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlcenter.py text "Language"); adb shell input tap $XY || true
             sleep 2
             adb exec-out screencap -p > shots/s6b_language_sheet.png
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Português"); adb shell input tap $XY || true
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlcenter.py text "Português"); adb shell input tap $XY || true
             sleep 6
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Menu); adb shell input tap $XY
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc Menu); adb shell input tap $XY
             sleep 3
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Acerca"); adb shell input tap $XY || true
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlcenter.py text "Acerca"); adb shell input tap $XY || true
             sleep 3
             adb exec-out screencap -p > shots/s18_acerca.png
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "OK"); adb shell input tap $XY || true
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlcenter.py text "OK"); adb shell input tap $XY || true
             sleep 2
             adb exec-out screencap -p > shots/s7_pt.png
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "Nova categoria"); adb shell input tap $XY || true
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc "Nova categoria"); adb shell input tap $XY || true
             sleep 3
             adb exec-out screencap -p > shots/s8_pt_nova.png
             sleep 4
             adb exec-out screencap -p > shots/s8b_pt_nova_settled.png
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();cand=[tuple(map(int,re.findall(r'[0-9]+',n.get('bounds')))) for n in root.iter('node') if n.get('class')=='android.widget.HorizontalScrollView'];cand=[b for b in cand if b[1]>500];print('%d %d'%(cand[-1][0]+690,(cand[-1][1]+cand[-1][3])//2) if cand else 'none')" > /tmp/color_xy.txt
+            /tmp/dump.sh; python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();cand=[tuple(map(int,re.findall(r'[0-9]+',n.get('bounds')))) for n in root.iter('node') if n.get('class')=='android.widget.HorizontalScrollView'];cand=[b for b in cand if b[1]>500];print('%d %d'%(cand[-1][0]+690,(cand[-1][1]+cand[-1][3])//2) if cand else 'none')" > /tmp/color_xy.txt
             CXY=$(cat /tmp/color_xy.txt); echo "color tap: $CXY"; [ "$CXY" != "none" ] && adb shell input tap $CXY
             sleep 1
             adb exec-out screencap -p > shots/s8c_cor_selecionada.png
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Cancelar"); adb shell input tap $XY || true
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlcenter.py text "Cancelar"); adb shell input tap $XY || true
             sleep 2
             adb shell dumpsys input_method | grep -q 'mInputShown=true' && adb shell input keyevent 4; sleep 2
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "Todas as categorias"); adb shell input tap $XY || true
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc "Todas as categorias"); adb shell input tap $XY || true
             sleep 3
             adb exec-out screencap -p > shots/s9_editor_paleta.png
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Supermercado" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_EDITAR
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlcenter.py text "Supermercado" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_EDITAR
             sleep 3
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; grep -q "Cancelar" /tmp/u.xml && echo EDITAR_SHEET_OK || echo EDITAR_SHEET_MISSING
+            /tmp/dump.sh; grep -q "Cancelar" /tmp/u.xml && echo EDITAR_SHEET_OK || echo EDITAR_SHEET_MISSING
             adb exec-out screencap -p > shots/s14_editar_sheet.png
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Cancelar"); adb shell input tap $XY || true
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlcenter.py text "Cancelar"); adb shell input tap $XY || true
             sleep 2
             adb shell input swipe 720 1900 720 900; sleep 2
             adb exec-out screencap -p > shots/s15_grelha_fundo.png
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text ", C," 2>/dev/null || python3 /tmp/center.py text C 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || { echo TAP_SKIP_C; adb exec-out screencap -p > shots/diag_c.png; }
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlcenter.py text ", C," 2>/dev/null || python3 /tmp/center.py text C 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || { echo TAP_SKIP_C; adb exec-out screencap -p > shots/diag_c.png; }
             sleep 1
             adb exec-out run-as pt.graveto.calc.debug cat databases/graveto.db > /tmp/q0.db; C0=$(python3 -c "import sqlite3;print(sqlite3.connect('/tmp/q0.db').execute('select count(*) from expenses').fetchone()[0])"); echo COUNT_BEFORE=$C0
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Supermercado 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || { echo TAP_SKIP_SUPERMERCADO_S11; adb exec-out screencap -p > shots/diag_s11.png; }
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc Supermercado 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || { echo TAP_SKIP_SUPERMERCADO_S11; adb exec-out screencap -p > shots/diag_s11.png; }
             sleep 1
             adb exec-out screencap -p > shots/s11_zero_sem_valor.png
             adb exec-out run-as pt.graveto.calc.debug cat databases/graveto.db > /tmp/q1.db; C1=$(python3 -c "import sqlite3;print(sqlite3.connect('/tmp/q1.db').execute('select count(*) from expenses').fetchone()[0])"); echo COUNT_AFTER_EMPTY=$C1
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py text 0 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_0
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py text 0 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_0
             sleep 1
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Supermercado); adb shell input tap $XY
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc Supermercado); adb shell input tap $XY
             sleep 1
             adb exec-out run-as pt.graveto.calc.debug cat databases/graveto.db > /tmp/q2.db; C2=$(python3 -c "import sqlite3;print(sqlite3.connect('/tmp/q2.db').execute('select count(*) from expenses').fetchone()[0])"); echo COUNT_AFTER_ZERO=$C2
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py text C 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_C2
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py text C 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_C2
             sleep 1
             adb shell input tap 720 740
             sleep 1
             adb exec-out screencap -p > shots/s11b_eur_selecionado.png
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py text 5 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_5
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py text 5 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_5
             sleep 1
             adb shell settings put global animator_duration_scale 10.0
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Supermercado 2>/dev/null); adb shell screenrecord --time-limit 8 /sdcard/fade.mp4 & REC=$!; sleep 1; [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_FADE10X; wait $REC; adb pull /sdcard/fade.mp4 shots/fade.mp4
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc Supermercado 2>/dev/null); adb shell screenrecord --time-limit 8 /sdcard/fade.mp4 & REC=$!; sleep 1; [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_FADE10X; wait $REC; adb pull /sdcard/fade.mp4 shots/fade.mp4
             adb shell settings put global animator_duration_scale 1.0
             sleep 1
             adb exec-out run-as pt.graveto.calc.debug cat databases/graveto.db > /tmp/q3.db; python3 -c "import sqlite3;c=sqlite3.connect('/tmp/q3.db');print('COUNT_AFTER_EUR5',c.execute('select count(*) from expenses').fetchone()[0]);print('LASTROW',c.execute('select valor,moeda,categoria,valor_eur from expenses order by id desc limit 1').fetchone())"
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Menu); adb shell input tap $XY || true
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc Menu); adb shell input tap $XY || true
             sleep 3
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Histórico"); adb shell input tap $XY || true
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlcenter.py text "Histórico"); adb shell input tap $XY || true
             sleep 3
             adb exec-out screencap -p > shots/s12_historico_eur.png
             adb shell input keyevent 4; sleep 2
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Menu); adb shell input tap $XY
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc Menu); adb shell input tap $XY
             sleep 3
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Definições"); adb shell input tap $XY || true
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlcenter.py text "Definições"); adb shell input tap $XY || true
             sleep 3
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Limpar valor"); adb shell input tap $XY || true
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlcenter.py text "Limpar valor"); adb shell input tap $XY || true
             sleep 1
             adb shell input keyevent 4; sleep 2
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py text 9); adb shell input tap $XY
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py text 9); adb shell input tap $XY
             sleep 1
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Supermercado 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_SUPERMERCADO_S19
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc Supermercado 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_SUPERMERCADO_S19
             sleep 2
             adb exec-out screencap -p > shots/s19_clear_off.png
 
             # ===== PROVA CSV vc71 (fica aqui: precisa de registos gravados) =====
             # FIX 2: CSV sem BOM — bytes reais do ficheiro exportado
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Menu 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_MENU_CSV
+            /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc Menu 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_MENU_CSV
             sleep 3
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Exportar CSV" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_CSV
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlcenter.py text "Exportar CSV" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_CSV
             sleep 4
             adb shell input keyevent 4; sleep 2
             F=$(adb shell run-as pt.graveto.calc.debug ls -t cache/exports 2>/dev/null | head -1 | tr -d '\r'); echo "csv file: [$F]"; [ -n "$F" ] && adb exec-out run-as pt.graveto.calc.debug cat "cache/exports/$F" > /tmp/x.csv; python3 -c "d=open('/tmp/x.csv','rb').read();print('CSV_SEM_BOM_OK header=%r'%d[:40]) if d and not d.startswith(b'\xef\xbb\xbf') and d.startswith('Data;'.encode()) else print('CSV_SEM_BOM_BAD head=%r'%d[:16])"; cp /tmp/x.csv shots/export.csv 2>/dev/null || true
@@ -322,12 +336,12 @@ jobs:
             adb shell setprop persist.sys.locale pt-PT; adb reboot; timeout 120 adb wait-for-device || { echo LOCALE_PT_DEVICE_NAO_VOLTOU; exit 1; }
             B=""; for i in $(seq 1 45); do B=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r'); [ "$B" = "1" ] && break; sleep 2; done; [ "$B" = "1" ] || { echo LOCALE_PT_BOOT_INCOMPLETO; exit 1; }
             adb shell pm clear pt.graveto.calc.debug; sleep 2; adb shell monkey -p pt.graveto.calc.debug -c android.intent.category.LAUNCHER 1; sleep 15
-            adb exec-out screencap -p > shots/s0_auto_pt.png; adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; grep -q "Toque para escrever" /tmp/u.xml && echo LOCALE_PT_IDIOMA_OK || { echo LOCALE_PT_IDIOMA_ERRADO; exit 1; }
+            adb exec-out screencap -p > shots/s0_auto_pt.png; /tmp/dump.sh; grep -q "Toque para escrever" /tmp/u.xml && echo LOCALE_PT_IDIOMA_OK || { echo LOCALE_PT_IDIOMA_ERRADO; exit 1; }
             timeout 60 adb root || { echo LOCALE_ROOT2_TIMEOUT; exit 1; }
             adb shell setprop persist.sys.locale de-DE; adb reboot; timeout 120 adb wait-for-device || { echo LOCALE_EN_DEVICE_NAO_VOLTOU; exit 1; }
             B=""; for i in $(seq 1 45); do B=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r'); [ "$B" = "1" ] && break; sleep 2; done; [ "$B" = "1" ] || { echo LOCALE_EN_BOOT_INCOMPLETO; exit 1; }
             adb shell pm clear pt.graveto.calc.debug; sleep 2; adb shell monkey -p pt.graveto.calc.debug -c android.intent.category.LAUNCHER 1; sleep 15
-            adb exec-out screencap -p > shots/s0_auto_en.png; adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; grep -q "Tap to type" /tmp/u.xml && echo LOCALE_EN_IDIOMA_OK || { echo LOCALE_EN_IDIOMA_ERRADO; exit 1; }
+            adb exec-out screencap -p > shots/s0_auto_en.png; /tmp/dump.sh; grep -q "Tap to type" /tmp/u.xml && echo LOCALE_EN_IDIOMA_OK || { echo LOCALE_EN_IDIOMA_ERRADO; exit 1; }
             timeout 60 adb shell setprop persist.sys.locale en-US && adb reboot || echo "AVISO: reposicao en-US falhou (sem impacto nas provas)"
       - name: Upload screenshots
         if: always()
