@@ -105,7 +105,7 @@ class HistoryActivity : Activity() {
         // defeito — o hack anterior podia esconder o cabeçalho em alguns aparelhos.
         val top = android.widget.Toolbar(this).apply {
             setBackgroundColor(0xFF3A91E1.toInt())
-            setNavigationIcon(R.drawable.ic_arrow_back)
+            setNavigationIcon(R.drawable.zz_arrow_back)
             setNavigationOnClickListener { finish() }
         }
         top.addView(TextView(this).apply {
