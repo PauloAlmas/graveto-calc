@@ -201,21 +201,36 @@ internal fun MainActivity.languageDialog() {
     }
 }
 
-/** «Acerca»: o antigo diálogo «Sobre», texto intacto, agora em folha inferior
- * padronizada (Paulo 06-11 06:40 ponto 2). */
+/** «Acerca»: REGRA UI (Paulo 07-11 15:33) — AlertDialog PEQUENO e CENTRADO
+ * com o fundo escurecido, só o texto e o botão «OK». NÃO BottomSheet. */
 internal fun MainActivity.aboutDialog() {
-    dialogSheet("Graveto Calc ${packageManager.getPackageInfo(packageName, 0).versionName}") { wrap ->
-        wrap.addView(TextView(this).apply {
-            text = t(R.string.about_message); textSize = 15f; setTextColor(0xDDFFFFFF.toInt())
-            setPadding(dp(4), dp(8), dp(4), dp(16))
-        }, LinearLayout.LayoutParams(MP, WC))
-        wrap.addView(TextView(this).apply {
-            text = "OK"; textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            background = GradientDrawable().apply { setColor(0xFF34C759.toInt()); cornerRadius = dp(22).toFloat() }
-            setOnClickListener { closeSheet() }
-        }, LinearLayout.LayoutParams(MP, dp(44)))
+    val wrap = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(20), dp(18), dp(20), dp(16))
     }
+    wrap.addView(TextView(this).apply {
+        text = "Graveto Calc ${packageManager.getPackageInfo(packageName, 0).versionName}"
+        textSize = 17f; setTextColor(Color.WHITE); setTypeface(typeface, android.graphics.Typeface.BOLD)
+        gravity = Gravity.CENTER
+        setPadding(0, 0, 0, dp(12))
+    })
+    wrap.addView(TextView(this).apply {
+        text = t(R.string.about_message); textSize = 15f; setTextColor(0xDDFFFFFF.toInt())
+        setPadding(dp(4), 0, dp(4), dp(16))
+    }, LinearLayout.LayoutParams(MP, WC))
+    val dlg = android.app.AlertDialog.Builder(this).setView(wrap).create()
+    wrap.addView(TextView(this).apply {
+        text = "OK"; textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+        setTypeface(typeface, android.graphics.Typeface.BOLD)
+        background = GradientDrawable().apply { setColor(0xFF34C759.toInt()); cornerRadius = dp(22).toFloat() }
+        setOnClickListener { dlg.dismiss() }
+    }, LinearLayout.LayoutParams(MP, dp(44)))
+    dlg.setOnShowListener {
+        dlg.window?.setBackgroundDrawable(GradientDrawable().apply {
+            setColor(0xFF2B2B30.toInt()); cornerRadius = dp(18).toFloat()
+        })
+    }
+    dlg.show()
 }
 
 /** Ícones 24dp do drawer DESENHADOS em canvas (maquete: calculadora, relógio,
