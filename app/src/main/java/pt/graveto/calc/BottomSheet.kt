@@ -195,6 +195,12 @@ internal fun MainActivity.closeSheet() {
     val panel = sheet ?: return
     val dim = scrim
     sheet = null; scrim = null
+    // vc71 (Paulo 07-11 13:12, revisao main): fechar o teclado do SISTEMA ao
+    // fechar a folha — com adjustResize o layout principal fica esmagado
+    // enquanto o IME estiver aberto (visto na captura: teclado sobre o
+    // teclado numérico apos guardar a nota).
+    (getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+        .hideSoftInputFromWindow(panel.windowToken, 0)
     dim?.animate()?.alpha(0f)?.setDuration(180)?.start()
     panel.animate().translationY(panel.height.toFloat()).setDuration(200)
         .setInterpolator(android.view.animation.AccelerateInterpolator()).withEndAction {

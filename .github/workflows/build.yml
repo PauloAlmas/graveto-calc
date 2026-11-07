@@ -214,7 +214,7 @@ jobs:
             adb exec-out screencap -p > shots/s23_newcat_ime.png
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();bs=[tuple(map(int,re.findall(r'[0-9]+',n.get('bounds')))) for n in root.iter('node') if n.get('text') in ('Guardar','Cancelar')];print('NEWCAT_BTNS_BOTTOM=%d'%max(b[3] for b in bs) if bs else 'NEWCAT_BTNS_MISSING')"
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Cancelar" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NEWCAT_CANCEL
-            sleep 1; adb shell dumpsys input_method | grep -q 'mInputShown=true' && adb shell input keyevent 4; sleep 2
+            sleep 1; adb shell dumpsys input_method | grep -q 'mInputShown=true' && echo NEWCAT_IME_STILL_OPEN || echo NEWCAT_IME_CLOSED_OK; sleep 1
             # FIX 3: nota -> Toast «Nota guardada!» no topo
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "Adicionar nota" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NOTA
             sleep 2
@@ -224,7 +224,10 @@ jobs:
             sleep 1
             adb exec-out screencap -p > shots/s24_nota_toast.png
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; grep -q "Nota guardada!" /tmp/u.xml && echo NOTA_TOAST_OK || echo NOTA_TOAST_MISSING
-            sleep 3
+            adb shell dumpsys input_method | grep -q 'mInputShown=true' && echo NOTA_IME_STILL_OPEN || echo NOTA_IME_CLOSED_OK
+            sleep 1
+            adb exec-out screencap -p > shots/s25_principal_inteiro.png
+            sleep 2
             # FIX 2: CSV sem BOM — bytes reais do ficheiro exportado
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Menu 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_MENU_CSV
             sleep 3
