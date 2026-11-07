@@ -82,6 +82,9 @@ jobs:
             # FIX 3: nota -> Toast no topo + IME fecha + principal inteiro
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "Add note" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NOTA
             sleep 2
+            adb shell dumpsys input_method | grep -q 'mInputShown=true' && echo NOTA_IME_OPEN_OK || echo NOTA_IME_OPEN_MISSING
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();ts=[n for n in root.iter('node') if (n.get('text') or '').startswith('Add note for')];b=tuple(map(int,re.findall(r'[0-9]+',ts[0].get('bounds')))) if ts else None;print('NOTA_DIALOG_TITLE_BOUNDS=%s'%(b,) if b else 'NOTA_DIALOG_MISSING')"
+            adb exec-out screencap -p > shots/s23b_nota_dialog_ime.png
             adb shell input text "teste"
             sleep 1
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Save" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NOTA_GUARDAR
@@ -92,6 +95,16 @@ jobs:
             sleep 1
             adb exec-out screencap -p > shots/s25_principal_inteiro.png
             sleep 2
+            # FIX vc72: janela «Acerca» = AlertDialog pequeno centrado (não folha)
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Menu 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_MENU_SOBRE
+            sleep 1
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc About 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_SOBRE
+            sleep 1
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; grep -q "Graveto Calc 0.1.41" /tmp/u.xml && echo SOBRE_DIALOG_OK || echo SOBRE_DIALOG_MISSING
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();ts=[n for n in root.iter('node') if (n.get('text') or '').startswith('Graveto Calc 0.')];b=tuple(map(int,re.findall(r'[0-9]+',ts[0].get('bounds')))) if ts else None;print('SOBRE_TITLE_BOUNDS=%s'%(b,) if b else 'SOBRE_BOUNDS_MISSING')"
+            adb exec-out screencap -p > shots/s26_sobre_dialog.png
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text OK 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_SOBRE_OK
+            sleep 1
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py text 8); for N in 1 2 3 4 5 6 7; do adb shell input tap $XY; sleep 0.35; done
             sleep 2
             adb exec-out screencap -p > shots/s2_8888888.png
