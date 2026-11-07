@@ -67,6 +67,7 @@ jobs:
             echo aW1wb3J0IHN5cyxyZSx4bWwuZXRyZWUuRWxlbWVudFRyZWUgYXMgRQphdHRyLG5lZWRsZT1zeXMuYXJndlsxOjNdCmZvciBuIGluIEUucGFyc2UoJy90bXAvdS54bWwnKS5pdGVyKCdub2RlJyk6CiAgICBpZiBuZWVkbGUgaW4gbi5nZXQoYXR0ciwnJyk6CiAgICAgICAgYSxiLGMsZD1tYXAoaW50LHJlLmZpbmRhbGwocidcZCsnLG4uZ2V0KCdib3VuZHMnLCcnKSkpCiAgICAgICAgcHJpbnQoKGErYykvLzIsKGIrZCkvLzIpO3N5cy5leGl0KDApCnN5cy5leGl0KCdub3QgZm91bmQgc3Vic3RyaW5nOiAnK25lZWRsZSkK | base64 -d > /tmp/xmlcenter.py
             echo IyEvYmluL3NoCmFkYiBzaGVsbCBybSAtZiAvc2RjYXJkL3UueG1sCm9rPTAKZm9yIGkgaW4gMSAyIDMgNCA1OyBkbwogIGFkYiBzaGVsbCB1aWF1dG9tYXRvciBkdW1wIC9zZGNhcmQvdS54bWwgPi9kZXYvbnVsbCAyPiYxCiAgaWYgYWRiIHNoZWxsIGNhdCAvc2RjYXJkL3UueG1sIDI+L2Rldi9udWxsIHwgdHIgLWQgJ1xyJyA+IC90bXAvdS54bWwgJiYgZ3JlcCAtcSBoaWVyYXJjaHkgL3RtcC91LnhtbDsgdGhlbiBvaz0xOyBicmVhazsgZmkKICBzbGVlcCAxCmRvbmUKWyAiJG9rIiA9IDEgXSB8fCBlY2hvIERVTVBfRkFJTEVECg== | base64 -d > /tmp/dump.sh; chmod +x /tmp/dump.sh   # dump fresco com retry (evita u.xml stale)
             echo aW1wb3J0IHN5cyxyZSx4bWwuZXRyZWUuRWxlbWVudFRyZWUgYXMgRQphdHRyLG5lZWRsZT1zeXMuYXJndlsxOjNdCmZvciBuIGluIEUucGFyc2UoJy90bXAvdS54bWwnKS5pdGVyKCdub2RlJyk6CiAgICBpZiBuLmdldChhdHRyLCcnKT09bmVlZGxlOgogICAgICAgIGEsYixjLGQ9bWFwKGludCxyZS5maW5kYWxsKHInXGQrJyxuLmdldCgnYm91bmRzJywnJykpKQogICAgICAgIHByaW50KChhK2MpLy8yLChiK2QpLy8yKTtzeXMuZXhpdCgwKQpzeXMuZXhpdCgnbm90IGZvdW5kIGV4YWN0OiAnK25lZWRsZSkK | base64 -d > /tmp/xmlexact.py   # match EXATO de atributo (substring colidia com snackbar/display)
+            echo aW1wb3J0IHN5cyxyZSx4bWwuZXRyZWUuRWxlbWVudFRyZWUgYXMgRQpuZWVkbGU9c3lzLmFyZ3ZbMV0KZm9yIG4gaW4gRS5wYXJzZSgnL3RtcC91LnhtbCcpLml0ZXIoJ25vZGUnKToKICAgIGlmIG4uZ2V0KCd0ZXh0JywnJyk9PW5lZWRsZSBhbmQgbi5nZXQoJ2NsYXNzJywnJykhPSdhbmRyb2lkLndpZGdldC5FZGl0VGV4dCc6CiAgICAgICAgYSxiLGMsZD1tYXAoaW50LHJlLmZpbmRhbGwocidcZCsnLG4uZ2V0KCdib3VuZHMnLCcnKSkpCiAgICAgICAgcHJpbnQoKGErYykvLzIsKGIrZCkvLzIpO3N5cy5leGl0KDApCnN5cy5leGl0KCdub3QgZm91bmQgY2VsbDogJytuZWVkbGUpCg== | base64 -d > /tmp/xmlcell.py   # match exato IGNORANDO EditTexts (o display é EditText «Tap to type»)
             echo aW1wb3J0IHN5cyx6bGliLHN0cnVjdApkZWYgbG9hZChwKToKICAgIGQ9b3BlbihwLCdyYicpLnJlYWQoKTtwb3M9ODt3PWg9Y3Q9Tm9uZTtpZGF0PWInJwogICAgd2hpbGUgcG9zPGxlbihkKToKICAgICAgICBsbj1zdHJ1Y3QudW5wYWNrKCc+SScsZFtwb3M6cG9zKzRdKVswXTt0eXA9ZFtwb3MrNDpwb3MrOF0KICAgICAgICBpZiB0eXA9PWInSUhEUic6dyxoLGJkLGN0PXN0cnVjdC51bnBhY2soJz5JSUJCJyxkW3Bvcys4OnBvcysxOF0pCiAgICAgICAgZWxpZiB0eXA9PWInSURBVCc6aWRhdCs9ZFtwb3MrODpwb3MrOCtsbl0KICAgICAgICBwb3MrPTEyK2xuCiAgICBjaD17MDoxLDI6MywzOjEsNDoyLDY6NH1bY3RdO3Jhdz16bGliLmRlY29tcHJlc3MoaWRhdCk7c3RyaWRlPXcqY2gKICAgIG91dD1ieXRlYXJyYXkoKTtwcmV2PWJ5dGVhcnJheShzdHJpZGUpO2k9MAogICAgZm9yIHkgaW4gcmFuZ2UoaCk6CiAgICAgICAgZj1yYXdbaV07aSs9MTtsaW5lPWJ5dGVhcnJheShyYXdbaTppK3N0cmlkZV0pO2krPXN0cmlkZQogICAgICAgIGlmIGY9PTE6CiAgICAgICAgICAgIGZvciB4IGluIHJhbmdlKGNoLHN0cmlkZSk6bGluZVt4XT0obGluZVt4XStsaW5lW3gtY2hdKSYyNTUKICAgICAgICBlbGlmIGY9PTI6CiAgICAgICAgICAgIGZvciB4IGluIHJhbmdlKHN0cmlkZSk6bGluZVt4XT0obGluZVt4XStwcmV2W3hdKSYyNTUKICAgICAgICBlbGlmIGY9PTM6CiAgICAgICAgICAgIGZvciB4IGluIHJhbmdlKHN0cmlkZSk6bGluZVt4XT0obGluZVt4XSsoKGxpbmVbeC1jaF0gaWYgeD49Y2ggZWxzZSAwKStwcmV2W3hdKS8vMikmMjU1CiAgICAgICAgZWxpZiBmPT00OgogICAgICAgICAgICBmb3IgeCBpbiByYW5nZShzdHJpZGUpOgogICAgICAgICAgICAgICAgYT1saW5lW3gtY2hdIGlmIHg+PWNoIGVsc2UgMDtiPXByZXZbeF07Yz1wcmV2W3gtY2hdIGlmIHg+PWNoIGVsc2UgMAogICAgICAgICAgICAgICAgcHA9YStiLWM7cGEscGIscGM9YWJzKHBwLWEpLGFicyhwcC1iKSxhYnMocHAtYykKICAgICAgICAgICAgICAgIGxpbmVbeF09KGxpbmVbeF0rKGEgaWYgKHBhPD1wYiBhbmQgcGE8PXBjKSBlbHNlIChiIGlmIHBiPD1wYyBlbHNlIGMpKSkmMjU1CiAgICAgICAgb3V0Kz1saW5lO3ByZXY9bGluZQogICAgcmV0dXJuIHcsaCxjaCxvdXQKdyxoLGMsYT1sb2FkKHN5cy5hcmd2WzFdKTt3MixoMixjMixiPWxvYWQoc3lzLmFyZ3ZbMl0pCnkwLHkxPWludChzeXMuYXJndlszXSksaW50KHN5cy5hcmd2WzRdKQphc3NlcnQgKHcsaCxjKT09KHcyLGgyLGMyKSwnZGltIG1pc21hdGNoJwpkaWZmPTA7bj0wCmZvciB5IGluIHJhbmdlKHkwLHkxKToKICAgIHMxPWFbeSp3KmM6KHkrMSkqdypjXTtzMj1iW3kqdypjOih5KzEpKncqY10KICAgIGRpZmYrPXN1bShhYnMocC1xKSBmb3IgcCxxIGluIHppcChzMSxzMikpO24rPWxlbihzMSkKcHJpbnQoZGlmZi9tYXgobiwxKSkK | base64 -d > /tmp/pngdiff.py   # diff de pixeis por banda (stdlib)
             adb shell monkey -p pt.graveto.calc.debug -c android.intent.category.LAUNCHER 1
             sleep 20
@@ -129,17 +130,18 @@ jobs:
             /tmp/dump.sh; XY=$(python3 /tmp/xmlcenter.py text "Cancel" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_CORES_CANCEL
             sleep 1; adb shell dumpsys input_method | grep -q 'mInputShown=true' && echo CORES_IME_STILL_OPEN || echo CORES_IME_CLOSED_OK
             # FIX vc72: prova DEMO «categorias iguais» — criar categoria, reiniciar a app, reabrir a grelha: o nome tem de estar lá (BD → grelha, sem mock)
-            # vc73-r2: display limpo 1.º (expressão «ZZPROVA» dava falso positivo nos greps — run 42358737506); folha aberta DIRETO no ícone + (com a grelha aberta o toque caía na folha)
+            # vc73-r3: o display também é EditText («Tap to type») — em r1/r2 o toque no «primeiro EditText» focou o DISPLAY, descartou a folha e «ZZPROVA» foi para a expressão (falso positivo de CAT_PERSIST). Campo certo = EditText com hint «Name (»; checagens excluem o display.
             /tmp/dump.sh; XY=$(python3 /tmp/xmlexact.py text C 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_CLEAR_C
             sleep 1
             /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc "New category" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NEWCAT2
             sleep 3
             /tmp/dump.sh; grep -q 'text="Save"' /tmp/u.xml && echo CAT_SHEET_OPEN_OK || echo CAT_SHEET_OPEN_MISSING
-            /tmp/dump.sh; XY=$(python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();ns=[n for n in root.iter('node') if n.get('class')=='android.widget.EditText'];b=list(map(int,re.findall(r'[0-9]+',ns[0].get('bounds')))) if ns else [];print((b[0]+b[2])//2,(b[1]+b[3])//2) if b else ''" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_CAT_NAMEFIELD
+            /tmp/dump.sh; XY=$(python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();ns=[n for n in root.iter('node') if n.get('class')=='android.widget.EditText'];t=[n for n in ns if (n.get('text') or '').startswith('Name (')] or ns[-1:];b=list(map(int,re.findall(r'[0-9]+',t[0].get('bounds')))) if t else [];print((b[0]+b[2])//2,(b[1]+b[3])//2) if b else ''" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_CAT_NAMEFIELD
             sleep 1
+            adb shell dumpsys input_method | grep -q 'mInputShown=true' && echo CAT_IME_OK || echo CAT_IME_MISSING
             adb shell input text "ZZPROVA"
             sleep 1
-            /tmp/dump.sh; grep -q 'text="ZZPROVA"' /tmp/u.xml && echo CAT_NAME_TYPED_OK || echo CAT_NAME_TYPED_MISSING
+            /tmp/dump.sh; python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();ns=list(root.iter('node'));B=lambda n:int(re.findall(r'[0-9]+',n.get('bounds'))[1]);ti=[n for n in ns if (n.get('text') or '')=='New category'];ed=[n for n in ns if n.get('class')=='android.widget.EditText' and n.get('text')=='ZZPROVA'];ok=bool(ti) and any(B(e)>B(ti[0]) for e in ed);print('CAT_NAME_TYPED_OK' if ok else 'CAT_NAME_TYPED_MISSING ti=%d ed=%d all=%r'%(len(ti),len(ed),[(n.get('text') or '')[:24] for n in ns if n.get('class')=='android.widget.EditText']))"
             /tmp/dump.sh; XY=$(python3 /tmp/xmlcenter.py text "Save" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_CAT_SAVE
             sleep 2
             /tmp/dump.sh; grep -q 'text="Save"' /tmp/u.xml && echo CAT_SHEET_STILL_OPEN || echo CAT_SAVED_UI_OK
@@ -150,7 +152,7 @@ jobs:
             sleep 5
             /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc "All categories" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_GRID_CAT2
             sleep 2
-            /tmp/dump.sh; python3 -c "import xml.etree.ElementTree as E;root=E.parse('/tmp/u.xml').getroot();print('CAT_PERSIST_UI_OK' if any((n.get('text') or '')=='ZZPROVA' for n in root.iter('node')) else 'CAT_PERSIST_UI_MISSING')"
+            /tmp/dump.sh; python3 -c "import xml.etree.ElementTree as E;root=E.parse('/tmp/u.xml').getroot();print('CAT_PERSIST_UI_OK' if any((n.get('text') or '')=='ZZPROVA' and n.get('class')!='android.widget.EditText' for n in root.iter('node')) else 'CAT_PERSIST_UI_MISSING')"
             adb shell input keyevent 4; sleep 1
             # FIX vc73-3 (DEMO): RENOMEAR categoria migra o histórico — gravar despesa em ZZPROVA, renomear na folha Editar, histórico mostra o novo nome
             # vc73-r2: match EXATO (snackbar «Saved: … ZZPROVA» colidia por substring — run 42358737506); espera de 5s pelo snackbar; force-stop+relaunch antes do histórico (back sem folha saía da app)
@@ -158,18 +160,18 @@ jobs:
             sleep 1
             /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc "All categories" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_GRID_SAVE
             sleep 2
-            /tmp/dump.sh; XY=$(python3 /tmp/xmlexact.py text ZZPROVA 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_ZZSAVE
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlcell.py ZZPROVA 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_ZZSAVE
             sleep 5   # snackbar «Saved: … ZZPROVA» desaparece (<3s) — evita o toque no texto errado
             /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc "All categories" 2>/dev/null); [ -n "$XY" ] && adb shell input swipe $XY $XY 800 || echo TAP_SKIP_EDITOR_OPEN
             sleep 2
-            /tmp/dump.sh; XY=$(python3 /tmp/xmlexact.py text ZZPROVA 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_ZZEDIT
+            /tmp/dump.sh; XY=$(python3 /tmp/xmlcell.py ZZPROVA 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_ZZEDIT
             sleep 2
             /tmp/dump.sh; python3 -c "import xml.etree.ElementTree as E;root=E.parse('/tmp/u.xml').getroot();ns=list(root.iter('node'));ed=[n for n in ns if n.get('class')=='android.widget.EditText' and n.get('text')=='ZZPROVA'];ti=[n for n in ns if (n.get('text') or '')=='Edit category: ZZPROVA'];print('RENAME_PREFILL_OK' if ed and ti else 'RENAME_PREFILL_MISSING ed=%d ti=%d'%(len(ed),len(ti)))"
             adb exec-out screencap -p > shots/s29_rename_edit.png
             adb shell input keyevent KEYCODE_MOVE_HOME; for N in 1 2 3 4 5 6 7; do adb shell input keyevent KEYCODE_DEL; done
             adb shell input text "ZZRENOMEADA"
             sleep 1
-            /tmp/dump.sh; grep -q 'text="ZZRENOMEADA"' /tmp/u.xml && echo RENAME_TYPED_OK || echo RENAME_TYPED_MISSING
+            /tmp/dump.sh; python3 -c "import xml.etree.ElementTree as E;root=E.parse('/tmp/u.xml').getroot();ns=list(root.iter('node'));ed=[n for n in ns if n.get('class')=='android.widget.EditText' and n.get('text')=='ZZRENOMEADA'];ti=[n for n in ns if (n.get('text') or '')=='Edit category: ZZPROVA'];print('RENAME_TYPED_OK' if ed and ti else 'RENAME_TYPED_MISSING ed=%d ti=%d'%(len(ed),len(ti)))"
             /tmp/dump.sh; XY=$(python3 /tmp/xmlcenter.py text "Save" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_ZZSAVE2
             sleep 2
             adb shell input keyevent 4; sleep 1   # fecha o editor se ainda estiver aberto
