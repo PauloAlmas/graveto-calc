@@ -105,7 +105,8 @@ class CorrecoesTest {
             while (c != null && c != stop) { val u: View = c!!; t += u.left + u.translationX; c = u.parent as? View }
             return t
         }
-        for (slot in 0 until bar.childCount - 2) {   // todas as categorias
+        for (slot in 0 until 7) {   // 06-11: categorias = slots 0-6 (7=divisor, 8=Lápis, 9=⊞, 10=«+»)
+            act.expr = "1103.43"; act.refreshAmounts()   // clearAfterSave limpa a cada gravação — repõe
             circulo(slot).performClick()
             val tip = act.catTooltip ?: error("sem tooltip slot $slot")
             medir(root)

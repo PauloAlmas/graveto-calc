@@ -115,24 +115,31 @@ class UiFlowTest {
         assertEquals(5, antes.size)
         act.gerirMoedasDialog()
         ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
-        val dlg1 = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
-            as android.app.AlertDialog
-        // escolhe a posição 0 para trocar
-        dlg1.listView.performItemClick(dlg1.listView.adapter.getView(0, null, dlg1.listView), 0, 0)
+        // 06-11: «Trocar qual moeda?» é folha inferior (não AlertDialog)
+        val sheet1 = act.sheet ?: error("folha «Trocar qual moeda?» não abriu")
+        val linhas = allViews(sheet1).filterIsInstance<TextView>()
+            .filter { tv -> antes.any { code -> tv.text.toString().contains("  $code  ") } }
+        assertEquals(5, linhas.size)                      // 5 espaços listados
+        linhas[0].performClick()                          // escolhe o espaço 0 → folha de escolha
         ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
-        val dlg2 = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
-            as android.app.AlertDialog
+        val sheet2 = act.sheet ?: error("folha de escolha de moeda não abriu")
+        val lv = allViews(sheet2).filterIsInstance<ListView>().first()
         // a 1.ª opção livre (não pode ser uma moeda já visível noutra posição)
-        val nova = (dlg2.listView.adapter.getView(0, null, dlg2.listView) as TextView)
-            .text.toString().substringBefore(" —")
-        assertFalse("opção duplicada: $nova", nova in antes.drop(1))
-        dlg2.listView.performItemClick(dlg2.listView.adapter.getView(0, null, dlg2.listView), 0, 0)
+        var nova: String? = null; var pos = -1
+        for (i in 0 until lv.adapter.count) {
+            val partes = lv.adapter.getItem(i).toString().split("  ").filter { it.isNotBlank() }
+            val code = partes[1]
+            if (code !in antes) { nova = code; pos = i; break }
+        }
+        assertNotNull("nenhuma opção livre na lista", nova)
+        lv.performItemClick(lv.adapter.getView(pos, null, lv), pos, pos.toLong())
         ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
         assertEquals(5, act.selected.size)                 // EXATAMENTE 5 (Paulo 17:10:56)
         assertEquals(nova, act.selected[0])                // posição 0 trocada
         assertEquals(antes.subList(1, 5), act.selected.subList(1, 5))  // restantes intactas
         assertEquals(act.selected.joinToString(","),
             loadCurrencyOrder(act, "X").joinToString(",")) // persistido na BASE
+        assertNull(act.sheet)                              // folha fechou após a escolha
     }
 
     @Test
@@ -153,17 +160,19 @@ class UiFlowTest {
     fun maisDaBarra_abreGrelhaEGuarda() {
         val act = novaMainActivity()
         val bar = act.actionBar ?: error("actionBar nula")
-        assertEquals(9, (bar as ViewGroup).childCount)
-        val slot9 = bar.getChildAt(8) as ViewGroup
-        val circle = (0 until slot9.childCount).map { slot9.getChildAt(it) }.filterIsInstance<ImageView>().first()
+        // 06-11: 7 categorias + divisor + Lápis + ⊞ grelha + «+» = 11 filhos
+        assertEquals(11, (bar as ViewGroup).childCount)
+        val slotGrelha = bar.getChildAt(9) as ViewGroup   // ⊞ = grelha «Todas as categorias»
+        val circle = (0 until slotGrelha.childCount).map { slotGrelha.getChildAt(it) }.filterIsInstance<ImageView>().first()
         circle.performClick()
         ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
-        val sheet = act.sheet ?: error("sheet não abriu ao tocar no «+»")
+        val sheet = act.sheet ?: error("sheet não abriu ao tocar no ⊞")
         val texts = allViews(sheet).filterIsInstance<TextView>().map { it.text.toString() }
         assertTrue(texts.contains("Todas as categorias"))
         assertTrue(texts.contains("Supermercado"))
         // tocar numa categoria grava (com valor na linha) e fecha
         act.expr = "12.5"
+        act.refreshAmounts()
         val cell = allViews(sheet).filterIsInstance<LinearLayout>().first { v ->
             (0 until v.childCount).any { (v.getChildAt(it) as? TextView)?.text == "Supermercado" }
         }
@@ -190,16 +199,15 @@ class UiFlowTest {
         }
         addCell.performClick()
         ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
-        val dlg = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
-        assertNotNull("diálogo de nova categoria não abriu", dlg)
-        val root = allViews(dlg!!.window!!.decorView)
-        val input = root.filterIsInstance<EditText>().first()
+        // 06-11: «Nova categoria» é folha inferior (não AlertDialog)
+        val nova = act.sheet ?: error("folha de nova categoria não abriu")
+        val input = allViews(nova).filterIsInstance<EditText>().first()
         input.setText("Ginásio")
-        root.filterIsInstance<TextView>().first { it.text == "Guardar" }.performClick()
+        allViews(nova).filterIsInstance<TextView>().first { it.text == "Guardar" }.performClick()
         ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
         assertTrue(act.categories.any { it.nome == "Ginásio" })
         assertTrue(queryCategories(Expenses.get(act).writableDatabase).any { it.nome == "Ginásio" })
-        assertFalse(dlg.isShowing)          // fechou após guardar
+        assertNull(act.sheet)              // fechou após guardar
     }
 
     // ---------- Tooltip do nome da categoria (Paulo 17:16:02) ----------
@@ -226,8 +234,9 @@ class UiFlowTest {
     fun tooltip_naoApareceNoLapis() {
         val act = novaMainActivity()
         val bar = act.actionBar as ViewGroup
-        val slot7 = bar.getChildAt(7) as ViewGroup
-        val circle = (0 until slot7.childCount).map { slot7.getChildAt(it) }
+        // 06-11: filhos 0-6 = categorias, 7 = divisor, 8 = Lápis, 9 = ⊞, 10 = «+»
+        val slot8 = bar.getChildAt(8) as ViewGroup
+        val circle = (0 until slot8.childCount).map { slot8.getChildAt(it) }
             .filterIsInstance<ImageView>().first()
         circle.performClick()      // Lápis abre o modal de nota — NÃO grava nem mostra balão
         ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
@@ -259,7 +268,7 @@ class UiFlowTest {
         val act = novaMainActivity()
         val bar = topBar(act)
         val icons = allViews(bar).filterIsInstance<TopIcon>()
-        assertEquals(3, icons.size)                        // ≡ + ⇄ + % (⋮ saiu p/ o drawer, vc59)
+        assertEquals(4, icons.size)                        // ≡ + ⇄ + % + Partilhar (⋮ saiu p/ o drawer, vc59)
         val title = allViews(bar).filterIsInstance<TextView>().map { it.text.toString() }
         assertEquals(listOf("Graveto Calc"), title)        // nome centrado, sem «Save…»
         assertFalse(act.onConverter.let { false })         // sanidade: começa no conversor
@@ -293,7 +302,8 @@ class UiFlowTest {
         bar.layout(0, 0, 1080, barH)
         val bmp = android.graphics.Bitmap.createBitmap(1080, barH, android.graphics.Bitmap.Config.ARGB_8888)
         bar.draw(android.graphics.Canvas(bmp))
-        java.io.FileOutputStream("/downloads/topbar-vc55-render-robolectric.png").use {
+        java.io.File("build/outputs").mkdirs()
+        java.io.FileOutputStream("build/outputs/topbar-render-robolectric.png").use {
             bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
         }
         val dbg = StringBuilder()
@@ -306,7 +316,7 @@ class UiFlowTest {
         }
         dump(bar, 0)
         java.io.File("/tmp/topbar-dbg.txt").writeText(dbg.toString())
-        assertTrue(java.io.File("/downloads/topbar-vc55-render-robolectric.png").length() > 0)
+        assertTrue(java.io.File("build/outputs/topbar-render-robolectric.png").length() > 0)
     }
 
     // ---------- Tooltip COMPACTO: não tapa o valor da última moeda (17:50:07) ----------
@@ -346,7 +356,7 @@ class UiFlowTest {
             (0 until (bar.getChildAt(slot) as ViewGroup).childCount)
                 .map { (bar.getChildAt(slot) as ViewGroup).getChildAt(it) }
                 .filterIsInstance<ImageView>().first()
-        val ultimaCategoria = bar.childCount - 3
+        val ultimaCategoria = 6   // 06-11: 7 categorias (0-6); 7=divisor, 8=Lápis, 9=⊞, 10=«+»
 
         // CASO 1 — ícone SOB o numeral (categoria mais à direita): o balão NÃO
         // pode tapar os glifos do valor (fundo do texto = fundo da vista − descida).
@@ -391,6 +401,8 @@ class UiFlowTest {
         ultima.translationY = 0f
 
         // CASO 2 — ícone À ESQUERDA (sem cruzamento): posição natural 3dp acima do ícone
+        act.expr = "1103.43"   // clearAfterSave limpou o valor no CASO 1 — repõe para gravar de novo
+        act.refreshAmounts()
         circulo(0).performClick()
         tip = act.catTooltip ?: error("tooltip não apareceu (slot 0)")
         medir()

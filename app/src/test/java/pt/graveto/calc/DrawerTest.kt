@@ -15,7 +15,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
-import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadow.api.Shadow
 import java.io.FileOutputStream
 
@@ -110,11 +109,26 @@ class DrawerTest {
         itemRow(act, "Definições").performClick()
         ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
         assertNull(act.navDrawer)
-        val dlg = ShadowAlertDialog.getLatestAlertDialog()
-        assertNotNull(dlg)
-        val items = Shadow.extract<org.robolectric.shadows.ShadowAlertDialog>(dlg).items.map { it.toString() }
-        assertEquals(listOf("Atualizar taxas", "Taxas personalizadas",
-            "Vibração das teclas: sim", "Visão Rápida"), items)
+        // 06-11: «Definições» é folha inferior (não janela central) — MESMAS funções
+        val sheet = act.sheet ?: error("folha Definições não abriu")
+        val views = allViews(sheet)
+        val texts = views.filterIsInstance<TextView>().map { it.text.toString() }
+        // as 4 funções antigas do menu «Mais», preservadas:
+        assertTrue("falta Atualizar taxas", texts.contains("Atualizar taxas"))
+        assertTrue("falta Taxas personalizadas", texts.contains("Taxas personalizadas"))
+        assertTrue("falta Visão Rápida", texts.contains("Visão Rápida"))
+        val checks = views.filterIsInstance<android.widget.CheckBox>()
+        val vibr = checks.firstOrNull { it.text.toString() == "Vibração das teclas" }
+        assertNotNull("falta Vibração das teclas", vibr)
+        // opções aprovadas acrescentadas na folha:
+        assertTrue("falta Limpar valor após guardar",
+            checks.any { it.text.toString() == "Limpar valor após guardar" })
+        assertTrue("falta Idioma", texts.any { it.startsWith("Idioma") })
+        // a vibração continua funcional e persiste o toggle
+        val antes = act.haptic
+        vibr!!.performClick()
+        ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
+        assertEquals(!antes, act.haptic)
     }
 
     @Test
