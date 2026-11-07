@@ -69,6 +69,29 @@ jobs:
             sleep 20
             mkdir -p shots
             adb exec-out screencap -p > shots/s1_en.png
+            # ===== PROVAS DIRECIONADAS vc71 — CEDO (flake de emulador matou 2 runs
+            # antes do fim; as provas dos 3 fixes correm nos 1.os 90s) =====
+            # FIX 1: Nova categoria com TECLADO ABERTO -> botoes+grelha acima
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "New category" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NEWCAT
+            sleep 3
+            adb shell dumpsys input_method | grep -q 'mInputShown=true' && echo NEWCAT_IME_OPEN_OK || echo NEWCAT_IME_OPEN_MISSING
+            adb exec-out screencap -p > shots/s23_newcat_ime.png
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();bs=[tuple(map(int,re.findall(r'[0-9]+',n.get('bounds')))) for n in root.iter('node') if n.get('text') in ('Save','Cancel')];print('NEWCAT_BTNS_BOTTOM=%d'%max(b[3] for b in bs) if bs else 'NEWCAT_BTNS_MISSING')"
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Cancel" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NEWCAT_CANCEL
+            sleep 1; adb shell dumpsys input_method | grep -q 'mInputShown=true' && echo NEWCAT_IME_STILL_OPEN || echo NEWCAT_IME_CLOSED_OK; sleep 1
+            # FIX 3: nota -> Toast no topo + IME fecha + principal inteiro
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "Add note" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NOTA
+            sleep 2
+            adb shell input text "teste"
+            sleep 1
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Save" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NOTA_GUARDAR
+            sleep 1
+            adb exec-out screencap -p > shots/s24_nota_toast.png
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; grep -q "Note saved!" /tmp/u.xml && echo NOTA_TOAST_OK || echo NOTA_TOAST_MISSING
+            adb shell dumpsys input_method | grep -q 'mInputShown=true' && echo NOTA_IME_STILL_OPEN || echo NOTA_IME_CLOSED_OK
+            sleep 1
+            adb exec-out screencap -p > shots/s25_principal_inteiro.png
+            sleep 2
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py text 8); for N in 1 2 3 4 5 6 7; do adb shell input tap $XY; sleep 0.35; done
             sleep 2
             adb exec-out screencap -p > shots/s2_8888888.png
@@ -206,28 +229,7 @@ jobs:
             sleep 2
             adb exec-out screencap -p > shots/s19_clear_off.png
 
-            # ===== PROVAS DIRECIONADAS vc71 (Paulo 07-11 13:12): 3 fixes =====
-            # FIX 1: Nova categoria com TECLADO ABERTO — grelha+botoes visiveis
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "Nova categoria" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NEWCAT
-            sleep 3
-            adb shell dumpsys input_method | grep -q 'mInputShown=true' && echo NEWCAT_IME_OPEN_OK || echo NEWCAT_IME_OPEN_MISSING
-            adb exec-out screencap -p > shots/s23_newcat_ime.png
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();bs=[tuple(map(int,re.findall(r'[0-9]+',n.get('bounds')))) for n in root.iter('node') if n.get('text') in ('Guardar','Cancelar')];print('NEWCAT_BTNS_BOTTOM=%d'%max(b[3] for b in bs) if bs else 'NEWCAT_BTNS_MISSING')"
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Cancelar" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NEWCAT_CANCEL
-            sleep 1; adb shell dumpsys input_method | grep -q 'mInputShown=true' && echo NEWCAT_IME_STILL_OPEN || echo NEWCAT_IME_CLOSED_OK; sleep 1
-            # FIX 3: nota -> Toast «Nota guardada!» no topo
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "Adicionar nota" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NOTA
-            sleep 2
-            adb shell input text "teste"
-            sleep 1
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Guardar" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NOTA_GUARDAR
-            sleep 1
-            adb exec-out screencap -p > shots/s24_nota_toast.png
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; grep -q "Nota guardada!" /tmp/u.xml && echo NOTA_TOAST_OK || echo NOTA_TOAST_MISSING
-            adb shell dumpsys input_method | grep -q 'mInputShown=true' && echo NOTA_IME_STILL_OPEN || echo NOTA_IME_CLOSED_OK
-            sleep 1
-            adb exec-out screencap -p > shots/s25_principal_inteiro.png
-            sleep 2
+            # ===== PROVA CSV vc71 (fica aqui: precisa de registos gravados) =====
             # FIX 2: CSV sem BOM — bytes reais do ficheiro exportado
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Menu 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_MENU_CSV
             sleep 3
