@@ -78,14 +78,17 @@ internal fun MainActivity.showNoteDialog() {
     }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(6), 0, 0, 0) })
     wrap.addView(btnRow, LinearLayout.LayoutParams(MP, WC))
 
+    // O softInputMode tem de ser definido ANTES do show(): depois da janela
+    // estar attached o sistema ignora a mudança. Sem STATE_VISIBLE o diálogo
+    // herda o stateAlwaysHidden da activity (keypad próprio) e o IME não abre.
+    dlg.window?.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
+    dlg.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+    input.requestFocus()
     dlg.setOnShowListener {
         dlg.window?.setBackgroundDrawable(GradientDrawable().apply {
             setColor(0xFF2B2B30.toInt()); cornerRadius = dp(18).toFloat()
         })
-        dlg.window?.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
-        dlg.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        // Como na vc71: o showSoftInput tem de ir POSTED — o OnShowListener
-        // corre antes da janela ganhar foco e o pedido síncrono é ignorado.
+        // Reforço (padrão vc71): pedido POSTED depois da janela ganhar foco.
         input.post {
             input.requestFocus()
             val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
