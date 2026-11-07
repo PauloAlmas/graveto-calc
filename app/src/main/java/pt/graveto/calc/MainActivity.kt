@@ -117,7 +117,7 @@ class MainActivity : Activity() {
     internal val toastHandler = android.os.Handler(android.os.Looper.getMainLooper())
     internal var tipView: View? = null                         // balão do long press
     internal val tipHandler = android.os.Handler(android.os.Looper.getMainLooper())
-    internal fun toast(s: String) {
+    internal fun toast(s: String, durMs: Long = 2200) {
         if (!::contentBox.isInitialized) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); return }
         toastView?.let { contentBox.removeView(it) }; toastView = null
         toastHandler.removeCallbacksAndMessages(null)
@@ -134,7 +134,7 @@ class MainActivity : Activity() {
         t.animate().translationY(0f).alpha(1f).setDuration(150).start()
         toastHandler.postDelayed({
             if (toastView === t) { toastView = null; t.animate().alpha(0f).setDuration(150).withEndAction { contentBox.removeView(t) }.start() }
-        }, 2200)
+        }, durMs)
     }
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
