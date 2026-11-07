@@ -280,10 +280,27 @@ internal fun MainActivity.showEditCategoryDialog(idx: Int, gridHolder: LinearLay
         elevation = dp(8).toFloat()
     }
     panel.addView(TextView(this).apply {
-        text = cat.nome; textSize = 17f; setTextColor(Color.WHITE)
+        text = "${t(R.string.ui_083)}: ${cat.nome}"; textSize = 17f; setTextColor(Color.WHITE)
         setTypeface(typeface, android.graphics.Typeface.BOLD); gravity = Gravity.CENTER
         setPadding(0, dp(16), 0, dp(10))
     }, LinearLayout.LayoutParams(MP, WC))
+
+    // vc73: nome editável (requisito expresso). Os registos ANTIGOS do Histórico
+    // guardam o nome como texto e NÃO são reescritos — renomear vale daqui em
+    // diante (sem migração do histórico).
+    val nameInput = EditText(this).apply {
+        setText(cat.nome); setSelectAllOnFocus(true)
+        hint = t(R.string.ui_011); setHintTextColor(0x66FFFFFF); setTextColor(Color.WHITE); textSize = 15f
+        setSingleLine(); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+        background = GradientDrawable().apply {
+            setColor(0xFF3A3A40.toInt()); cornerRadius = dp(10).toFloat()
+            setStroke(dp(1), 0xFF5AA9FF.toInt())
+        }
+        setPadding(dp(14), 0, dp(14), 0)
+    }
+    panel.addView(nameInput, LinearLayout.LayoutParams(MP, dp(48)).apply {
+        setMargins(dp(20), 0, dp(20), dp(4))
+    })
 
     val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), 0, dp(20), 0) }
     val corRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(10), 0, dp(4)) }
@@ -346,11 +363,18 @@ internal fun MainActivity.showEditCategoryDialog(idx: Int, gridHolder: LinearLay
         setTypeface(typeface, android.graphics.Typeface.BOLD)
         background = GradientDrawable().apply { setColor(0xFF34C759.toInt()); cornerRadius = dp(22).toFloat() }
         setOnClickListener {
-            categories[idx] = cat.copy(icon = newIcon, cor = newCor)
-            saveCategories(); refreshActionBar()
-            (gridHolder ?: editorGridBox)?.let { fillEditorGrid(it) }
-            closeSheet()
-            toast(t(R.string.ui_014))
+            val nome = nameInput.text.toString().trim()
+            when {
+                nome.isBlank() -> toast(t(R.string.ui_012))
+                categories.indices.any { i -> i != idx && categories[i].nome.equals(nome, true) } -> toast(t(R.string.ui_013))
+                else -> {
+                    categories[idx] = cat.copy(nome = nome, icon = newIcon, cor = newCor)
+                    saveCategories(); refreshActionBar()
+                    (gridHolder ?: editorGridBox)?.let { fillEditorGrid(it) }
+                    closeSheet()
+                    toast(t(R.string.ui_014))
+                }
+            }
         }
     }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(6), 0, 0, 0) })
 
@@ -366,6 +390,11 @@ internal fun MainActivity.showEditCategoryDialog(idx: Int, gridHolder: LinearLay
         .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
     dim.animate().alpha(1f).setDuration(200).start()
     trackImeAboveKeyboard(panel, box, lp, panelHeight) { sheet === panel }
+    nameInput.post {
+        nameInput.requestFocus()
+        val imm = getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+        imm.showSoftInput(nameInput, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+    }
 }
 
 /**
