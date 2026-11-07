@@ -50,6 +50,12 @@ jobs:
       contents: read
       actions: read
     steps:
+      - uses: actions/checkout@v4
+      - name: Read version from gradle
+        run: |
+          VN=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          VC=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
+          echo "VN=$VN" >> "$GITHUB_ENV"; echo "VC=$VC" >> "$GITHUB_ENV"
       - name: Download signed APK (mesmo run)
         uses: actions/download-artifact@v4
         with:
