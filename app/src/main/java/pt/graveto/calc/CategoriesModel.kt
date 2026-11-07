@@ -48,6 +48,31 @@ internal val PALETTE_MONOCHROME = intArrayOf(
 internal val PALETTES = linkedMapOf(
     "Monochrome" to PALETTE_MONOCHROME, "Pastel" to PALETTE_PASTEL, "Vibrant" to PALETTE_VIBRANT)
 
+/** Ids de drawable compilados nas versões vc55–vc73 (type 0x7f01, verificados no
+ * R.txt da fonte arquivada). Novas dependências com recursos deslocam TODOS os
+ * ids compilados; os ints gravados em prefs/BD deixam de apontar para o ícone
+ * certo. Este mapa repõe o MESMO drawable pelo id legado — sem ele os ícones
+ * guardados caíam no fallback (ou pior: desenhavam outro ícone). */
+private val LEGACY_DRAWABLE_IDS = mapOf(
+    0x7f010000 to R.drawable.ic_cat_bus,  0x7f010001 to R.drawable.ic_cat_cart,
+    0x7f010002 to R.drawable.ic_cat_food, 0x7f010003 to R.drawable.ic_cat_health,
+    0x7f010004 to R.drawable.ic_cat_home, 0x7f010005 to R.drawable.ic_cat_hygiene,
+    0x7f010006 to R.drawable.ic_cat_pencil, 0x7f010007 to R.drawable.ic_cat_plus,
+    0x7f010008 to R.drawable.ic_cat_shirt, 0x7f010009 to R.drawable.ic_cat_zbag,
+    0x7f01000A to R.drawable.ic_cat_zcamera, 0x7f01000B to R.drawable.ic_cat_zcoffee,
+    0x7f01000C to R.drawable.ic_cat_zdrink, 0x7f01000D to R.drawable.ic_cat_zexchange,
+    0x7f01000E to R.drawable.ic_cat_zgrid, 0x7f01000F to R.drawable.ic_cat_zplane,
+    0x7f010010 to R.drawable.ic_cat_zplate, 0x7f010011 to R.drawable.ic_cat_zreceipt,
+    0x7f010012 to R.drawable.ic_cat_zstar, 0x7f010013 to R.drawable.ic_cat_ztag,
+    0x7f010014 to R.drawable.ic_cat_zticket, 0x7f010015 to R.drawable.ic_cat_zwash)
+
+/** Ícone gravado → id de drawable ATUAL: ids válidos passam; ids legados das
+ * builds vc55–vc73 são remapeados para o mesmo drawable; o resto cai no 1.º. */
+internal fun remapLegacyIcon(ic: Int): Int =
+    if (ic in CAT_ICONS || ic == R.drawable.ic_cat_pencil ||
+        ic == R.drawable.ic_cat_plus || ic == R.drawable.ic_cat_zgrid) ic
+    else LEGACY_DRAWABLE_IDS[ic] ?: CAT_ICONS[0]
+
 internal fun defaultCategories(): MutableList<CatDef> {
     val base7 = mutableListOf(
         CatDef("Supermercado", R.drawable.ic_cat_cart, PALETTE_VIBRANT[0]),
@@ -88,7 +113,7 @@ internal fun loadCategoriesFromPrefs(prefs: SharedPreferences): MutableList<CatD
             val o = arr.getJSONObject(i)
             val ic = o.optInt("icon", -1)
             out.add(CatDef(o.getString("nome"),
-                if (ic in CAT_ICONS || ic == R.drawable.ic_cat_pencil || ic == R.drawable.ic_cat_plus || ic == R.drawable.ic_cat_zgrid) ic else CAT_ICONS[0],
+                remapLegacyIcon(ic),
                 o.optInt("cor", PALETTE_VIBRANT[i % PALETTE_VIBRANT.size])))
         }
         if (out.isEmpty()) defaultCategories() else out
@@ -107,7 +132,7 @@ internal fun MainActivity.loadCategories() {
 internal fun queryCategories(db: SQLiteDatabase): MutableList<CatDef> {
     val out = ArrayList<CatDef>()
     db.rawQuery("SELECT nome, icon, cor FROM categories ORDER BY pos", null).use {
-        while (it.moveToNext()) out.add(CatDef(it.getString(0), it.getInt(1), it.getInt(2)))
+        while (it.moveToNext()) out.add(CatDef(it.getString(0), remapLegacyIcon(it.getInt(1)), it.getInt(2)))
     }
     return out
 }
