@@ -174,6 +174,7 @@ class DrawerTest {
         val bmp = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888)
         act.navFrame.draw(android.graphics.Canvas(bmp))
         val top = Bitmap.createBitmap(bmp, 0, 0, 1080, 168)   // 56dp × 3 (xxhdpi)
+        val outDir = java.io.File("build/outputs/test-shots").apply { mkdirs() }   // CI nao tem /downloads
         FileOutputStream(java.io.File(outDir, "vc59-topbar-principal.png")).use {
             top.compress(Bitmap.CompressFormat.PNG, 100, it) }
         assertTrue(java.io.File(outDir, "vc59-topbar-principal.png").length() > 0)
