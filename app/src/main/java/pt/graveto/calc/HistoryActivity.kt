@@ -103,7 +103,11 @@ class HistoryActivity : Activity() {
         // «Limpar <filtro>» à direita. Sem fitsSystemWindows/listener manual de
         // insets: o sistema posiciona o conteúdo abaixo da barra de estado por
         // defeito — o hack anterior podia esconder o cabeçalho em alguns aparelhos.
-        val top = android.widget.Toolbar(this).apply {
+        // MaterialToolbar pedida explicitamente (vc75): ContextThemeWrapper com
+        // tema MaterialComponents (o tema da app é DeviceDefault) só para esta barra.
+        val top = com.google.android.material.appbar.MaterialToolbar(
+            android.view.ContextThemeWrapper(this, R.style.Theme_MaterialComponents_NoActionBar)
+        ).apply {
             setBackgroundColor(0xFF3A91E1.toInt())
             setNavigationIcon(R.drawable.zz_arrow_back)
             setNavigationOnClickListener { finish() }
@@ -111,14 +115,14 @@ class HistoryActivity : Activity() {
         top.addView(TextView(this).apply {
             text = t(R.string.ui_019); textSize = 18f; setTextColor(Color.WHITE)
             setTypeface(typeface, Typeface.BOLD); setSingleLine()
-        }, android.widget.Toolbar.LayoutParams(HWC, HWC, Gravity.CENTER))
+        }, androidx.appcompat.widget.Toolbar.LayoutParams(HWC, HWC, Gravity.CENTER))
         clearBtn = TextView(this).apply {
             textSize = 15f; setTextColor(Color.WHITE); setSingleLine()
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(8), dp(10), 0, dp(10))
             setOnClickListener { confirmClearFiltered() }
         }
-        top.addView(clearBtn, android.widget.Toolbar.LayoutParams(HWC, HWC, Gravity.END).apply { marginEnd = dp(16) })
+        top.addView(clearBtn, androidx.appcompat.widget.Toolbar.LayoutParams(HWC, HWC, Gravity.END).apply { marginEnd = dp(16) })
         root.addView(top, LinearLayout.LayoutParams(HMP, dp(56)))
 
         chipsBox = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(10), dp(8), dp(10), 0) }
