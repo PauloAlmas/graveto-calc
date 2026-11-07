@@ -82,21 +82,23 @@ internal fun MainActivity.showNoteDialog() {
     // estar attached o sistema ignora a mudança. Sem STATE_VISIBLE o diálogo
     // herda o stateAlwaysHidden da activity (keypad próprio) e o IME não abre.
     dlg.window?.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
-    dlg.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+    // STATE_ALWAYS_VISIBLE: com a activity em stateAlwaysHidden, STATE_VISIBLE
+    // simples não chega — o «always» da activity vence; o diálogo precisa do
+    // seu próprio «always» para o equilibrar.
+    dlg.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
     input.requestFocus()
     dlg.setOnShowListener {
         dlg.window?.setBackgroundDrawable(GradientDrawable().apply {
             setColor(0xFF2B2B30.toInt()); cornerRadius = dp(18).toFloat()
         })
-        // Reforço POSTED depois da janela ganhar foco. Com a activity em
-        // stateAlwaysHidden, SHOW_IMPLICIT é tratado como pedido indireto e
-        // ignorado na janela do diálogo; o pedido tem de ser EXPLICIT/FORCED.
-        input.post {
-            input.requestFocusFromTouch()
+        // Reforço: post simples corre ANTES da janela ganhar foco (o foco de
+        // janela chega depois do primeiro draw) e o pedido falha em silêncio.
+        // Com delay, a janela já tem foco quando o pedido explícito chega.
+        input.postDelayed({
             input.requestFocus()
             val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
             imm.showSoftInput(input, 0) // 0 = SHOW_EXPLICIT
-        }
+        }, 150)
     }
     // vc71: qualquer janela que abre o IME tem de o esconder ao fechar.
     dlg.setOnDismissListener {
