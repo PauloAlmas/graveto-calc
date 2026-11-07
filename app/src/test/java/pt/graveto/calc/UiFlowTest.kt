@@ -185,9 +185,13 @@ class UiFlowTest {
         act.openCategoryEditor()
         ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
         val sheet = act.editorSheet ?: error("editor não abriu")
-        val addCell = allViews(sheet).filterIsInstance<LinearLayout>().first { v ->
-            (0 until v.childCount).any { (v.getChildAt(it) as? TextView)?.text == "Adicionar" }
-        }
+        // vc74: a grelha é RecyclerView — medir/dispôr para criar os holders no Robolectric.
+        val rv = allViews(sheet).filterIsInstance<androidx.recyclerview.widget.RecyclerView>().first()
+        rv.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(2000, View.MeasureSpec.AT_MOST))
+        rv.layout(0, 0, 1080, rv.measuredHeight)
+        val addCell = rv.findViewHolderForAdapterPosition(act.categories.size)?.itemView
+            ?: error("célula «+» não criada")
         addCell.performClick()
         ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
         val dlg = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()

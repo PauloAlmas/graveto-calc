@@ -145,6 +145,10 @@ private fun MainActivity.fillActionBar(bar: LinearLayout) {
         }
         // Tamanho inicial; o diâmetro REAL é ajustado ao layout (listener abaixo).
         slot.addView(circle, FrameLayout.LayoutParams(dp(43), dp(43), Gravity.CENTER))
+        // vc74: alvo de toque = SLOT INTEIRO (qualquer pixel do quadrado:
+        // ícone, texto, espaço em branco) — delega nos listeners da bola.
+        slot.setOnClickListener { circle.performClick() }
+        slot.setOnLongClickListener { circle.performLongClick() }
         // Ícone máximo DENTRO do slot em QUALQUER largura, com folga de 3dp por lado
         // (Paulo 16:18:10). Recalcula em cada mudança de layout.
         val folga = dp(6)

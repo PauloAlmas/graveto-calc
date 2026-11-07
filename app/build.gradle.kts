@@ -18,8 +18,8 @@ android {
         applicationId = "pt.graveto.calc"
         minSdk = 24
         targetSdk = 34
-        versionCode = 73
-        versionName = "0.1.42"
+        versionCode = 74
+        versionName = "0.1.43"
         manifestPlaceholders["appLabel"] = "Graveto Calc"
     }
 
@@ -59,6 +59,7 @@ android {
 }
 
 dependencies {
+    implementation("androidx.recyclerview:recyclerview:1.3.2")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.11.1")
 }

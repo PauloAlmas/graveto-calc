@@ -97,41 +97,28 @@ class HistoryActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(0xFF262128.toInt())
-            fitsSystemWindows = true
         }
-        // Edge-to-edge/cutout (Paulo 06-11: topo esquerdo AINDA cortado): garante
-        // inset real da barra de status + cantos do ecrã por cima do paddingStart
-        // 16dp da TopBar — sem depender só de fitsSystemWindows.
-        root.setOnApplyWindowInsetsListener { v, insets ->
-            v.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
-                insets.systemWindowInsetRight, 0)
-            insets
-        }
-        // TopBar azul — REGRAS EXATAS de Paulo (05-11-2026 21:36:19, que
-        // SUBSTITUEM a centragem horizontal anterior): paddingStart 16dp na
-        // barra inteira; seta ← padrão 24dp; título depois da seta com gap
-        // 16dp; os três centrados na vertical; botão Limpar a 16dp da borda
-        // direita. O texto do botão é DINÂMICO (pedido 21:35): «Limpar
-        // Hoje/Ontem/Tudo» consoante o filtro ativo. Lista/filtros intactos.
-        val top = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL          // os 3 na mesma linha vertical
+        // vc74: cabeçalho = Toolbar nativa no topo — fundo azul,
+        // seta ← à esquerda (finish → calculadora), título «Histórico» CENTRADO,
+        // «Limpar <filtro>» à direita. Sem fitsSystemWindows/listener manual de
+        // insets: o sistema posiciona o conteúdo abaixo da barra de estado por
+        // defeito — o hack anterior podia esconder o cabeçalho em alguns aparelhos.
+        val top = android.widget.Toolbar(this).apply {
             setBackgroundColor(0xFF3A91E1.toInt())
-            setPadding(dp(16), 0, 0, 0)                // regra 1: paddingStart exato 16dp
+            setNavigationIcon(R.drawable.ic_arrow_back)
+            setNavigationOnClickListener { finish() }
         }
-        top.addView(BackArrow(this).apply { setOnClickListener { finish() } },
-            LinearLayout.LayoutParams(dp(24), dp(24)))  // regra 2: seta ← padrão 24dp
         top.addView(TextView(this).apply {
-            text = t(R.string.ui_037); textSize = 18f; setTextColor(Color.WHITE)
+            text = t(R.string.ui_019); textSize = 18f; setTextColor(Color.WHITE)
             setTypeface(typeface, Typeface.BOLD); setSingleLine()
-        }, LinearLayout.LayoutParams(HWC, HWC).apply { marginStart = dp(16) })   // gap 16dp após a seta
-        top.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))             // empurra o Limpar p/ a direita
+        }, android.widget.Toolbar.LayoutParams(HWC, HWC, Gravity.CENTER))
         clearBtn = TextView(this).apply {
             textSize = 15f; setTextColor(Color.WHITE); setSingleLine()
-            setPadding(dp(8), dp(10), 0, dp(10))       // alvo de toque sem mexer na margem exata
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(10), 0, dp(10))
             setOnClickListener { confirmClearFiltered() }
         }
-        top.addView(clearBtn, LinearLayout.LayoutParams(HWC, HWC).apply { marginEnd = dp(16) })  // regra 3
+        top.addView(clearBtn, android.widget.Toolbar.LayoutParams(HWC, HWC, Gravity.END).apply { marginEnd = dp(16) })
         root.addView(top, LinearLayout.LayoutParams(HMP, dp(56)))
 
         chipsBox = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(10), dp(8), dp(10), 0) }
