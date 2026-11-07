@@ -88,11 +88,14 @@ internal fun MainActivity.showNoteDialog() {
         dlg.window?.setBackgroundDrawable(GradientDrawable().apply {
             setColor(0xFF2B2B30.toInt()); cornerRadius = dp(18).toFloat()
         })
-        // Reforço (padrão vc71): pedido POSTED depois da janela ganhar foco.
+        // Reforço POSTED depois da janela ganhar foco. Com a activity em
+        // stateAlwaysHidden, SHOW_IMPLICIT é tratado como pedido indireto e
+        // ignorado na janela do diálogo; o pedido tem de ser EXPLICIT/FORCED.
         input.post {
+            input.requestFocusFromTouch()
             input.requestFocus()
             val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-            imm.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
+            imm.showSoftInput(input, 0) // 0 = SHOW_EXPLICIT
         }
     }
     // vc71: qualquer janela que abre o IME tem de o esconder ao fechar.
