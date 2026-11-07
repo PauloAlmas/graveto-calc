@@ -5,7 +5,6 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.text.InputType
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.widget.EditText
@@ -15,6 +14,10 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.view.ViewGroup
+import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.ItemTouchHelper
+import androidx.recyclerview.widget.RecyclerView
 
 /**
  * EditCategoriesScreen — o editor de categorias (TAREFA 2 do pedido Paulo 15:31:53).
@@ -23,7 +26,8 @@ import android.widget.TextView
  * Painel inferior escuro (~70% do ecrã) com: título «EDIT CATEGORIES», grelha
  * de 4 colunas (ícone colorido + nome), célula verde «+» para adicionar, e a
  * barra de paletas (Monochrome / Pastel / Vibrant) que re-tinta TODAS as cores.
- * Drag and drop por long press numa célula: largar sobre outra posição reordena.
+ * vc74: reordenar = RecyclerView + ItemTouchHelper nativo — long press levanta
+ * a célula, arrastar reordena, ao LARGAR grava a ordem na base.
  * Toque simples numa célula abre o popup de cor/ícone.
  * Tudo persiste em SharedPreferences e propaga para a ActionBar e o BottomSheet.
  */
@@ -117,100 +121,104 @@ internal fun MainActivity.openCategoryEditor() {
     dim.animate().alpha(1f).setDuration(200).start()
 }
 
-/** (Re)constrói a grelha de 4 colunas: categorias + célula verde «+». */
+/** (Re)constrói a grelha de 4 colunas: categorias + célula verde «+».
+ * vc74: RecyclerView + ItemTouchHelper nativo — o drag por toques manuais foi
+ * substituído; a ordem persiste na base ao largar. */
 internal fun MainActivity.fillEditorGrid(gridHolder: LinearLayout) {
     gridHolder.removeAllViews()
-    val grid = GridLayout(this).apply { columnCount = 4 }
     val cellW = (contentBox.width - dp(24)) / 4
-    val cells = ArrayList<View>()
-
-    categories.forEachIndexed { idx, cat ->
-        val cell = editorCell(cat, cellW, idx, gridHolder, cells)
-        cells.add(cell)
-        grid.addView(cell, GridLayout.LayoutParams().apply {
-            width = cellW; height = WC; setGravity(Gravity.CENTER)
-        })
+    val adapter = CatGridAdapter(this, cellW, gridHolder)
+    val rv = RecyclerView(this).apply {
+        layoutManager = GridLayoutManager(this@fillEditorGrid, 4)
+        isNestedScrollingEnabled = false   // vive dentro de um ScrollView: expande toda
+        overScrollMode = View.OVER_SCROLL_NEVER
+        this.adapter = adapter
     }
-    // Célula verde «+»
-    val plus = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-        setPadding(0, dp(8), 0, dp(8))
-    }
-    plus.addView(ImageView(this).apply {
-        background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xFF34C759.toInt()) }
-        setImageResource(R.drawable.ic_cat_plus); scaleType = ImageView.ScaleType.FIT_CENTER
-        val p = dp(13); setPadding(p, p, p, p)
-    }, LinearLayout.LayoutParams(dp(52), dp(52)))
-    plus.addView(TextView(this).apply {
-        text = t(R.string.ui_005); textSize = 11f; setTextColor(0xB3FFFFFF.toInt())
-        gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0)
-    })
-    plus.setOnClickListener { openNewCategorySheet() }
-    grid.addView(plus, GridLayout.LayoutParams().apply { width = cellW; height = WC; setGravity(Gravity.CENTER) })
-
-    gridHolder.addView(grid, LinearLayout.LayoutParams(MP, WC))
+    val dirs = ItemTouchHelper.UP or ItemTouchHelper.DOWN or
+        ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT
+    ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(dirs, 0) {
+        override fun getMovementFlags(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder): Int {
+            // A célula verde «+» (última posição) não arrasta nem é alvo.
+            if (viewHolder.bindingAdapterPosition >= categories.size) return 0
+            return makeMovementFlags(dirs, 0)
+        }
+        override fun onMove(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder, target: RecyclerView.ViewHolder): Boolean {
+            val from = viewHolder.bindingAdapterPosition
+            val to = target.bindingAdapterPosition
+            if (from < 0 || to < 0 || from >= categories.size || to >= categories.size) return false
+            java.util.Collections.swap(categories, from, to)   // lista em memória
+            adapter.notifyItemMoved(from, to)
+            return true
+        }
+        override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {}
+        override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
+            super.clearView(recyclerView, viewHolder)
+            saveCategories()         // grava a nova ordem na base AO LARGAR
+            refreshActionBar()
+        }
+        override fun isLongPressDragEnabled() = true   // long press nativo inicia o arrasto
+    }).attachToRecyclerView(rv)
+    gridHolder.addView(rv, LinearLayout.LayoutParams(MP, WC))
 }
 
-/** Célula da grelha: toque = popup cor/ícone; long press + arrasto = reordenar. */
-internal fun MainActivity.editorCell(
-    cat: CatDef, cellW: Int, idx: Int, gridHolder: LinearLayout, cells: ArrayList<View>
-): View {
-    val cell = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-        setPadding(0, dp(8), 0, dp(8))
-    }
-    cell.addView(ImageView(cell.context).apply {
-        background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(cat.cor) }
-        setImageResource(cat.icon); scaleType = ImageView.ScaleType.FIT_CENTER
-        imageTintList = android.content.res.ColorStateList.valueOf(0xFF1B1E24.toInt())
-        val p = dp(13); setPadding(p, p, p, p)
-    }, LinearLayout.LayoutParams(dp(52), dp(52)))
-    cell.addView(TextView(cell.context).apply {
-        text = cat.nome; textSize = 11f; setTextColor(0xB3FFFFFF.toInt())
-        gravity = Gravity.CENTER; setSingleLine(); maxWidth = cellW - dp(6); setPadding(0, dp(4), 0, 0)
-    })
+/** Adapter da grelha do editor: N categorias + célula verde «+» no fim. */
+private class CatGridAdapter(
+    private val act: MainActivity,
+    private val cellW: Int,
+    private val gridHolder: LinearLayout
+) : RecyclerView.Adapter<CatGridAdapter.VH>() {
 
-    var dragIdx = -1
-    cell.setOnLongClickListener { dragIdx = idx; cell.alpha = 0.4f; true }
-    cell.setOnClickListener {
-        if (haptic) it.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
-        showEditCategoryDialog(idx, gridHolder)
+    internal class VH(val cell: LinearLayout) : RecyclerView.ViewHolder(cell)
+
+    override fun getItemCount(): Int = act.categories.size + 1
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
+        val cell = LinearLayout(parent.context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(0, act.dp(8), 0, act.dp(8))
+            layoutParams = RecyclerView.LayoutParams(cellW, RecyclerView.LayoutParams.WRAP_CONTENT)
+        }
+        return VH(cell)
     }
-    cell.setOnTouchListener { v, ev ->
-        when (ev.actionMasked) {
-            MotionEvent.ACTION_MOVE -> if (dragIdx >= 0) {
-                v.parent.requestDisallowInterceptTouchEvent(true)   // o ScrollView não rouba o arrasto
-                val t = cellIndexAt(cells, ev.rawX, ev.rawY)
-                cells.forEachIndexed { i, c -> c.setBackgroundColor(if (i == t && t != dragIdx) 0x22FFFFFF else Color.TRANSPARENT) }
-                true
-            } else false
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                if (dragIdx >= 0) {
-                    val t = cellIndexAt(cells, ev.rawX, ev.rawY)
-                    v.alpha = 1f; cells.forEach { it.setBackgroundColor(Color.TRANSPARENT) }
-                    if (ev.actionMasked == MotionEvent.ACTION_UP && t >= 0 && t != dragIdx) {
-                        val moved = categories.removeAt(dragIdx)
-                        categories.add(t.coerceIn(0, categories.size), moved)
-                        saveCategories(); refreshActionBar()
-                    }
-                    v.parent.requestDisallowInterceptTouchEvent(false)
-                    dragIdx = -1; fillEditorGrid(gridHolder); true
-                } else false
+
+    override fun onBindViewHolder(holder: VH, position: Int) {
+        val ctx = holder.cell.context
+        holder.cell.removeAllViews()
+        val cat = act.categories.getOrNull(position)
+        if (cat != null) {
+            holder.cell.addView(ImageView(ctx).apply {
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(cat.cor) }
+                setImageResource(cat.icon); scaleType = ImageView.ScaleType.FIT_CENTER
+                imageTintList = android.content.res.ColorStateList.valueOf(0xFF1B1E24.toInt())
+                val p = act.dp(13); setPadding(p, p, p, p)
+            }, LinearLayout.LayoutParams(act.dp(52), act.dp(52)))
+            holder.cell.addView(TextView(ctx).apply {
+                text = cat.nome; textSize = 11f; setTextColor(0xB3FFFFFF.toInt())
+                gravity = Gravity.CENTER; setSingleLine(); maxWidth = cellW - act.dp(6)
+                setPadding(0, act.dp(4), 0, 0)
+            })
+            // Toque simples = popup cor/ícone (edição); long press = arrastar (ItemTouchHelper).
+            holder.cell.setOnClickListener {
+                if (act.haptic) it.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                val idx = holder.bindingAdapterPosition
+                if (idx in act.categories.indices) act.showEditCategoryDialog(idx, gridHolder)
             }
-            else -> dragIdx >= 0
+        } else {
+            // Célula verde «+» = criar categoria.
+            holder.cell.addView(ImageView(ctx).apply {
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xFF34C759.toInt()) }
+                setImageResource(R.drawable.ic_cat_plus); scaleType = ImageView.ScaleType.FIT_CENTER
+                val p = act.dp(13); setPadding(p, p, p, p)
+            }, LinearLayout.LayoutParams(act.dp(52), act.dp(52)))
+            holder.cell.addView(TextView(ctx).apply {
+                text = act.t(R.string.ui_005); textSize = 11f; setTextColor(0xB3FFFFFF.toInt())
+                gravity = Gravity.CENTER; setPadding(0, act.dp(4), 0, 0)
+            })
+            holder.cell.setOnClickListener { act.openNewCategorySheet() }
         }
     }
-    return cell
 }
-
-private fun cellIndexAt(cells: List<View>, rawX: Float, rawY: Float): Int {
-    val rect = android.graphics.Rect()
-    cells.forEachIndexed { i, c ->
-        if (c.getGlobalVisibleRect(rect) && rect.contains(rawX.toInt(), rawY.toInt())) return i
-    }
-    return -1
-}
-
 
 /** Folha INFERIOR padronizada (Paulo 06-11 06:40 ponto 2): 60% da contentBox,
  * título centrado, corpo em ScrollView, sobe do fundo e expande acima do
