@@ -368,7 +368,7 @@ internal fun MainActivity.showEditCategoryDialog(idx: Int, gridHolder: LinearLay
                 nome.isBlank() -> toast(t(R.string.ui_012))
                 categories.indices.any { i -> i != idx && categories[i].nome.equals(nome, true) } -> toast(t(R.string.ui_013))
                 else -> {
-                    // vc73: renomear migra TAMBÉM o histórico (escolha do utilizador)
+                    // vc73: renomear migra TAMBÉM o histórico
                     // — categoria + registos na MESMA transação; valores/datas/notas intactos.
                     val db = Expenses.get(this@showEditCategoryDialog).writableDatabase
                     db.beginTransaction()
