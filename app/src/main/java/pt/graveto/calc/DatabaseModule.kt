@@ -212,7 +212,7 @@ internal fun MainActivity.saveExpense(categoria: String): Boolean {
     // no MESMO ícone são ignorados; cliques intencionais >400 ms gravam cada um
     // uma despesa nova, mesmo com o mesmo valor (ex: 3 cafés iguais).
     if (now - (lastTapAt[categoria] ?: 0L) < 400) return false
-    val v = currentValue() ?: return false                    // sem valor na linha: não guarda
+    val v = valueForSaving() ?: return false                  // expressão que não avalia: NÃO grava resultado anterior (07-11)
     if (v == 0.0) return false                                // valor 0 NÃO grava (Paulo 06-11)
     val moeda = selected.getOrNull(sel) ?: base               // moeda da linha selecionada
     // Mesma moeda (EUR em EUR): guarda só UMA vez — sem duplicar valor_eur (Paulo 06-11).

@@ -66,6 +66,14 @@ class MainActivity : Activity() {
         if(evaluated != null) lastValidResult = evaluated
         return evaluated ?: lastValidResult
     }
+    // Gravação estrita (correção 07-11, defeito confirmado nas análises Replit/Instinct):
+    // só grava o valor da expressão ATUAL; NUNCA cai no lastValidResult — antes,
+    // uma expressão que não avalia (ex.: 1÷0) gravava o resultado anterior.
+    // Com a linha vazia, usa o valor retido da conversão de moeda (fluxo legítimo).
+    internal fun valueForSaving(): Double? {
+        if(expr.isBlank()) return retainedValue?.takeIf { it.isFinite() }
+        return eval(expr)?.takeIf { it.isFinite() }
+    }
     internal var activeEditor: EditText? = null
     internal val amountViews = ArrayList<TextView>()
     internal var updatingEditor = false

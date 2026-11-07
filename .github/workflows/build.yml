@@ -15,7 +15,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
-      - run: gradle --no-daemon assembleDebug testDebugUnitTest --tests pt.graveto.calc.Lotes065067Test --tests pt.graveto.calc.DbE2ETest --tests pt.graveto.calc.LacunasChecklistTest
+      - run: gradle --no-daemon assembleDebug testDebugUnitTest --tests pt.graveto.calc.Lotes065067Test --tests pt.graveto.calc.DbE2ETest --tests pt.graveto.calc.LacunasChecklistTest --tests pt.graveto.calc.StaleResultTest
       - name: Preserve test reports
         if: always()
         uses: actions/upload-artifact@v4
