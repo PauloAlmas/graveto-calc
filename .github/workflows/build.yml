@@ -84,6 +84,7 @@ jobs:
             sleep 2
             adb shell dumpsys input_method | grep -q 'mInputShown=true' && echo NOTA_IME_OPEN_OK || echo NOTA_IME_OPEN_MISSING
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();ts=[n for n in root.iter('node') if (n.get('text') or '').startswith('Add note for')];b=tuple(map(int,re.findall(r'[0-9]+',ts[0].get('bounds')))) if ts else None;print('NOTA_DIALOG_TITLE_BOUNDS=%s'%(b,) if b else 'NOTA_DIALOG_MISSING');fs=[(n.get('class'),n.get('text')) for n in root.iter('node') if n.get('focused')=='true'];print('NOTA_FOCUSED_NODE=%s'%(fs,) if fs else 'NOTA_FOCUSED_NONE')"
+            adb shell dumpsys input_method | grep -E "mInputShown|mServedView|mCurRootView|mImeWindowVis|mCurFocusedWindow" | head -12 | sed 's/^/IMEDBG /'
             adb exec-out screencap -p > shots/s23b_nota_dialog_ime.png
             adb shell input text "teste"
             sleep 1
@@ -105,6 +106,24 @@ jobs:
             adb exec-out screencap -p > shots/s26_sobre_dialog.png
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text OK 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_SOBRE_OK
             sleep 1
+            # FIX vc72: prova DEMO «categorias iguais» — criar categoria, reiniciar a app, reabrir a grelha: o nome tem de estar lá (BD → grelha, sem mock)
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "All categories" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_GRID_CAT
+            sleep 2
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "New category" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NEWCAT2
+            sleep 2
+            adb shell input text "ZZPROVA"
+            sleep 1
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Save" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_CAT_SAVE
+            sleep 2
+            adb shell input keyevent 4; sleep 1
+            adb shell am force-stop pt.graveto.calc.debug
+            sleep 1
+            adb shell monkey -p pt.graveto.calc.debug -c android.intent.category.LAUNCHER 1 >/dev/null
+            sleep 5
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "All categories" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_GRID_CAT2
+            sleep 2
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; grep -q "ZZPROVA" /tmp/u.xml && echo CAT_PERSIST_UI_OK || echo CAT_PERSIST_UI_MISSING
+            adb shell input keyevent 4; sleep 1
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py text 8); for N in 1 2 3 4 5 6 7; do adb shell input tap $XY; sleep 0.35; done
             sleep 2
             adb exec-out screencap -p > shots/s2_8888888.png
