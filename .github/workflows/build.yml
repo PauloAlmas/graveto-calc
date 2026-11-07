@@ -109,7 +109,8 @@ jobs:
             # FIX vc73-1: LONG PRESS num icone de categoria -> folha EDITAR essa categoria (nao Nova)
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Supermercado 2>/dev/null); [ -n "$XY" ] && adb shell input swipe $XY $XY 800 || echo TAP_SKIP_LONGPRESS
             sleep 2
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; grep -q 'text="Supermercado"' /tmp/u.xml && grep -q 'text="Save"' /tmp/u.xml && ! grep -q 'text="New category"' /tmp/u.xml && echo LONGPRESS_EDIT_OK || echo LONGPRESS_EDIT_MISSING
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; python3 -c "import xml.etree.ElementTree as E;root=E.parse('/tmp/u.xml').getroot();ns=list(root.iter('node'));ed=[n for n in ns if n.get('class')=='android.widget.EditText' and n.get('text')=='Supermercado'];ti=[n for n in ns if (n.get('text') or '').startswith('Edit category')];nc=[n for n in ns if n.get('text')=='New category'];print('LONGPRESS_EDIT_OK' if ed and ti and not nc else 'LONGPRESS_EDIT_MISSING ed=%d ti=%d nc=%d'%(len(ed),len(ti),len(nc)))"
+
             adb exec-out screencap -p > shots/s27_longpress_edit.png
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Cancel" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_EDIT_CANCEL
             sleep 1
