@@ -368,8 +368,17 @@ internal fun MainActivity.showEditCategoryDialog(idx: Int, gridHolder: LinearLay
                 nome.isBlank() -> toast(t(R.string.ui_012))
                 categories.indices.any { i -> i != idx && categories[i].nome.equals(nome, true) } -> toast(t(R.string.ui_013))
                 else -> {
-                    categories[idx] = cat.copy(nome = nome, icon = newIcon, cor = newCor)
-                    saveCategories(); refreshActionBar()
+                    // vc73: renomear migra TAMBÉM o histórico (escolha do utilizador)
+                    // — categoria + registos na MESMA transação; valores/datas/notas intactos.
+                    val db = Expenses.get(this@showEditCategoryDialog).writableDatabase
+                    db.beginTransaction()
+                    try {
+                        renameExpensesCategory(db, cat.nome, nome)
+                        categories[idx] = cat.copy(nome = nome, icon = newIcon, cor = newCor)
+                        persistCategories(db, categories)
+                        db.setTransactionSuccessful()
+                    } finally { db.endTransaction() }
+                    refreshActionBar()
                     (gridHolder ?: editorGridBox)?.let { fillEditorGrid(it) }
                     closeSheet()
                     toast(t(R.string.ui_014))
