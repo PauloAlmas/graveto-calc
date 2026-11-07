@@ -15,7 +15,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
-      - run: gradle --no-daemon assembleDebug testDebugUnitTest --tests pt.graveto.calc.Lotes065067Test --tests pt.graveto.calc.DbE2ETest --tests pt.graveto.calc.LacunasChecklistTest --tests pt.graveto.calc.StaleResultTest --tests pt.graveto.calc.CsvExportTest
+      - run: gradle --no-daemon assembleDebug testDebugUnitTest --tests pt.graveto.calc.Lotes065067Test --tests pt.graveto.calc.DbE2ETest --tests pt.graveto.calc.LacunasChecklistTest --tests pt.graveto.calc.StaleResultTest --tests pt.graveto.calc.CsvExportTest --tests pt.graveto.calc.RenameCategoryTest
       - name: Preserve test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -142,6 +142,32 @@ jobs:
             sleep 2
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; grep -q "ZZPROVA" /tmp/u.xml && echo CAT_PERSIST_UI_OK || echo CAT_PERSIST_UI_MISSING
             adb shell input keyevent 4; sleep 1
+            # FIX vc73-3 (DEMO): RENOMEAR categoria migra o histórico — gravar despesa em ZZPROVA, renomear na folha Editar, histórico mostra o novo nome
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py text 8 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_DIGIT8
+            sleep 1
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "All categories" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_GRID_SAVE
+            sleep 2
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text ZZPROVA 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_ZZSAVE
+            sleep 2
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "All categories" 2>/dev/null); [ -n "$XY" ] && adb shell input swipe $XY $XY 800 || echo TAP_SKIP_EDITOR_OPEN
+            sleep 2
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text ZZPROVA 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_ZZEDIT
+            sleep 2
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; python3 -c "import xml.etree.ElementTree as E;root=E.parse('/tmp/u.xml').getroot();ns=list(root.iter('node'));ed=[n for n in ns if n.get('class')=='android.widget.EditText' and n.get('text')=='ZZPROVA'];ti=[n for n in ns if (n.get('text') or '')=='Edit category: ZZPROVA'];print('RENAME_PREFILL_OK' if ed and ti else 'RENAME_PREFILL_MISSING ed=%d ti=%d'%(len(ed),len(ti)))"
+            adb exec-out screencap -p > shots/s29_rename_edit.png
+            adb shell input keyevent KEYCODE_MOVE_HOME; for N in 1 2 3 4 5 6 7; do adb shell input keyevent KEYCODE_DEL; done
+            adb shell input text "ZZRENOMEADA"
+            sleep 1
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/xmlcenter.py text "Save" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_ZZSAVE2
+            sleep 2
+            adb shell input keyevent 4; sleep 1
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc Menu 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_MENU_HIST
+            sleep 2
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc History 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_HIST
+            sleep 3
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; grep -q "ZZRENOMEADA" /tmp/u.xml && ! grep -q "ZZPROVA" /tmp/u.xml && echo RENAME_HIST_UI_OK || echo RENAME_HIST_UI_MISSING
+            adb exec-out screencap -p > shots/s30_rename_history.png
+            adb shell input keyevent 4; sleep 2
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py text 8); for N in 1 2 3 4 5 6 7; do adb shell input tap $XY; sleep 0.35; done
             sleep 2
             adb exec-out screencap -p > shots/s2_8888888.png

@@ -261,6 +261,15 @@ internal fun MainActivity.saveExpense(categoria: String): Boolean {
 }
 
 /** Lista todos os registos, mais recentes primeiro (para Histórico / Visão Rápida). */
+/** Renomeia a categoria em TODOS os registos do histórico (escolha explícita do
+ * utilizador ao renomear na folha Editar): só a coluna «categoria» muda —
+ * valores, moedas, datas, notas e valor_eur ficam intactos. Devolve as linhas tocadas. */
+internal fun renameExpensesCategory(db: SQLiteDatabase, oldNome: String, newNome: String): Int {
+    if (oldNome == newNome) return 0
+    val cv = ContentValues().apply { put("categoria", newNome) }
+    return db.update("expenses", cv, "categoria = ?", arrayOf(oldNome))
+}
+
 internal fun listExpenses(ctx: android.content.Context): List<ExpenseRow> {
     val out = ArrayList<ExpenseRow>()
     val c = Expenses.get(ctx).readableDatabase.rawQuery(
