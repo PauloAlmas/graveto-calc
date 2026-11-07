@@ -22,6 +22,12 @@ jobs:
         with:
           name: unit-test-reports
           path: app/build/test-results/testDebugUnitTest/
+      - name: Read version from gradle
+        run: |
+          VN=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          VC=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
+          echo "VN=$VN" >> "$GITHUB_ENV"; echo "VC=$VC" >> "$GITHUB_ENV"
+          echo "GravetoCalc-$VN-vc$VC"
       - name: Sign APK with durable debug keystore
         env:
           KS_B64: ${{ secrets.GRAVETO_DEBUG_KEYSTORE_B64 }}
@@ -33,7 +39,7 @@ jobs:
           "$ANDROID_HOME/build-tools/$BT/apksigner" sign             --ks "$RUNNER_TEMP/debug.keystore" --ks-key-alias graveto-debug             --ks-pass "pass:$KS_PASS" --key-pass "pass:$KEY_PASS"             --out app/build/outputs/apk/debug/app-debug-signed.apk             app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: GravetoCalc-0.1.42-longpress-cores-vc73-DEBUG
+          name: GravetoCalc-${{ env.VN }}-longpress-cores-vc${{ env.VC }}-DEBUG
           path: app/build/outputs/apk/debug/app-debug-signed.apk
 
   visual-qa:
@@ -47,7 +53,7 @@ jobs:
       - name: Download signed APK (mesmo run)
         uses: actions/download-artifact@v4
         with:
-          name: GravetoCalc-0.1.42-longpress-cores-vc73-DEBUG
+          name: GravetoCalc-${{ env.VN }}-longpress-cores-vc${{ env.VC }}-DEBUG
           path: apk
       - name: Enable KVM
         run: |
@@ -105,7 +111,7 @@ jobs:
             sleep 1
             /tmp/dump.sh; XY=$(python3 /tmp/center.py content-desc About 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_SOBRE
             sleep 1
-            /tmp/dump.sh; grep -q "Graveto Calc 0.1.42" /tmp/u.xml && echo SOBRE_DIALOG_OK || echo SOBRE_DIALOG_MISSING
+            /tmp/dump.sh; grep -q "Graveto Calc $(grep -oP 'versionName = \"\K[^\"]+' app/build.gradle.kts)" /tmp/u.xml && echo SOBRE_DIALOG_OK || echo SOBRE_DIALOG_MISSING
             /tmp/dump.sh; python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();ts=[n for n in root.iter('node') if (n.get('text') or '').startswith('Graveto Calc 0.')];b=tuple(map(int,re.findall(r'[0-9]+',ts[0].get('bounds')))) if ts else None;print('SOBRE_TITLE_BOUNDS=%s'%(b,) if b else 'SOBRE_BOUNDS_MISSING')"
             adb exec-out screencap -p > shots/s26_sobre_dialog.png
             /tmp/dump.sh; XY=$(python3 /tmp/xmlcenter.py text OK 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_SOBRE_OK
