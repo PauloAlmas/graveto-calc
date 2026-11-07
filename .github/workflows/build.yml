@@ -83,7 +83,7 @@ jobs:
             adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; XY=$(python3 /tmp/center.py content-desc "Add note" 2>/dev/null); [ -n "$XY" ] && adb shell input tap $XY || echo TAP_SKIP_NOTA
             sleep 2
             adb shell dumpsys input_method | grep -q 'mInputShown=true' && echo NOTA_IME_OPEN_OK || echo NOTA_IME_OPEN_MISSING
-            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();ts=[n for n in root.iter('node') if (n.get('text') or '').startswith('Add note for')];b=tuple(map(int,re.findall(r'[0-9]+',ts[0].get('bounds')))) if ts else None;print('NOTA_DIALOG_TITLE_BOUNDS=%s'%(b,) if b else 'NOTA_DIALOG_MISSING')"
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | tr -d '\r' > /tmp/u.xml; python3 -c "import xml.etree.ElementTree as E,re;root=E.parse('/tmp/u.xml').getroot();ts=[n for n in root.iter('node') if (n.get('text') or '').startswith('Add note for')];b=tuple(map(int,re.findall(r'[0-9]+',ts[0].get('bounds')))) if ts else None;print('NOTA_DIALOG_TITLE_BOUNDS=%s'%(b,) if b else 'NOTA_DIALOG_MISSING');fs=[(n.get('class'),n.get('text')) for n in root.iter('node') if n.get('focused')=='true'];print('NOTA_FOCUSED_NODE=%s'%(fs,) if fs else 'NOTA_FOCUSED_NONE')"
             adb exec-out screencap -p > shots/s23b_nota_dialog_ime.png
             adb shell input text "teste"
             sleep 1
