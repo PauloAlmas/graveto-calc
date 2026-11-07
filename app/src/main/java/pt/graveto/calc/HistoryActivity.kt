@@ -106,7 +106,7 @@ class HistoryActivity : Activity() {
         // MaterialToolbar pedida explicitamente (vc75): ContextThemeWrapper com
         // tema MaterialComponents (o tema da app é DeviceDefault) só para esta barra.
         val top = com.google.android.material.appbar.MaterialToolbar(
-            android.view.ContextThemeWrapper(this, R.style.Theme_MaterialComponents_NoActionBar)
+            android.view.ContextThemeWrapper(this, com.google.android.material.R.style.Theme_MaterialComponents_NoActionBar)
         ).apply {
             setBackgroundColor(0xFF3A91E1.toInt())
             setNavigationIcon(R.drawable.zz_arrow_back)
