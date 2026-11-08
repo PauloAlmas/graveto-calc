@@ -120,8 +120,17 @@ internal fun MainActivity.buildUi() {
     }
     bar.addView(title, FrameLayout.LayoutParams(MP, MP).apply { setMargins(dp(112), 0, dp(112), 0) })   // largura total + gravidade CENTER: centrado exato (ref. 17:19)
     val right = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-    tabConv = TopIcon(this, TopIcon.Kind.SWAP).apply {
-        contentDescription = t(R.string.ui_032); setOnClickListener { showTab(true) }
+    // 07-11: no Conversor este botão é o ✈ «Modo viagem» (toque = liga/desliga, toque
+    // longo = definições); nas Taxas passa a ⇄ e volta ao Conversor (refreshTravelIcon).
+    tabConv = TopIcon(this, TopIcon.Kind.PLANE).apply {
+        contentDescription = t(R.string.travel_mode)
+        setOnClickListener {
+            if (haptic) it.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+            if (onConverter) toggleTravelMode() else showTab(true)
+        }
+        setOnLongClickListener {
+            if (onConverter) { it.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); travelSettingsSheet(); true } else false
+        }
     }
     tabRates = TopIcon(this, TopIcon.Kind.PERCENT).apply {
         contentDescription = t(R.string.ui_033); setOnClickListener { showTab(false) }
@@ -184,7 +193,7 @@ internal fun MainActivity.showTab(conv: Boolean) {
     ratesScroll.visibility = if (conv) View.GONE else View.VISIBLE
     // Limpeza barra (Paulo 06-11-2026 02:04:08): SEM destaque na Calculadora;
     // o % fica VERDE só quando o ecrã Taxas está ativo.
-    tabConv.active = false
+    refreshTravelIcon()          // ✈ (verde se o modo viagem está ligado) no Conversor; ⇄ nas Taxas
     tabRates.active = !conv
     shareButton.visibility = if (conv) View.VISIBLE else View.GONE
     convView.translationX = 0f; ratesScroll.translationX = 0f
@@ -223,22 +232,86 @@ internal fun MainActivity.replaceCurrency(i: Int, code: String) {
     saveState(); renderConverter()
 }
 
+/** Painel da gaveta esquerda (deslizar para a DIREITA numa moeda): trocar a moeda
+ * da linha por outra — pesquisa + lista com bandeira, código e nome. */
 internal fun MainActivity.currencyPanel(i: Int): View {
     val panel = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(12), dp(16), dp(12))
         setBackgroundColor(0xFF3B3560.toInt())
     }
-    panel.addView(TextView(this).apply {
-        text = t(R.string.replace_currency, selected[i]); textSize = 20f; setTextColor(Color.WHITE)
-        setPadding(0, dp(8), 0, dp(12)); setOnClickListener { closeDrawer() }
+    val head = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+        setPadding(0, dp(4), 0, dp(12))
+        setOnClickListener { closeDrawer() }
+    }
+    head.addView(TextView(this).apply {
+        text = "‹"; textSize = 32f; setTextColor(Color.WHITE); setPadding(0, 0, dp(14), dp(4))
     })
-    val search = EditText(this).apply { hint = t(R.string.ui_059); setTextColor(Color.WHITE); setHintTextColor(0xBBFFFFFF.toInt()); setSingleLine() }
-    val list = ListView(this)
-    val codes = allCodes(); val ordered = favs.filter { it in codes } + codes.filter { it !in favs }
-    val filtered = ArrayList<String>()
+    head.addView(TextView(this).apply {
+        text = t(R.string.replace_currency, selected[i]); textSize = 20f; setTextColor(Color.WHITE)
+        setTypeface(typeface, android.graphics.Typeface.BOLD)
+    }, LinearLayout.LayoutParams(0, WC, 1f))
+    panel.addView(head, LinearLayout.LayoutParams(MP, WC))
+    panel.addView(currencyListView(t(R.string.ui_059), selected[i], LinearLayout.LayoutParams(MP, 0, 1f)) { code ->
+        replaceCurrency(i, code); closeDrawer()
+    }, LinearLayout.LayoutParams(MP, 0, 1f))
+    return panel
+}
+
+/** Linhas da lista de moedas: bandeira · código · nome · ★ (favorita). */
+private class CurrencyAdapter(
+    private val act: MainActivity,
+    private val items: List<String>,
+    private val current: String?
+) : BaseAdapter() {
+    override fun getCount(): Int = items.size
+    override fun getItem(position: Int): Any = items[position]
+    override fun getItemId(position: Int): Long = position.toLong()
+    override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+        val code = items[position]
+        val row = LinearLayout(act).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(act.dp(8), act.dp(10), act.dp(8), act.dp(10))
+            if (code == current) background = act.uiRounded(0x22FFFFFF, 10)
+        }
+        row.addView(TextView(act).apply { text = act.flag(code); textSize = 22f })
+        row.addView(TextView(act).apply {
+            text = code; textSize = 16f; setTextColor(Color.WHITE)
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setPadding(act.dp(12), 0, act.dp(10), 0); minWidth = act.dp(78)
+        })
+        row.addView(TextView(act).apply {
+            text = act.name(code); textSize = 13f; setTextColor(UI_TEXT_DIM); setSingleLine()
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }, LinearLayout.LayoutParams(0, WC, 1f))
+        if (act.favs.contains(code)) row.addView(TextView(act).apply {
+            text = "★"; textSize = 15f; setTextColor(0xFFFFC107.toInt()); setPadding(act.dp(8), 0, 0, 0)
+        })
+        return row
+    }
+}
+
+/** Pesquisa + lista de moedas, partilhada pela folha «Que moeda?» e pela gaveta esquerda.
+ * [current] (opcional) fica realçada; [onPick] recebe o código tocado. */
+internal fun MainActivity.currencyListView(
+    hintText: String, current: String?, listLp: LinearLayout.LayoutParams, onPick: (String) -> Unit
+): LinearLayout {
+    val all = allCodes()
+    val ordered = favs.filter { it in all } + all.filter { it !in favs }
+    val shownItems = ArrayList<String>()
+    val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    val search = uiInput(hintText)
+    val list = ListView(this).apply {
+        divider = null; dividerHeight = 0
+        setSelector(android.graphics.drawable.ColorDrawable(0x22FFFFFF))
+        cacheColorHint = 0
+    }
+    val adapter = CurrencyAdapter(this, shownItems, current)
+    list.adapter = adapter
     fun fill(q: String) {
-        filtered.clear(); filtered.addAll(ordered.filter { q.isBlank() || it.contains(q,true) || name(it).contains(q,true) })
-        list.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, filtered.map { "${flag(it)}  $it  ${name(it)}" })
+        shownItems.clear()
+        shownItems.addAll(ordered.filter { q.isBlank() || it.contains(q, true) || name(it).contains(q, true) })
+        adapter.notifyDataSetChanged()
     }
     fill("")
     search.addTextChangedListener(object : TextWatcher {
@@ -247,10 +320,11 @@ internal fun MainActivity.currencyPanel(i: Int): View {
         override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
     })
     list.setOnItemClickListener { _, _, position, _ ->
-        replaceCurrency(i, filtered[position]); closeDrawer()
+        if (position in shownItems.indices) onPick(shownItems[position])
     }
-    panel.addView(search); panel.addView(list, LinearLayout.LayoutParams(MP,0,1f))
-    return panel
+    box.addView(search, LinearLayout.LayoutParams(MP, dp(46)).apply { bottomMargin = dp(8) })
+    box.addView(list, listLp)
+    return box
 }
 
 internal fun MainActivity.closeDrawer() {
@@ -272,113 +346,64 @@ internal fun MainActivity.rowAt(x: Float, y: Float): Int? {
 
 // ------------------------------------------------------------ diálogos
 internal fun MainActivity.pick(title: String, onPick: (String) -> Unit) {
-    // Paulo 06-11 08:29: «Which currency to replace?» deixa de ser janela
-    // central — folha inferior padronizada com pesquisa + lista (mesma função).
-    val all = allCodes()
-    val ordered = favs.filter { it in all } + all.filter { it !in favs }
-    val cur = ArrayList<String>()
+    // Folha inferior padronizada com pesquisa + lista (mesma função em todo o lado).
     dialogSheet(title) { wrap ->
-        val et = EditText(this).apply { hint = t(R.string.ui_060); setSingleLine() }
-        val lv = ListView(this)
-        fun fill(q: String) {
-            cur.clear()
-            cur.addAll(ordered.filter { q.isBlank() || it.contains(q, true) || name(it).contains(q, true) })
-            lv.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, cur.map { "${flag(it)}  $it  ${name(it)}" })
-        }
-        fill("")
-        et.addTextChangedListener(object : TextWatcher {
-            override fun afterTextChanged(s: Editable?) { fill(s.toString()) }
-            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-        })
-        lv.setOnItemClickListener { _, _, p, _ -> closeSheet(); onPick(cur[p]) }
-        wrap.addView(et, LinearLayout.LayoutParams(MP, WC))
-        wrap.addView(lv, LinearLayout.LayoutParams(MP, dp(300)))
-        wrap.addView(TextView(this).apply {
-            text = t(R.string.ui_006); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            background = GradientDrawable().apply { setColor(0xFF5A5A62.toInt()); cornerRadius = dp(22).toFloat() }
-            setOnClickListener { closeSheet() }
-        }, LinearLayout.LayoutParams(MP, dp(44)).apply { setMargins(0, dp(10), 0, 0) })
+        wrap.addView(currencyListView(t(R.string.ui_060), null, LinearLayout.LayoutParams(MP, dp(300))) { code ->
+            closeSheet(); onPick(code)
+        }, LinearLayout.LayoutParams(MP, WC))
+        wrap.addView(uiBtn(t(R.string.ui_006), UI_NEUTRAL).apply { setOnClickListener { closeSheet() } },
+            LinearLayout.LayoutParams(MP, dp(46)).apply { setMargins(0, dp(10), 0, 0) })
     }
 }
 
+/** Troca por «EUR» o código removido, em AMBAS as listas (5 normais + 2 de viagem),
+ * para as linhas continuarem sempre completas. */
+private fun MainActivity.replaceRemovedCurrency(code: String) {
+    for (k in normalSelected.indices) if (normalSelected[k] == code) normalSelected[k] = "EUR"
+    for (k in travelSelected.indices) if (travelSelected[k] == code) travelSelected[k] = "EUR"
+}
+
 internal fun MainActivity.customsDialog() {
-    // 06-11 08:29 (espírito «fim das janelas ao centro»): folha inferior.
     dialogSheet(t(R.string.ui_025)) { wrap ->
         if (customs.isEmpty()) {
             wrap.addView(TextView(this).apply {
-                text = t(R.string.ui_071); textSize = 15f; setTextColor(0xDDFFFFFF.toInt())
+                text = t(R.string.ui_071); textSize = 15f; setTextColor(UI_TEXT_DIM)
                 setPadding(dp(4), dp(8), dp(4), dp(12))
             }, LinearLayout.LayoutParams(MP, WC))
         } else {
-            customs.forEachIndexed { i, c ->
-                wrap.addView(TextView(this).apply {
-                    text = "${c.sym}: 1 ${c.base} = ${c.rate} ${c.sym}  (toque para apagar)"
-                    textSize = 15f; setTextColor(Color.WHITE)
-                    setPadding(dp(4), dp(12), dp(4), dp(12))
-                    addTapRipple()
-                    setOnClickListener {
-                        closeSheet()
-                        // Confirmar apagar em folha (sem janela central)
-                        dialogSheet(t(R.string.ui_025)) { w2 ->
-                            w2.addView(TextView(this@customsDialog).apply {
-                                text = t(R.string.delete_currency, c.sym); textSize = 15f
-                                setTextColor(Color.WHITE); setPadding(dp(4), dp(8), dp(4), dp(14))
-                            }, LinearLayout.LayoutParams(MP, WC))
-                            val row = LinearLayout(this@customsDialog).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-                            row.addView(TextView(this@customsDialog).apply {
-                                text = t(R.string.ui_006); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-                                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                                background = GradientDrawable().apply { setColor(0xFF5A5A62.toInt()); cornerRadius = dp(22).toFloat() }
-                                setOnClickListener { closeSheet() }
-                            }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(0, 0, dp(6), 0) })
-                            row.addView(TextView(this@customsDialog).apply {
-                                text = t(R.string.ui_010); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-                                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                                background = GradientDrawable().apply { setColor(0xFFFF3B30.toInt()); cornerRadius = dp(22).toFloat() }
-                                setOnClickListener {
-                                    val s = c.sym; customs.removeAt(i); selected.remove(s); favs.remove(s)
-                                    while (selected.size < 2) selected.add("EUR")
-                                    if (sel >= selected.size) sel = 0
-                                    saveState(); renderAll(); closeSheet()
-                                }
-                            }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(6), 0, 0, 0) })
-                            w2.addView(row, LinearLayout.LayoutParams(MP, WC))
-                        }
+            customs.forEach { c ->
+                wrap.addView(uiRow("${c.sym}: 1 ${c.base} = ${c.rate} ${c.sym}", null) {
+                    closeSheet()
+                    // Apagar: confirmação centrada padronizada
+                    uiConfirm(t(R.string.ui_025), t(R.string.delete_currency, c.sym), t(R.string.ui_010), true) {
+                        val code = c.sym
+                        customs.removeAll { it.sym == code }
+                        replaceRemovedCurrency(code); favs.remove(code)
+                        if (sel >= selected.size) sel = 0
+                        saveState(); renderAll()
                     }
                 }, LinearLayout.LayoutParams(MP, WC))
+                wrap.addView(uiDivider(), LinearLayout.LayoutParams(MP, 1))
             }
         }
-        wrap.addView(TextView(this).apply {
-            text = t(R.string.ui_005); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            background = GradientDrawable().apply { setColor(0xFF34C759.toInt()); cornerRadius = dp(22).toFloat() }
-            setOnClickListener { closeSheet(); addCustom() }
-        }, LinearLayout.LayoutParams(MP, dp(44)).apply { setMargins(0, dp(12), 0, 0) })
+        wrap.addView(uiBtn(t(R.string.ui_005), UI_OK).apply { setOnClickListener { closeSheet(); addCustom() } },
+            LinearLayout.LayoutParams(MP, dp(46)).apply { setMargins(0, dp(14), 0, 0) })
     }
 }
 
 internal fun MainActivity.addCustom() {
-    // 06-11 08:29: folha inferior (4 campos, sobe acima do teclado).
+    // Folha inferior (4 campos, sobe acima do teclado).
     dialogSheet(t(R.string.ui_070)) { wrap ->
         val caps = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
-        val sym = EditText(this).apply { hint = t(R.string.ui_066); inputType = caps; setSingleLine() }
-        val nm = EditText(this).apply { hint = t(R.string.ui_067); setSingleLine() }
-        val bs = EditText(this).apply { hint = t(R.string.ui_068); inputType = caps; setText("EUR"); setSingleLine() }
-        val rt = EditText(this).apply { hint = t(R.string.ui_069); inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL }
-        listOf(sym, nm, bs, rt).forEach { wrap.addView(it, LinearLayout.LayoutParams(MP, WC)) }
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0, dp(12), 0, 0) }
-        row.addView(TextView(this).apply {
-            text = t(R.string.ui_006); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            background = GradientDrawable().apply { setColor(0xFF5A5A62.toInt()); cornerRadius = dp(22).toFloat() }
-            setOnClickListener { closeSheet() }
-        }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(0, 0, dp(6), 0) })
-        row.addView(TextView(this).apply {
-            text = t(R.string.ui_007); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            background = GradientDrawable().apply { setColor(0xFF34C759.toInt()); cornerRadius = dp(22).toFloat() }
+        val sym = uiInput(t(R.string.ui_066)).apply { inputType = caps }
+        val nm = uiInput(t(R.string.ui_067))
+        val bs = uiInput(t(R.string.ui_068)).apply { inputType = caps; setText("EUR") }
+        val rt = uiInput(t(R.string.ui_069)).apply { inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL }
+        listOf(sym, nm, bs, rt).forEach {
+            wrap.addView(it, LinearLayout.LayoutParams(MP, dp(48)).apply { bottomMargin = dp(8) })
+        }
+        val cancel = uiBtn(t(R.string.ui_006), UI_NEUTRAL).apply { setOnClickListener { closeSheet() } }
+        val save = uiBtn(t(R.string.ui_007), UI_OK).apply {
             setOnClickListener {
                 val s = sym.text.toString().trim().uppercase()
                 val b = bs.text.toString().trim().uppercase()
@@ -391,39 +416,33 @@ internal fun MainActivity.addCustom() {
                     saveState(); renderAll(); closeSheet(); toast(t(R.string.currency_saved, s))
                 }
             }
-        }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(6), 0, 0, 0) })
-        wrap.addView(row, LinearLayout.LayoutParams(MP, WC))
+        }
+        wrap.addView(uiBtnRow(cancel, save), LinearLayout.LayoutParams(MP, WC))
     }
 }
 
 
-/** «Gerir Moedas» (Paulo 17:10:56): troca UMA das 5 moedas visíveis por outra
- * disponível (API + personalizadas). NÃO adiciona nem remove linhas (sempre 5),
- * mantém a ordem das restantes e o índice selecionado; persiste via saveState
- * (origem: kv.sel na base). */
+/** «Gerir Moedas» (Paulo 17:10:56): troca UMA das moedas visíveis por outra
+ * disponível (API + personalizadas). NÃO adiciona nem remove linhas (5 no modo
+ * normal, 2 em viagem), mantém a ordem das restantes e o índice selecionado;
+ * persiste via saveState (origem: kv.sel na base). */
 internal fun MainActivity.gerirMoedasDialog() {
-    // 06-11 08:29: folha inferior — lista dos 5 espaços; tocar num espaço abre
-    // a folha «Which currency to replace?» (pick) com pesquisa.
+    // Folha inferior — lista dos espaços; tocar num abre a folha «Que moeda?» (pick).
     dialogSheet(t(R.string.ui_073)) { wrap ->
         selected.forEachIndexed { i, code ->
-            wrap.addView(TextView(this).apply {
-                text = "${flag(code)}  $code  ${name(code)}"
-                textSize = 16f; setTextColor(Color.WHITE)
-                setPadding(dp(4), dp(14), dp(4), dp(14))
-                addTapRipple()
-                setOnClickListener {
-                    val atuais = selected.toSet()
-                    val livres = allCodes().filter { it !in atuais || it == selected[i] }
-                    closeSheet()
-                    pick(t(R.string.new_currency_position, i + 1)) { code2 ->
-                        if (code2 !in livres) { toast(t(R.string.ui_072)); return@pick }
-                        selected[i] = code2
-                        saveState()              // persiste a ordem/seleção na BASE (kv.sel)
-                        renderConverter()        // UI atualiza imediatamente
-                        toast(t(R.string.currency_changed, code2))
-                    }
+            wrap.addView(uiRow("${flag(code)}  $code", name(code)) {
+                val atuais = selected.toSet()
+                val livres = allCodes().filter { it !in atuais || it == selected[i] }
+                closeSheet()
+                pick(t(R.string.new_currency_position, i + 1)) { code2 ->
+                    if (code2 !in livres) { toast(t(R.string.ui_072)); return@pick }
+                    selected[i] = code2
+                    saveState()              // persiste a ordem/seleção na BASE (kv.sel)
+                    renderConverter()        // UI atualiza imediatamente
+                    toast(t(R.string.currency_changed, code2))
                 }
             }, LinearLayout.LayoutParams(MP, WC))
+            if (i < selected.size - 1) wrap.addView(uiDivider(), LinearLayout.LayoutParams(MP, 1))
         }
     }
 }
@@ -432,8 +451,11 @@ internal fun MainActivity.gerirMoedasDialog() {
  * conversor, % taxas, ⚙ mais. Sem recursos novos (IDs estáveis). Toque 44dp.
  * Limpeza (Paulo 02:04:08): sem sublinhado nem traço; ativo = VERDE app,
  * inativo = branco 60%. O estado ativo é usado apenas no ícone % (Taxas). */
-internal class TopIcon(context: Context, private val kind: Kind) : android.view.View(context) {
-    enum class Kind { MENU, SWAP, PERCENT, DOTS, SHARE }
+internal class TopIcon(context: Context, kind: Kind) : android.view.View(context) {
+    enum class Kind { MENU, SWAP, PERCENT, DOTS, SHARE, PLANE }
+    /** O botão do Conversor muda de ✈ (modo viagem) para ⇄ (voltar) conforme o ecrã. */
+    var kind: Kind = kind
+        set(v) { field = v; invalidate() }
     var active: Boolean = false
         set(v) { field = v; invalidate() }
     private val stroke = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
@@ -476,6 +498,7 @@ internal class TopIcon(context: Context, private val kind: Kind) : android.view.
                 c.drawCircle(cx+h-r, cy-h+r, r, stroke)
                 c.drawCircle(cx+h-r, cy+h-r, r, stroke)
             }
+            Kind.PLANE -> CatGlyphs.drawAt(c, R.drawable.ic_cat_zplane, cx - h, cy - h, s, col, 2.4f, fill, stroke)
             Kind.DOTS -> {                      // ⋮ menu «Mais» (Paulo 17:36:12 — a engrenagem parecia um sol)
                 val r = s / 9f
                 for (k in -1..1) c.drawCircle(cx, cy + k * s / 3.2f, r, fill)

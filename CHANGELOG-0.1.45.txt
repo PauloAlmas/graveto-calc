@@ -1,0 +1,65 @@
+GRAVETO CALC 0.1.45 (vc76) - 2026-11-08
+=======================================
+
+ATENCAO: esta versao foi escrita SEM compilar (o ambiente de trabalho nao tinha
+Gradle nem Android SDK). O codigo foi verificado por leitura e por scripts
+(chavetas, recursos, nomes duplicados, sintaxe dos icones), mas a 1.a compilacao
+no GitHub Actions e o teste no telemovel sao a prova real. Se a compilacao falhar,
+enviar o log: os erros serao pontuais.
+
+O QUE MUDOU
+-----------
+1. JANELAS UNIFORMES (Ui.kt, novo)
+   - Listas e formularios = folha inferior (mesma pega, titulo, cantos, botoes).
+   - Confirmacoes e avisos curtos (Acerca, Nota, Apagar, paletas) = dialogo
+     pequeno e centrado (regra de 07-11 15:33 mantida), todos iguais.
+   - Mesmas cores/botoes/campos em Definicoes, Idioma, Gerir Moedas, Taxas
+     personalizadas, Nova/Editar categoria, Guardar rapido, Historico.
+2. MENU LATERAL redesenhado (NavDrawer.kt): cabecalho com o resumo de HOJE (toque
+   abre o Historico), Calculadora, Modo viagem (com ON/OFF), Taxas, Historico,
+   Gerir Moedas, Exportar CSV, Definicoes, Acerca, versao no rodape.
+   Botao "voltar" do telemovel fecha o menu (antes saia da app).
+3. HISTORICO (HistorySheet.kt, novo; HistoryActivity.kt apagada)
+   - Abre como FOLHA por cima da calculadora (ja nao ocupa o ecra todo).
+   - Apagar um registo (deslizar para a esquerda) PEDE CONFIRMACAO.
+   - "Limpar" confirma com a contagem exata e apaga so o que esta filtrado.
+   - Filtros: Hoje / Ontem / 7 dias / Mes / Tudo + filtro por categoria
+     (tocar numa pilula do resumo; tocar de novo limpa). Total, lista e Limpar
+     usam sempre o mesmo criterio. Mostra a nota de cada registo.
+   - Rapido: 60 registos de cada vez ("Mostrar mais").
+4. MODO VIAGEM (TravelMode.kt, novo): botao aviao no topo (no lugar do antigo
+   setas, que so servia para voltar das Taxas; la continua a ser setas).
+   Toque = liga/desliga; toque longo = escolher moeda do pais e a nossa.
+   So 2 linhas, grandes. A lista das 5 moedas fica guardada e volta ao desligar.
+   A lista de moedas continua a ser so a atual (sem scroll, sem adicionar mais).
+5. SWIPE PARA BAIXO: deixou de mostrar "Fixar Moeda" (nao fazia nada). Agora
+   repoe no ecra o valor do ULTIMO registo (para repetir o 2.o cafe sem escrever).
+6. DUPLO TOQUE na linha de uma moeda (bandeira/nome): abre a folha "Guardar
+   rapido": valor + equivalentes, campo de nota e TODAS as categorias; tocar numa
+   categoria guarda com a nota. (O duplo toque em cima do NUMERO continua a
+   selecionar tudo.) Corrigido: tocar na bandeira/nome agora tambem seleciona a linha.
+7. CATEGORIAS: icones DESENHADOS EM CODIGO (CatGlyphs.kt) - sem imagens, sem
+   decodificar vetores; tracado uniforme, maiores e nitidos na barra, no editor, no
+   historico. 8 icones novos (taxi, mota, barco, combustivel, prenda, telemovel,
+   cama, cerveja). Formulario Nova/Editar com pre-visualizacao viva.
+8. ECRAS LATERAIS: Taxas com cartoes (bandeira, codigo, nome, valor) e grafico num
+   cartao; gaveta de trocar moeda com lista de bandeira/codigo/nome.
+
+COMPATIBILIDADE DOS DADOS (IMPORTANTE)
+--------------------------------------
+- A base continua a guardar o icone como INT (ids de R.drawable.ic_cat_*). Por isso
+  os XML de res/drawable e as dependencias do build NAO foram apagados: mexer neles
+  desloca os ids e as categorias passariam todas ao icone por defeito. Os XML ja nao
+  sao desenhados (so mantem os ids estaveis). Icones novos usam chaves 9001+.
+- Apagar esses XML so depois de migrar a base para chaves proprias (proximo passo
+  possivel).
+- Nao foi adicionado nenhum recurso novo alem de textos (strings PT/EN).
+
+TESTES
+------
+- Os 7 testes do CI nao foram alterados.
+- Apagados (testavam o ecra HistoryActivity que deixou de existir): ClearAllTest e os
+  testes de historico/resumo diario do UiFlowTest e CorrecoesTest. Ajustados:
+  DrawerTest e os testes de gestos. Novo: CatGlyphsTest (sintaxe dos icones).
+- O job opcional visual-qa (manual) abre o Historico pelo caminho antigo e precisa
+  de ser revisto.

@@ -1,7 +1,7 @@
 GRAVETO CALC - VERSAO ATUAL
-versionName: 0.1.44
-versionCode: 75
-Data desta versao: 2026-11-07
-Nome interno: vc75 (longpress-cores, MaterialToolbar no Historico)
+versionName: 0.1.45
+versionCode: 76
+Data desta versao: 2026-11-08
+Nome interno: vc76 (janelas uniformes, historico em folha, modo viagem, icones em codigo)
 Fonte da verdade: app/build.gradle.kts (versionCode/versionName)
 Ramo de trabalho: feat/calc-vc73-longpress-cores

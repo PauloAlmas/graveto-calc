@@ -63,19 +63,19 @@ class DrawerTest {
         val act = novaMain()
         // ⋮ «Mais» saiu da TopBar (pedido); ≡, título, ⇄ e % ficam
         assertNull(allViews(act.window.decorView).firstOrNull { it.contentDescription == "Mais" })
-        assertNotNull(allViews(act.window.decorView).firstOrNull { it.contentDescription == "Conversor" })
+        assertNotNull(allViews(act.window.decorView).firstOrNull { it.contentDescription == "Modo viagem" })
         assertNotNull(allViews(act.window.decorView).firstOrNull { it.contentDescription == "Taxas" })
         abreDrawer(act)
         assertNotNull(act.navDrawer)
         val texts = allViews(act.navDrawer!!).filterIsInstance<TextView>().map { it.text.toString() }
-        for (lit in listOf("Graveto Calc", "Multi-currency Converter", "Home / Calculadora",
+        for (lit in listOf("Graveto Calc", "Recolha rápida de despesas", "Home / Calculadora",
                            "Histórico", "Gerir Moedas", "Exportar CSV", "Definições", "Acerca"))
             assertTrue("falta «$lit» no drawer", texts.contains(lit))
         // ordem: divisor implícito — Definições/Acerca depois de Exportar CSV
         assertTrue(texts.indexOf("Definições") > texts.indexOf("Exportar CSV"))
-        // largura ~75% do ecrã
+        // largura ~78% do ecrã (máx. 340dp)
         val base = if (act.navFrame.width > 0) act.navFrame.width else act.resources.displayMetrics.widthPixels
-        assertEquals((base * 0.75f).toInt(), act.navDrawer!!.layoutParams.width)
+        assertEquals(minOf((base * 0.78f).toInt(), act.dp(340)), act.navDrawer!!.layoutParams.width)
         // fundo escuro #1E1E1E e destaque verde no item ativo (Conversor visível)
         val home = itemRow(act, "Home / Calculadora")
         assertNotNull("item ativo sem pill verde", home.background)
@@ -98,9 +98,9 @@ class DrawerTest {
         itemRow(act, "Histórico").performClick()
         ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
         assertNull("drawer devia ter fechado ao selecionar", act.navDrawer)
-        val intent = org.robolectric.Shadows.shadowOf(act).nextStartedActivity
-        assertNotNull(intent)
-        assertEquals(HistoryActivity::class.java.name, intent.component!!.className)
+        // o Histórico abre como FOLHA por cima da calculadora (já não é uma Activity)
+        assertNotNull("histórico devia abrir como folha", act.sheet)
+        assertNull("nenhuma Activity nova", org.robolectric.Shadows.shadowOf(act).nextStartedActivity)
     }
 
     @Test
@@ -110,11 +110,12 @@ class DrawerTest {
         itemRow(act, "Definições").performClick()
         ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
         assertNull(act.navDrawer)
-        val dlg = ShadowAlertDialog.getLatestAlertDialog()
-        assertNotNull(dlg)
-        val items = Shadow.extract<org.robolectric.shadows.ShadowAlertDialog>(dlg).items.map { it.toString() }
-        assertEquals(listOf("Atualizar taxas", "Taxas personalizadas",
-            "Vibração das teclas: sim", "Visão Rápida"), items)
+        // «Definições» é uma folha inferior com as opções do antigo menu «Mais»
+        val sh = act.sheet
+        assertNotNull(sh)
+        val texts = allViews(sh!!).filterIsInstance<TextView>().map { it.text.toString() }
+        for (lit in listOf("Atualizar taxas", "Taxas personalizadas", "Visão Rápida"))
+            assertTrue("falta «$lit» nas Definições", texts.any { it.contains(lit) })
     }
 
     @Test

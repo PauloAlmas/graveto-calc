@@ -44,7 +44,17 @@ class MainActivity : Activity() {
     internal lateinit var prefs: SharedPreferences
     internal val perEur = HashMap<String, Double>()          // unidades de cada moeda por 1 EUR
     internal val customs = ArrayList<Custom>()
-    internal val selected = ArrayList<String>()
+    // Lista de moedas ATIVA. Modo normal = as 5 do utilizador (normalSelected);
+    // Modo viagem = só 2 (travelSelected: [moeda do país, a nossa]). O resto do código
+    // continua a usar `selected` sem saber em que modo está (ver TravelMode.kt).
+    internal val normalSelected = ArrayList<String>()
+    internal val travelSelected = ArrayList<String>()
+    internal val selected: ArrayList<String> get() = if (travelMode) travelSelected else normalSelected
+    internal var travelMode = false
+    internal var normalSel = 0                  // linha selecionada do modo normal enquanto em viagem
+    internal var travelSel = 0                  // linha selecionada do modo viagem enquanto em normal
+    internal var lastRowTapAt = 0L              // duplo toque numa linha (CurrencyListComponent)
+    internal var lastRowTapIdx = -1
     internal var pulse: ValueAnimator? = null
     internal var selRowBg: GradientDrawable? = null
     internal var placeholderView: TextView? = null
@@ -193,7 +203,6 @@ class MainActivity : Activity() {
     internal var snackView: View? = null
     internal var catTooltip: View? = null                 // balão do nome da categoria (Paulo 17:16:02)
     internal val snackHandler = android.os.Looper.getMainLooper().let { android.os.Handler(it) }
-    internal var quickView: View? = null                   // folha «Visão Rápida»
     internal var pendingNote = ""                          // nota do modal Lápis: entra na PRÓXIMA gravação
     internal var categories: MutableList<CatDef> = mutableListOf()   // CategoriesModel (persistido)
     internal var actionBar: LinearLayout? = null
@@ -202,8 +211,8 @@ class MainActivity : Activity() {
     internal var editorScrim: View? = null
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        // Visão Rápida aberta: nada de gestos globais por baixo
-        if (quickView != null || editorSheet != null) return super.dispatchTouchEvent(ev)
+        // Editor de categorias aberto: nada de gestos globais por baixo
+        if (editorSheet != null) return super.dispatchTouchEvent(ev)
         if (sheet != null) {
             val sh = sheet!!
             val rect = android.graphics.Rect()
@@ -326,10 +335,11 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Android")
     override fun onBackPressed() { when {
-        quickView != null -> closeQuickHistory()
+        navDrawer != null -> closeNavDrawer()
+        sheet != null -> closeSheet()                 // folha por cima do editor fecha primeiro
         editorSheet != null -> closeCategoryEditor()
-        sheet != null -> closeSheet()
         drawer != null -> closeDrawer()
+        !onConverter -> showTab(true)                 // em Taxas, «voltar» regressa ao Conversor
         else -> super.onBackPressed()
     } }
 

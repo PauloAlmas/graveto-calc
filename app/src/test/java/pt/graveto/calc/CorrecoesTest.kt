@@ -45,48 +45,6 @@ class CorrecoesTest {
         root.layout(0, 0, w, h)
     }
 
-    // ---------- FIX 1 (contrato NOVO 05-11 21:36): header = seta 24dp + título
-    // depois da seta + Limpar à direita, TODOS centrados na vertical ----------
-    @Test
-    fun topbar_headerRegrasExatas() {
-        val act = Robolectric.buildActivity(HistoryActivity::class.java).create().resume().get()
-        val root = (act.findViewById<View>(android.R.id.content) as ViewGroup).getChildAt(0)
-        medir(root)
-        val d = act.resources.displayMetrics.density
-        val bar = (root as ViewGroup).getChildAt(0) as ViewGroup   // LinearLayout horizontal
-        // regra 1: paddingStart exato 16dp na barra
-        assertEquals((16 * d).toInt(), bar.paddingLeft)
-        // regra 2: seta 24dp quadrada, primeiro filho
-        val seta = bar.getChildAt(0)
-        assertEquals((24 * d).toInt(), seta.width)
-        assertEquals((24 * d).toInt(), seta.height)
-        // regra 3: título começa depois da seta + gap 16dp
-        var titulo: TextView? = null
-        fun walk(v: View) {
-            if (v is TextView && v.text == "Registos Recentes") titulo = v
-            if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
-        }
-        walk(root)
-        val t = titulo ?: error("título não encontrado")
-        assertTrue("título tem de começar depois da seta + 16dp",
-            Math.abs(t.left - ((16 + 24 + 16) * d)) < 2)
-        // os 3 centrados na vertical (bug 21:27 mantém-se coberto)
-        var clear: TextView? = null
-        fun walk2(v: View) {
-            if (v is TextView && v.text.startsWith("Limpar")) clear = v
-            if (v is ViewGroup) for (i in 0 until v.childCount) walk2(v.getChildAt(i))
-        }
-        walk2(root)
-        val c = clear ?: error("botão Limpar não encontrado")
-        val cyBar = bar.height / 2
-        for ((nome, v) in listOf("seta" to seta, "título" to t, "Limpar" to c as View))
-            assertTrue("$nome fora do centro vertical",
-                Math.abs((v.top + v.height / 2) - cyBar) <= 1)
-        // regra 3b: botão a 16dp da borda direita
-        assertTrue("Limpar a 16dp da borda direita",
-            Math.abs((bar.width - c.right) - (16 * d).toInt()) < 2)
-    }
-
     // ---------- FIX 2: seta do tooltip centrada no ícone mesmo com clamp ----------
     @Test
     fun tooltip_setaLigadaNasPontas() {

@@ -30,43 +30,24 @@ internal fun MainActivity.showNoteDialog() {
 
     val wrap = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(20), dp(18), dp(20), dp(16))
+        setPadding(dp(22), dp(20), dp(22), dp(10))
     }
     wrap.addView(TextView(this).apply {
         text = t(R.string.note_for, fmt(v), code)
-        textSize = 17f; setTextColor(Color.WHITE); setTypeface(typeface, android.graphics.Typeface.BOLD)
+        textSize = 18f; setTextColor(Color.WHITE); setTypeface(typeface, android.graphics.Typeface.BOLD)
         gravity = Gravity.CENTER
         setPadding(0, 0, 0, dp(14))
     })
-    val input = EditText(this).apply {
-        hint = t(R.string.ui_074)
-        setHintTextColor(0x66FFFFFF); setTextColor(Color.WHITE); textSize = 15f
-        setSingleLine(); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+    val input = uiInput(t(R.string.ui_074)).apply {      // campo padrão (Ui.kt)
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
         setText(pendingNote); setSelection(text.length)
-        background = GradientDrawable().apply {
-            setColor(0xFF3A3A40.toInt()); cornerRadius = dp(10).toFloat()
-            setStroke(dp(1), 0xFF5AA9FF.toInt())
-        }
-        setPadding(dp(14), 0, dp(14), 0)
     }
     wrap.addView(input, LinearLayout.LayoutParams(MP, dp(48)))
 
     val dlg = AlertDialog.Builder(this).setView(wrap).create()
 
-    val btnRow = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-        setPadding(0, dp(14), 0, 0)
-    }
-    btnRow.addView(TextView(this).apply {
-        text = t(R.string.ui_006); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-        setTypeface(typeface, android.graphics.Typeface.BOLD)
-        background = GradientDrawable().apply { setColor(0xFF5A5A62.toInt()); cornerRadius = dp(22).toFloat() }
-        setOnClickListener { dlg.dismiss() }
-    }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(0, 0, dp(6), 0) })
-    btnRow.addView(TextView(this).apply {
-        text = t(R.string.ui_007); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-        setTypeface(typeface, android.graphics.Typeface.BOLD)
-        background = GradientDrawable().apply { setColor(0xFF34C759.toInt()); cornerRadius = dp(22).toFloat() }
+    val cancelBtn = uiBtn(t(R.string.ui_006), UI_NEUTRAL).apply { setOnClickListener { dlg.dismiss() } }
+    val saveBtn = uiBtn(t(R.string.ui_007), UI_OK).apply {
         setOnClickListener {
             val nota = input.text.toString().trim()
             pendingNote = nota
@@ -75,8 +56,8 @@ internal fun MainActivity.showNoteDialog() {
             // A nota continua PENDENTE para a próxima despesa — nada na DB aqui.
             if (nota.isNotBlank()) toastHandler.postDelayed({ toast(t(R.string.ui_075), 3500) }, 250)
         }
-    }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(6), 0, 0, 0) })
-    wrap.addView(btnRow, LinearLayout.LayoutParams(MP, WC))
+    }
+    wrap.addView(uiBtnRow(cancelBtn, saveBtn), LinearLayout.LayoutParams(MP, WC))
 
     // O softInputMode tem de ser definido ANTES do show(): depois da janela
     // estar attached o sistema ignora a mudança. Sem STATE_VISIBLE o diálogo
@@ -88,9 +69,8 @@ internal fun MainActivity.showNoteDialog() {
     dlg.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
     input.requestFocus()
     dlg.setOnShowListener {
-        dlg.window?.setBackgroundDrawable(GradientDrawable().apply {
-            setColor(0xFF2B2B30.toInt()); cornerRadius = dp(18).toFloat()
-        })
+        dlg.window?.setBackgroundDrawable(uiRounded(UI_DIALOG_BG, 20))
+        dlg.window?.setLayout((resources.displayMetrics.widthPixels * 0.88f).toInt(), WindowManager.LayoutParams.WRAP_CONTENT)
         // Reforço: post simples corre ANTES da janela ganhar foco (o foco de
         // janela chega depois do primeiro draw) e o pedido falha em silêncio.
         // Com delay, a janela já tem foco quando o pedido explícito chega.

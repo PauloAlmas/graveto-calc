@@ -59,10 +59,16 @@ internal fun MainActivity.loadState() {
     // Ordem das moedas: ORIGEM = base SQLite kv.sel (Paulo 17:06:24). Se a base
     // ainda não tem a chave, importa a ordem legada das prefs (aditivo — a chave
     // das prefs fica intacta) e semeia a base.
-    selected.addAll(loadCurrencyOrder(this, prefs.getString("sel", "THB,EUR,BRL,CNY,LAK")!!))
+    normalSelected.addAll(loadCurrencyOrder(this, prefs.getString("sel", "THB,EUR,BRL,CNY,LAK")!!))
     prefs.getString("favs", "")!!.split(",").filter { it.isNotBlank() }.forEach { favs.add(it) }
     expr = prefs.getString("lastExpression", "") ?: ""
-    sel = prefs.getInt("activeCell",0).coerceIn(0,(selected.size-1).coerceAtLeast(0))
+    // Modo viagem (07-11): lista própria de 2 moedas [país, nossa]; vazia até ser ligado 1.ª vez.
+    prefs.getString("travelList", "")!!.split(",").filter { it.isNotBlank() }.take(2).forEach { travelSelected.add(it) }
+    if (travelSelected.size < 2) travelSelected.clear()
+    normalSel = prefs.getInt("activeCell",0).coerceIn(0,(normalSelected.size-1).coerceAtLeast(0))
+    travelSel = prefs.getInt("travelSel",0).coerceIn(0,1)
+    travelMode = prefs.getBoolean("travelMode", false) && travelSelected.size == 2
+    sel = if (travelMode) travelSel else normalSel
     retainedValue = prefs.getString("preciseValue",null)?.toDoubleOrNull()?.takeIf { it.isFinite() }
     lastValidResult = prefs.getString("lastValidResult",null)?.toDoubleOrNull()?.takeIf { it.isFinite() } ?: 0.0
     savedCursor = prefs.getInt("lastCursor",expr.length).coerceIn(0,expr.length)
@@ -76,15 +82,18 @@ internal fun MainActivity.saveState() {
     val arr = JSONArray()
     customs.forEach { arr.put(JSONObject().put("s", it.sym).put("n", it.name).put("b", it.base).put("r", it.rate)) }
     prefs.edit().putString("customs", arr.toString())
-        .putString("sel", selected.joinToString(","))   // espelho legado; a ORIGEM é kv.sel na base
+        .putString("sel", normalSelected.joinToString(","))   // espelho legado; a ORIGEM é kv.sel na base
+        .putString("travelList", travelSelected.joinToString(","))
+        .putBoolean("travelMode", travelMode)
+        .putInt("travelSel", if (travelMode) sel else travelSel)
         .putString("favs", favs.joinToString(","))
         .putString("base", base).putBoolean("haptic", haptic)
         .putBoolean("clearAfterSave", clearAfterSave)
-        .putString("lastExpression",expr).putInt("activeCell",sel)
+        .putString("lastExpression",expr).putInt("activeCell", if (travelMode) normalSel else sel)
         .putString("preciseValue",retainedValue?.toString())
         .putString("lastValidResult",lastValidResult.toString())
         .putInt("lastCursor",activeEditor?.selectionStart?.coerceIn(0,expr.length) ?: expr.length).apply()
-    saveCurrencyOrder(this, selected.joinToString(","))
+    saveCurrencyOrder(this, normalSelected.joinToString(","))
 }
 
 /** Ordem das moedas na base (kv.sel) — origem única (Paulo 17:06:24). */
@@ -301,6 +310,27 @@ internal fun deleteAllExpenses(ctx: android.content.Context) {
 internal fun deleteExpensesInRange(ctx: android.content.Context, ini: Long, fim: Long) {
     Expenses.get(ctx).writableDatabase.delete("expenses", "data_hora >= ? AND data_hora < ?",
         arrayOf(ini.toString(), fim.toString()))
+}
+
+/** Apaga EXATAMENTE o filtro do Histórico: período [ini, fim) e, se houver, só essa categoria. */
+internal fun deleteExpensesFiltered(ctx: android.content.Context, ini: Long, fim: Long, categoria: String?) {
+    val db = Expenses.get(ctx).writableDatabase
+    if (categoria == null) {
+        db.delete("expenses", "data_hora >= ? AND data_hora < ?", arrayOf(ini.toString(), fim.toString()))
+    } else {
+        db.delete("expenses", "data_hora >= ? AND data_hora < ? AND categoria = ?",
+            arrayOf(ini.toString(), fim.toString(), categoria))
+    }
+}
+
+/** Total em EUR e nº de registos num intervalo [ini, fim) — EUR em EUR = o valor;
+ * outra moeda = só o valor_eur gravado no ato (sem taxa não soma). */
+internal fun totalEurInRange(ctx: android.content.Context, ini: Long, fim: Long): Pair<Double, Int> {
+    val c = Expenses.get(ctx).readableDatabase.rawQuery(
+        "SELECT COALESCE(SUM(CASE WHEN moeda = 'EUR' THEN valor ELSE COALESCE(valor_eur, 0) END), 0), COUNT(*) " +
+            "FROM expenses WHERE data_hora >= ? AND data_hora < ?",
+        arrayOf(ini.toString(), fim.toString()))
+    return c.use { cur -> if (cur.moveToFirst()) Pair(cur.getDouble(0), cur.getInt(1)) else Pair(0.0, 0) }
 }
 
 /** Formata o valor para o aviso: 2 casas com vírgula, zeros finais cortados (1,33 · 900,3 · 5). */

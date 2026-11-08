@@ -58,12 +58,13 @@ private fun MainActivity.fillActionBar(bar: LinearLayout) {
         }
         val cat = if (i < 7) categories.getOrNull(i) else null
         val slot = FrameLayout(this)
-        val circle = ImageView(this).apply {
+        val circle = CatGlyphView(this).apply {
             addTapRipple()
             when {
                 cat != null -> {
                     background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(cat.cor) }
-                    setImageResource(cat.icon)
+                    icon = cat.icon                       // glifo desenhado em código (CatGlyphs)
+                    glyphColor = 0xFF1B1E24.toInt(); glyphScale = 0.64f; strokeUnits = 2.1f
                     contentDescription = cat.nome
                     setOnClickListener {
                         if (haptic) it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -85,7 +86,8 @@ private fun MainActivity.fillActionBar(bar: LinearLayout) {
                 i == 7 -> {
                     // 065 (Paulo 06-11 02:18): ações FLAT — sem bola viva; glifo claro
                     background = null
-                    setImageResource(R.drawable.ic_cat_pencil)
+                    icon = R.drawable.ic_cat_pencil
+                    glyphColor = 0xFFE8E8EC.toInt(); glyphScale = 0.72f
                     contentDescription = t(R.string.ui_000)
                     setOnClickListener {
                         if (haptic) it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -97,7 +99,8 @@ private fun MainActivity.fillActionBar(bar: LinearLayout) {
                 }
                 i == 8 -> { // ⊞ grelha: TODAS as categorias; toque numa grava e fecha (Paulo 06-11: ícone de grelha)
                     background = null   // 065: flat
-                    setImageResource(R.drawable.ic_cat_zgrid)
+                    icon = R.drawable.ic_cat_zgrid
+                    glyphColor = 0xFFE8E8EC.toInt(); glyphScale = 0.72f
                     contentDescription = t(R.string.ui_001)
                     setOnClickListener {
                         if (haptic) it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -109,7 +112,8 @@ private fun MainActivity.fillActionBar(bar: LinearLayout) {
                 }
                 else -> { // i == 9: «+» significa ADICIONAR — abre direto a folha «Nova categoria» (Paulo 06-11)
                     background = null   // 065: flat (deixa de ser bola verde viva)
-                    setImageResource(R.drawable.ic_cat_plus)
+                    icon = R.drawable.ic_cat_plus
+                    glyphColor = 0xFFE8E8EC.toInt(); glyphScale = 0.72f
                     contentDescription = t(R.string.ui_002)
                     setOnClickListener {
                         if (haptic) it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -120,19 +124,11 @@ private fun MainActivity.fillActionBar(bar: LinearLayout) {
                     }
                 }
             }
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            // Glifo ESCURO sobre as bolas vivas (Paulo 16:25:03): contraste garantido.
-            // Os vectores são brancos; o tint aplica a cor escura sem editar os XML.
-            // 065: nas 3 AÇÕES flat (sem bola) o glifo passa a BRANCO/cinza claro
-            // para se ler sobre a barra #1E1E1E, e não há sombra (flat = sem elevação).
+            // Glifo ESCURO sobre as bolas vivas (contraste garantido); nas 3 AÇÕES flat
+            // (sem bola) o glifo é claro para se ler sobre a barra #1E1E1E (cores acima).
             if (cat != null) {
-                imageTintList = ColorStateList.valueOf(0xFF1B1E24.toInt())
                 elevation = dp(2).toFloat()   // sombra suave = profundidade (Paulo 16:18:10)
-            } else {
-                imageTintList = ColorStateList.valueOf(0xFFE8E8EC.toInt())
             }
-            val p = dp(7)
-            setPadding(p, p, p, p)
             // vc73: LONG PRESS num ícone de CATEGORIA abre a folha de EDIÇÃO
             // dessa categoria (cor/ícone pré-selecionados; sem campo de nome —
             // renomear quebraria os registos do Histórico, que guardam o nome).
