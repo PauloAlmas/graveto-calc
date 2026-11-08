@@ -1,68 +1,52 @@
 package pt.graveto.calc
 
-import android.app.AlertDialog
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
-import android.view.ViewConfiguration
-import android.widget.EditText
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.GridLayout
-import android.widget.ImageView
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.view.ViewGroup
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 
 /**
- * EditCategoriesScreen — o editor de categorias (TAREFA 2 do pedido Paulo 15:31:53).
+ * EditCategoriesScreen — o editor de categorias e as folhas padronizadas.
  *
- * Gatilho: LONG PRESS em qualquer ícone da barra de categorias (ActionBar).
- * Painel inferior escuro (~70% do ecrã) com: título «EDIT CATEGORIES», grelha
- * de 4 colunas (ícone colorido + nome), célula verde «+» para adicionar, e a
- * barra de paletas (Monochrome / Pastel / Vibrant) que re-tinta TODAS as cores.
- * vc74: reordenar = RecyclerView + ItemTouchHelper nativo — long press levanta
- * a célula, arrastar reordena, ao LARGAR grava a ordem na base.
- * Toque simples numa célula abre o popup de cor/ícone.
- * Tudo persiste em SharedPreferences e propaga para a ActionBar e o BottomSheet.
+ * Gatilho do editor: LONG PRESS nas ações da barra (Lápis / grelha / +). Folha
+ * inferior com grelha de 4 colunas (ícone desenhado em código + nome), célula verde
+ * «+» e a barra de paletas (Monochrome / Pastel / Vibrant) que re-tinta TODAS as
+ * cores (com confirmação). Reordenar = RecyclerView + ItemTouchHelper: segurar
+ * levanta a célula, arrastar reordena, ao LARGAR grava a ordem na base.
+ * Toque simples numa célula abre a folha de edição (nome, cor, ícone).
+ *
+ * Todas as folhas usam o sistema visual de Ui.kt (mesma pega, título, botões).
  */
 
 internal fun MainActivity.openCategoryEditor() {
     if (editorSheet != null) return
-    val box = contentBox
-    val panelHeight = (box.height * 0.60f).toInt()   // padronizado 60% (Paulo 06-11)
+    val h = uiSheetHeight(0.60f)
+    val s = uiSheetShell(t(R.string.ui_004)) { closeCategoryEditor() }
+    val panel = s.panel
 
-    val dim = View(this).apply {
-        setBackgroundColor(0x59000000.toInt()); alpha = 0f
-        setOnClickListener { closeCategoryEditor() }
-    }
-    box.addView(dim, FrameLayout.LayoutParams(MP, MP))
-    editorScrim = dim
-
-    val panel = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        background = GradientDrawable().apply {
-            setColor(0xFF1C1C20.toInt())
-            cornerRadii = floatArrayOf(dp(16).toFloat(), dp(16).toFloat(), dp(16).toFloat(), dp(16).toFloat(), 0f, 0f, 0f, 0f)
-        }
-        elevation = dp(8).toFloat()
-    }
     panel.addView(TextView(this).apply {
-        text = t(R.string.ui_003); textSize = 17f; setTextColor(Color.WHITE)
-        setTypeface(typeface, android.graphics.Typeface.BOLD); gravity = Gravity.CENTER
-        setPadding(0, dp(16), 0, dp(10))
+        text = t(R.string.editor_hint); textSize = 12f; setTextColor(UI_TEXT_FAINT)
+        gravity = Gravity.CENTER; setPadding(dp(16), 0, dp(16), dp(6))
     }, LinearLayout.LayoutParams(MP, WC))
 
-    val gridHolder = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, dp(12), dp(80)) }   // 06-11 06:45 ponto 5: padding de fundo — última linha + nomes sobem acima da borda
+    val gridHolder = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, dp(12), dp(16))
+    }
     panel.addView(ScrollView(this).apply { addView(gridHolder, LinearLayout.LayoutParams(MP, WC)) },
         LinearLayout.LayoutParams(MP, 0, 1f))
 
-    // Barra de paletas no fundo
+    // Barra de paletas no fundo (desliza na horizontal se não couber)
     val palBar = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
         setPadding(dp(12), dp(8), dp(12), dp(14))
@@ -70,60 +54,31 @@ internal fun MainActivity.openCategoryEditor() {
     PALETTES.forEach { (label, palette) ->
         palBar.addView(TextView(this).apply {
             text = label; textSize = 13f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-            background = GradientDrawable().apply {
-                setColor(0xFF2E2E34.toInt()); cornerRadius = dp(16).toFloat()
-                setStroke(dp(1), 0xFF4A4A52.toInt())
-            }
-            setPadding(dp(10), dp(8), dp(10), dp(8))
+            background = uiRounded(UI_SURFACE_HI, 18)
+            setPadding(dp(14), dp(9), dp(14), dp(9))
+            addTapRipple()
             setOnClickListener {
                 if (haptic) it.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
-                // Efeito amplo declarado: re-tinta TODAS as categorias. Só aplica
-                // depois de confirmar; Cancelar não muda nada.
-                // 06-11 08:29: confirmação em folha inferior (sem janela central)
-                dialogSheet(t(R.string.palette_title, label)) { w2 ->
-                    w2.addView(TextView(this@openCategoryEditor).apply {
-                        text = t(R.string.palette_confirm, label); textSize = 15f
-                        setTextColor(0xDDFFFFFF.toInt()); setPadding(dp(4), dp(8), dp(4), dp(14))
-                    }, LinearLayout.LayoutParams(MP, WC))
-                    val row = LinearLayout(this@openCategoryEditor).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-                    row.addView(TextView(this@openCategoryEditor).apply {
-                        text = t(R.string.ui_006); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-                        setTypeface(typeface, android.graphics.Typeface.BOLD)
-                        background = GradientDrawable().apply { setColor(0xFF5A5A62.toInt()); cornerRadius = dp(22).toFloat() }
-                        setOnClickListener { closeSheet() }
-                    }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(0, 0, dp(6), 0) })
-                    row.addView(TextView(this@openCategoryEditor).apply {
-                        text = t(R.string.ui_008); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-                        setTypeface(typeface, android.graphics.Typeface.BOLD)
-                        background = GradientDrawable().apply { setColor(0xFF34C759.toInt()); cornerRadius = dp(22).toFloat() }
-                        setOnClickListener { closeSheet(); applyPalette(palette); fillEditorGrid(gridHolder) }
-                    }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(6), 0, 0, 0) })
-                    w2.addView(row, LinearLayout.LayoutParams(MP, WC))
+                // Efeito amplo declarado: re-tinta TODAS as categorias — só depois de confirmar.
+                uiConfirm(t(R.string.palette_title, label), t(R.string.palette_confirm, label),
+                    t(R.string.ui_008), false) {
+                    applyPalette(palette); fillEditorGrid(gridHolder)
                 }
             }
         }, LinearLayout.LayoutParams(WC, WC).apply { setMargins(dp(4), 0, dp(4), 0) })
     }
-    // HorizontalScrollView (Paulo 16:59:30): a barra estava cortada; agora desliza.
-    panel.addView(android.widget.HorizontalScrollView(this).apply {
+    panel.addView(HorizontalScrollView(this).apply {
         isHorizontalScrollBarEnabled = false
         addView(palBar, LinearLayout.LayoutParams(WC, WC))
     }, LinearLayout.LayoutParams(MP, WC))
 
-    val lp = FrameLayout.LayoutParams(MP, panelHeight, Gravity.BOTTOM)
-    box.addView(panel, lp)
-    editorSheet = panel
-    trackImeAboveKeyboard(panel, box, lp, panelHeight) { editorSheet === panel }
+    uiSheetPresent(s, h, true, asEditor = true)
     editorGridBox = gridHolder
     fillEditorGrid(gridHolder)
-    panel.translationY = panelHeight.toFloat()
-    panel.animate().translationY(0f).setDuration(250)
-        .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
-    dim.animate().alpha(1f).setDuration(200).start()
 }
 
 /** (Re)constrói a grelha de 4 colunas: categorias + célula verde «+».
- * vc74: RecyclerView + ItemTouchHelper nativo — o drag por toques manuais foi
- * substituído; a ordem persiste na base ao largar. */
+ * RecyclerView + ItemTouchHelper nativo; a ordem persiste na base ao largar. */
 internal fun MainActivity.fillEditorGrid(gridHolder: LinearLayout) {
     gridHolder.removeAllViews()
     val cellW = (contentBox.width - dp(24)) / 4
@@ -187,18 +142,17 @@ private class CatGridAdapter(
         holder.cell.removeAllViews()
         val cat = act.categories.getOrNull(position)
         if (cat != null) {
-            holder.cell.addView(ImageView(ctx).apply {
+            holder.cell.addView(CatGlyphView(ctx).apply {
                 background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(cat.cor) }
-                setImageResource(cat.icon); scaleType = ImageView.ScaleType.FIT_CENTER
-                imageTintList = android.content.res.ColorStateList.valueOf(0xFF1B1E24.toInt())
-                val p = act.dp(13); setPadding(p, p, p, p)
+                icon = cat.icon
+                glyphColor = 0xFF1B1E24.toInt(); glyphScale = 0.6f
             }, LinearLayout.LayoutParams(act.dp(52), act.dp(52)))
             holder.cell.addView(TextView(ctx).apply {
                 text = cat.nome; textSize = 11f; setTextColor(0xB3FFFFFF.toInt())
                 gravity = Gravity.CENTER; setSingleLine(); maxWidth = cellW - act.dp(6)
                 setPadding(0, act.dp(4), 0, 0)
             })
-            // Toque simples = popup cor/ícone (edição); long press = arrastar (ItemTouchHelper).
+            // Toque simples = folha de edição; long press = arrastar (ItemTouchHelper).
             holder.cell.setOnClickListener {
                 if (act.haptic) it.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
                 val idx = holder.bindingAdapterPosition
@@ -206,10 +160,10 @@ private class CatGridAdapter(
             }
         } else {
             // Célula verde «+» = criar categoria.
-            holder.cell.addView(ImageView(ctx).apply {
-                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xFF34C759.toInt()) }
-                setImageResource(R.drawable.ic_cat_plus); scaleType = ImageView.ScaleType.FIT_CENTER
-                val p = act.dp(13); setPadding(p, p, p, p)
+            holder.cell.addView(CatGlyphView(ctx).apply {
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(UI_OK) }
+                icon = R.drawable.ic_cat_plus
+                glyphColor = Color.WHITE; glyphScale = 0.6f
             }, LinearLayout.LayoutParams(act.dp(52), act.dp(52)))
             holder.cell.addView(TextView(ctx).apply {
                 text = act.t(R.string.ui_005); textSize = 11f; setTextColor(0xB3FFFFFF.toInt())
@@ -220,349 +174,168 @@ private class CatGridAdapter(
     }
 }
 
-/** Folha INFERIOR padronizada (Paulo 06-11 06:40 ponto 2): 60% da contentBox,
- * título centrado, corpo em ScrollView, sobe do fundo e expande acima do
- * teclado — o MESMO formato da folha «Nova categoria». Usa sheet/scrim:
- * uma folha de cada vez; closeSheet()/dim/voltar fecham-na. */
+/** Folha INFERIOR padronizada (60% da área de conteúdo): pega, título centrado,
+ * corpo em ScrollView, sobe do fundo e expande acima do teclado. Usa sheet/scrim:
+ * uma folha de cada vez; closeSheet()/fundo/voltar fecham-na. */
 internal fun MainActivity.dialogSheet(title: String, buildBody: (LinearLayout) -> Unit) {
     if (sheet != null) return
-    val box = contentBox
-    val panelHeight = (box.height * 0.60f).toInt()
-    val dim = View(this).apply {
-        setBackgroundColor(0x59000000.toInt()); alpha = 0f
-        setOnClickListener { closeSheet() }
+    val h = uiSheetHeight(0.60f)
+    val s = uiSheetShell(title) { closeSheet() }
+    val wrap = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL; setPadding(dp(20), 0, dp(20), dp(16))
     }
-    box.addView(dim, FrameLayout.LayoutParams(MP, MP))
-    scrim = dim
-    val panel = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        background = GradientDrawable().apply {
-            setColor(0xFF1C1C20.toInt())
-            cornerRadii = floatArrayOf(dp(16).toFloat(), dp(16).toFloat(), dp(16).toFloat(), dp(16).toFloat(), 0f, 0f, 0f, 0f)
-        }
-        elevation = dp(8).toFloat()
-    }
-    panel.addView(TextView(this).apply {
-        text = title; textSize = 17f; setTextColor(Color.WHITE)
-        setTypeface(typeface, android.graphics.Typeface.BOLD); gravity = Gravity.CENTER
-        setPadding(0, dp(16), 0, dp(10))
-    }, LinearLayout.LayoutParams(MP, WC))
-    val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), 0, dp(20), dp(16)) }
     buildBody(wrap)
-    panel.addView(ScrollView(this).apply { addView(wrap, LinearLayout.LayoutParams(MP, WC)) },
+    s.panel.addView(ScrollView(this).apply { addView(wrap, LinearLayout.LayoutParams(MP, WC)) },
         LinearLayout.LayoutParams(MP, 0, 1f))
-    val lp = FrameLayout.LayoutParams(MP, panelHeight, Gravity.BOTTOM)
-    box.addView(panel, lp)
-    sheet = panel
-    panel.translationY = panelHeight.toFloat()
-    panel.animate().translationY(0f).setDuration(250)
-        .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
-    dim.animate().alpha(1f).setDuration(200).start()
-    trackImeAboveKeyboard(panel, box, lp, panelHeight) { sheet === panel }
-}
-
-/** Popup de alteração de cor/ícone de uma categoria existente. */
-internal fun MainActivity.showEditCategoryDialog(idx: Int, gridHolder: LinearLayout? = null) {
-    // Paulo 06-11 06:40 (pontos 3+4): o «Editar» passa a ser a MESMA folha
-    // inferior de 60% que o «Nova categoria» — paleta por cima da grelha de
-    // ícones (sempre visível e a deslizar na horizontal), botões fixos em
-    // baixo, expansão acima do teclado. Sem janela central. Sem campo de
-    // nome: renomear quebraria os registos do Histórico (guardam o nome).
-    if (sheet != null) return
-    val cat = categories[idx]
-    var newIcon = cat.icon; var newCor = cat.cor
-    val box = contentBox
-    val panelHeight = (box.height * 0.60f).toInt()
-    val dim = View(this).apply {
-        setBackgroundColor(0x59000000.toInt()); alpha = 0f
-        setOnClickListener { closeSheet() }
-    }
-    box.addView(dim, FrameLayout.LayoutParams(MP, MP))
-    scrim = dim
-    val panel = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        background = GradientDrawable().apply {
-            setColor(0xFF1C1C20.toInt())
-            cornerRadii = floatArrayOf(dp(16).toFloat(), dp(16).toFloat(), dp(16).toFloat(), dp(16).toFloat(), 0f, 0f, 0f, 0f)
-        }
-        elevation = dp(8).toFloat()
-    }
-    panel.addView(TextView(this).apply {
-        text = "${t(R.string.ui_083)}: ${cat.nome}"; textSize = 17f; setTextColor(Color.WHITE)
-        setTypeface(typeface, android.graphics.Typeface.BOLD); gravity = Gravity.CENTER
-        setPadding(0, dp(16), 0, dp(10))
-    }, LinearLayout.LayoutParams(MP, WC))
-
-    // vc73: nome editável (requisito expresso). Os registos ANTIGOS do Histórico
-    // guardam o nome como texto e NÃO são reescritos — renomear vale daqui em
-    // diante (sem migração do histórico).
-    val nameInput = EditText(this).apply {
-        setText(cat.nome); setSelectAllOnFocus(true)
-        hint = t(R.string.ui_011); setHintTextColor(0x66FFFFFF); setTextColor(Color.WHITE); textSize = 15f
-        setSingleLine(); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
-        background = GradientDrawable().apply {
-            setColor(0xFF3A3A40.toInt()); cornerRadius = dp(10).toFloat()
-            setStroke(dp(1), 0xFF5AA9FF.toInt())
-        }
-        setPadding(dp(14), 0, dp(14), 0)
-    }
-    panel.addView(nameInput, LinearLayout.LayoutParams(MP, dp(48)).apply {
-        setMargins(dp(20), 0, dp(20), dp(4))
-    })
-
-    val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), 0, dp(20), 0) }
-    val corRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(10), 0, dp(4)) }
-    val corViews = ArrayList<View>()
-    (PALETTE_VIBRANT + PALETTE_PASTEL + PALETTE_MONOCHROME).distinct().forEach { cor ->
-        val cv = View(this).apply {
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL; setColor(cor)
-                if (cor == newCor) setStroke(dp(2), Color.WHITE)
-            }
-            setOnClickListener {
-                newCor = cor
-                corViews.forEach { v -> (v.background as GradientDrawable).setStroke(0, Color.TRANSPARENT) }
-                (it.background as GradientDrawable).setStroke(dp(2), Color.WHITE)
-            }
-        }
-        corViews.add(cv)
-        corRow.addView(cv, LinearLayout.LayoutParams(dp(30), dp(30)).apply { setMargins(dp(3), 0, dp(3), 0) })
-    }
-    wrap.addView(android.widget.HorizontalScrollView(this).apply {
-        isHorizontalScrollBarEnabled = false
-        addView(corRow, LinearLayout.LayoutParams(WC, WC))   // WC: sem LP o pai impõe MATCH_PARENT e a paleta fica cortada sem scroll
-    }, LinearLayout.LayoutParams(MP, WC))
-
-    val iconGrid = GridLayout(this).apply { columnCount = 5; setPadding(0, dp(12), 0, 0) }
-    val iconViews = ArrayList<ImageView>()
-    CAT_ICONS.forEach { ic ->
-        val iv = ImageView(this).apply {
-            setImageResource(ic); scaleType = ImageView.ScaleType.FIT_CENTER
-            val p = dp(10); setPadding(p, p, p, p)
-            background = GradientDrawable().apply {
-                setColor(0xFF2E2E34.toInt()); cornerRadius = dp(10).toFloat()
-                if (ic == newIcon) setStroke(dp(2), 0xFF5AA9FF.toInt())
-            }
-            setOnClickListener {
-                newIcon = ic
-                iconViews.forEach { v -> (v.background as GradientDrawable).setStroke(0, Color.TRANSPARENT) }
-                (it.background as GradientDrawable).setStroke(dp(2), 0xFF5AA9FF.toInt())
-            }
-        }
-        iconViews.add(iv)
-        iconGrid.addView(iv, GridLayout.LayoutParams().apply {
-            width = dp(52); height = dp(52); setMargins(dp(3), dp(3), dp(3), dp(3))
-        })
-    }
-    wrap.addView(iconGrid, LinearLayout.LayoutParams(MP, WC))
-
-    val btnRow = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-        setPadding(0, dp(14), 0, dp(14))
-    }
-    btnRow.addView(TextView(this).apply {
-        text = t(R.string.ui_006); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-        setTypeface(typeface, android.graphics.Typeface.BOLD)
-        background = GradientDrawable().apply { setColor(0xFF5A5A62.toInt()); cornerRadius = dp(22).toFloat() }
-        setOnClickListener { closeSheet() }
-    }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(0, 0, dp(6), 0) })
-    btnRow.addView(TextView(this).apply {
-        text = t(R.string.ui_007); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-        setTypeface(typeface, android.graphics.Typeface.BOLD)
-        background = GradientDrawable().apply { setColor(0xFF34C759.toInt()); cornerRadius = dp(22).toFloat() }
-        setOnClickListener {
-            val nome = nameInput.text.toString().trim()
-            when {
-                nome.isBlank() -> toast(t(R.string.ui_012))
-                categories.indices.any { i -> i != idx && categories[i].nome.equals(nome, true) } -> toast(t(R.string.ui_013))
-                else -> {
-                    // vc73: renomear migra TAMBÉM o histórico
-                    // — categoria + registos na MESMA transação; valores/datas/notas intactos.
-                    val db = Expenses.get(this@showEditCategoryDialog).writableDatabase
-                    db.beginTransaction()
-                    try {
-                        renameExpensesCategory(db, cat.nome, nome)
-                        categories[idx] = cat.copy(nome = nome, icon = newIcon, cor = newCor)
-                        persistCategories(db, categories)
-                        db.setTransactionSuccessful()
-                    } finally { db.endTransaction() }
-                    refreshActionBar()
-                    (gridHolder ?: editorGridBox)?.let { fillEditorGrid(it) }
-                    closeSheet()
-                    toast(t(R.string.ui_014))
-                }
-            }
-        }
-    }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(6), 0, 0, 0) })
-
-    panel.addView(ScrollView(this).apply { addView(wrap, LinearLayout.LayoutParams(MP, WC)) },
-        LinearLayout.LayoutParams(MP, 0, 1f))
-    panel.addView(btnRow, LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(20), 0, dp(20), 0) })
-
-    val lp = FrameLayout.LayoutParams(MP, panelHeight, Gravity.BOTTOM)
-    box.addView(panel, lp)
-    sheet = panel
-    panel.translationY = panelHeight.toFloat()
-    panel.animate().translationY(0f).setDuration(250)
-        .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
-    dim.animate().alpha(1f).setDuration(200).start()
-    trackImeAboveKeyboard(panel, box, lp, panelHeight) { sheet === panel }
-    nameInput.post {
-        nameInput.requestFocus()
-        val imm = getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
-        imm.showSoftInput(nameInput, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
-    }
+    uiSheetPresent(s, h, true)
 }
 
 /**
- * «Nova categoria» como BOTTOM SHEET padronizado (Paulo 06-11): mesma estrutura
- * visual do editor/«Todas as categorias» — folha inferior escura, altura
- * controlada 60% do ecrã, mesmos paddings. Abre pelo «+» da Action Bar e pela
- * célula verde «+» do editor. Campos: nome + ícone + cor; Guardar valida e
- * persiste na base (CategoriesModel), propagando para a barra e o editor.
+ * Formulário comum de categoria (Nova / Editar): pré-visualização viva + nome, cores
+ * (fixas, deslizam na horizontal), grelha de ícones (desliza na vertical) e botões
+ * fixos no fundo. O ÚLTIMO filho do painel é a linha [Cancelar][Guardar].
+ * [onSave] recebe (nome já aparado, ícone, cor) e faz as validações/gravação.
  */
-internal fun MainActivity.openNewCategorySheet() {
+private fun MainActivity.categoryForm(
+    title: String, initialName: String, initialIcon: Int, initialCor: Int,
+    onSave: (String, Int, Int) -> Unit
+) {
     if (sheet != null) return
-    var newIcon = CAT_ICONS[0]; var newCor = PALETTE_VIBRANT[0]
-    val box = contentBox
-    val panelHeight = (box.height * 0.60f).toInt()
+    var newIcon = initialIcon
+    var newCor = initialCor
+    val h = uiSheetHeight(0.60f)
+    val s = uiSheetShell(title) { closeSheet() }
+    val panel = s.panel
 
-    val dim = View(this).apply {
-        setBackgroundColor(0x59000000.toInt()); alpha = 0f
-        setOnClickListener { closeSheet() }
+    // Pré-visualização + nome
+    val previewBg = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(newCor) }
+    val preview = CatGlyphView(this).apply {
+        background = previewBg
+        icon = newIcon
+        glyphColor = 0xFF1B1E24.toInt(); glyphScale = 0.6f
     }
-    box.addView(dim, FrameLayout.LayoutParams(MP, MP))
-    scrim = dim
+    val nameInput = uiInput(t(R.string.ui_011)).apply {
+        setText(initialName); setSelectAllOnFocus(true)
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+    }
+    val nameRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+    nameRow.addView(preview, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(12) })
+    nameRow.addView(nameInput, LinearLayout.LayoutParams(0, dp(48), 1f))
+    panel.addView(nameRow, LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(20), 0, dp(20), dp(4)) })
 
-    val panel = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        background = GradientDrawable().apply {
-            setColor(0xFF1C1C20.toInt())
-            cornerRadii = floatArrayOf(dp(16).toFloat(), dp(16).toFloat(), dp(16).toFloat(), dp(16).toFloat(), 0f, 0f, 0f, 0f)
-        }
-        elevation = dp(8).toFloat()
+    // Cores (fixas) — o anel branco marca a escolhida
+    val corRow = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+        setPadding(0, dp(10), 0, dp(4))
     }
-    panel.addView(TextView(this).apply {
-        text = t(R.string.ui_002); textSize = 17f; setTextColor(Color.WHITE)
-        setTypeface(typeface, android.graphics.Typeface.BOLD); gravity = Gravity.CENTER
-        setPadding(0, dp(16), 0, dp(10))
-    }, LinearLayout.LayoutParams(MP, WC))
-
-    val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), 0, dp(20), 0) }
-    val nameInput = EditText(this).apply {
-        hint = t(R.string.ui_011); setHintTextColor(0x66FFFFFF); setTextColor(Color.WHITE); textSize = 15f
-        setSingleLine(); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
-        background = GradientDrawable().apply {
-            setColor(0xFF3A3A40.toInt()); cornerRadius = dp(10).toFloat()
-            setStroke(dp(1), 0xFF5AA9FF.toInt())
-        }
-        setPadding(dp(14), 0, dp(14), 0)
-    }
-    panel.addView(nameInput, LinearLayout.LayoutParams(MP, dp(48)).apply {
-        setMargins(dp(20), 0, dp(20), dp(8))
-    })
-
-    val iconGrid = GridLayout(this).apply { columnCount = 5; setPadding(0, dp(12), 0, 0) }
-    val iconViews = ArrayList<ImageView>()
-    CAT_ICONS.forEach { ic ->
-        val iv = ImageView(this).apply {
-            setImageResource(ic); scaleType = ImageView.ScaleType.FIT_CENTER
-            val p = dp(10); setPadding(p, p, p, p)
-            background = GradientDrawable().apply {
-                setColor(0xFF2E2E34.toInt()); cornerRadius = dp(10).toFloat()
-                if (ic == newIcon) setStroke(dp(2), 0xFF5AA9FF.toInt())
-            }
-            setOnClickListener {
-                newIcon = ic
-                iconViews.forEach { v -> (v.background as GradientDrawable).setStroke(0, Color.TRANSPARENT) }
-                (it.background as GradientDrawable).setStroke(dp(2), 0xFF5AA9FF.toInt())
-            }
-        }
-        iconViews.add(iv)
-        iconGrid.addView(iv, GridLayout.LayoutParams().apply {
-            width = dp(52); height = dp(52); setMargins(dp(3), dp(3), dp(3), dp(3))
-        })
-    }
-    val corRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(10), 0, dp(4)) }
     val corViews = ArrayList<View>()
     (PALETTE_VIBRANT + PALETTE_PASTEL + PALETTE_MONOCHROME).distinct().forEach { cor ->
-        val cv = View(this).apply {
+        val sw = View(this).apply {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL; setColor(cor)
                 if (cor == newCor) setStroke(dp(2), Color.WHITE)
             }
             setOnClickListener {
                 newCor = cor
+                previewBg.setColor(cor)
                 corViews.forEach { v -> (v.background as GradientDrawable).setStroke(0, Color.TRANSPARENT) }
                 (it.background as GradientDrawable).setStroke(dp(2), Color.WHITE)
             }
         }
-        corViews.add(cv)
-        corRow.addView(cv, LinearLayout.LayoutParams(dp(30), dp(30)).apply { setMargins(dp(3), 0, dp(3), 0) })
+        corViews.add(sw)
+        corRow.addView(sw, LinearLayout.LayoutParams(dp(30), dp(30)).apply { setMargins(dp(3), 0, dp(3), 0) })
     }
-    // Paulo 06-11 05:50 (ponto 1): cores primeiro, grelha de ícones desliza.
-    // Paulo 06-11 08:38 (print3): a paleta ficava CORTADA pelo teclado dentro
-    // do scroll — passa a ser FIXA logo abaixo do nome; só a grelha desliza.
-    panel.addView(android.widget.HorizontalScrollView(this).apply {
+    panel.addView(HorizontalScrollView(this).apply {
         isHorizontalScrollBarEnabled = false
-        addView(corRow, LinearLayout.LayoutParams(WC, WC))   // WC: sem LP o pai impõe MATCH_PARENT e a paleta fica cortada sem scroll
+        addView(corRow, LinearLayout.LayoutParams(WC, WC))   // WC: com MATCH_PARENT a paleta ficaria cortada
     }, LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(20), dp(4), dp(20), 0) })
-    wrap.addView(iconGrid, LinearLayout.LayoutParams(MP, WC))
 
-    val btnRow = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-        setPadding(0, dp(14), 0, dp(14))
-    }
-    btnRow.addView(TextView(this).apply {
-        text = t(R.string.ui_006); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-        setTypeface(typeface, android.graphics.Typeface.BOLD)
-        background = GradientDrawable().apply { setColor(0xFF5A5A62.toInt()); cornerRadius = dp(22).toFloat() }
-        setOnClickListener { closeSheet() }
-    }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(0, 0, dp(6), 0) })
-    btnRow.addView(TextView(this).apply {
-        text = t(R.string.ui_007); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-        setTypeface(typeface, android.graphics.Typeface.BOLD)
-        background = GradientDrawable().apply { setColor(0xFF34C759.toInt()); cornerRadius = dp(22).toFloat() }
-        setOnClickListener {
-            val nome = nameInput.text.toString().trim()
-            when {
-                nome.isBlank() -> toast(t(R.string.ui_012))
-                categories.any { it.nome.equals(nome, true) } -> toast(t(R.string.ui_013))
-                else -> {
-                    categories.add(CatDef(nome, newIcon, newCor))
-                    saveCategories(); refreshActionBar()
-                    editorGridBox?.let { fillEditorGrid(it) }   // editor aberto: grelha atualiza
-                    closeSheet()
-                    toast(t(R.string.ui_014))
-                }
+    // Grelha de ícones (desliza)
+    val iconGrid = GridLayout(this).apply { columnCount = 5; setPadding(0, dp(10), 0, dp(8)) }
+    val iconViews = ArrayList<CatGlyphView>()
+    CAT_ICONS.forEach { ic ->
+        val tile = CatGlyphView(this).apply {
+            icon = ic
+            glyphColor = 0xFFE8E8EC.toInt(); glyphScale = 0.56f
+            background = GradientDrawable().apply {
+                setColor(UI_SURFACE); cornerRadius = dp(12).toFloat()
+                if (ic == newIcon) setStroke(dp(2), UI_ACCENT)
+            }
+            setOnClickListener {
+                newIcon = ic
+                preview.icon = ic
+                iconViews.forEach { v -> (v.background as GradientDrawable).setStroke(0, Color.TRANSPARENT) }
+                (it.background as GradientDrawable).setStroke(dp(2), UI_ACCENT)
             }
         }
-    }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(6), 0, 0, 0) })
-
+        iconViews.add(tile)
+        iconGrid.addView(tile, GridLayout.LayoutParams().apply {
+            width = dp(52); height = dp(52); setMargins(dp(3), dp(3), dp(3), dp(3))
+        })
+    }
+    val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), 0, dp(14), 0) }
+    wrap.addView(iconGrid, LinearLayout.LayoutParams(WC, WC).apply { gravity = Gravity.CENTER_HORIZONTAL })
     panel.addView(ScrollView(this).apply { addView(wrap, LinearLayout.LayoutParams(MP, WC)) },
         LinearLayout.LayoutParams(MP, 0, 1f))
-    panel.addView(btnRow, LinearLayout.LayoutParams(MP, WC).apply {
-        setMargins(dp(20), 0, dp(20), 0)
-    })
 
-    val lp = FrameLayout.LayoutParams(MP, panelHeight, Gravity.BOTTOM)
-    box.addView(panel, lp)
-    sheet = panel
-    panel.translationY = panelHeight.toFloat()
-    panel.animate().translationY(0f).setDuration(250)
-        .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
-    dim.animate().alpha(1f).setDuration(200).start()
-    // IME insets reais: adjustNothing não reduz visibleDisplayFrame em todos
-    // os Android. Campo e botões são fixos; só ícones/cores deslizam.
-    // Paulo 06-11 05:41: com o teclado aberto a folha EXPANDE até ao topo da
-    // contentBox (deixa de ficar limitada a 60%) para a paleta de cores
-    // ficar INTEIRA e acessível acima do teclado, sem ScrollView esmagado.
-    trackImeAboveKeyboard(panel, box, lp, panelHeight) { sheet === panel }
+    // Botões fixos no fundo: ÚLTIMO filho do painel; [0] = Cancelar, [1] = Guardar
+    val cancel = uiBtn(t(R.string.ui_006), UI_NEUTRAL).apply { setOnClickListener { closeSheet() } }
+    val save = uiBtn(t(R.string.ui_007), UI_OK).apply {
+        setOnClickListener { onSave(nameInput.text.toString().trim(), newIcon, newCor) }
+    }
+    panel.addView(uiBtnRow(cancel, save), LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(20), 0, dp(20), 0) })
+
+    uiSheetPresent(s, h, true)
     // Teclado: a activity usa stateAlwaysHidden — pedir foco + IME explicitamente.
     nameInput.post {
         nameInput.requestFocus()
         val imm = getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
         imm.showSoftInput(nameInput, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+    }
+}
+
+/** Folha «Editar categoria»: nome, cor e ícone. Renomear migra TAMBÉM o histórico
+ * (categoria + registos na MESMA transação; valores/datas/notas intactos). */
+internal fun MainActivity.showEditCategoryDialog(idx: Int, gridHolder: LinearLayout? = null) {
+    if (sheet != null) return
+    val cat = categories[idx]
+    categoryForm(t(R.string.ui_083), cat.nome, cat.icon, cat.cor) { nome, newIcon, newCor ->
+        when {
+            nome.isBlank() -> toast(t(R.string.ui_012))
+            categories.indices.any { i -> i != idx && categories[i].nome.equals(nome, true) } -> toast(t(R.string.ui_013))
+            else -> {
+                val db = Expenses.get(this).writableDatabase
+                db.beginTransaction()
+                try {
+                    renameExpensesCategory(db, cat.nome, nome)
+                    categories[idx] = cat.copy(nome = nome, icon = newIcon, cor = newCor)
+                    persistCategories(db, categories)
+                    db.setTransactionSuccessful()
+                } finally { db.endTransaction() }
+                refreshActionBar()
+                (gridHolder ?: editorGridBox)?.let { fillEditorGrid(it) }
+                closeSheet()
+                toast(t(R.string.ui_014))
+            }
+        }
+    }
+}
+
+/** Folha «Nova categoria» (abre pelo «+» da barra e pela célula verde do editor). */
+internal fun MainActivity.openNewCategorySheet() {
+    if (sheet != null) return
+    categoryForm(t(R.string.ui_002), "", CAT_ICONS[0], PALETTE_VIBRANT[0]) { nome, newIcon, newCor ->
+        when {
+            nome.isBlank() -> toast(t(R.string.ui_012))
+            categories.any { it.nome.equals(nome, true) } -> toast(t(R.string.ui_013))
+            else -> {
+                categories.add(CatDef(nome, newIcon, newCor))
+                saveCategories(); refreshActionBar()
+                editorGridBox?.let { fillEditorGrid(it) }   // editor aberto: grelha atualiza
+                closeSheet()
+                toast(t(R.string.ui_014))
+            }
+        }
     }
 }
 

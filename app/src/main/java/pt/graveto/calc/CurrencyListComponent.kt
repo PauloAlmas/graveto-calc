@@ -69,7 +69,7 @@ internal fun MainActivity.fmtRaw(v: Double): String = AmountEditing.raw(v)
 internal fun shrinkTextSize(baseSp: Float, availPx: Float, measuredPx: Float, minSp: Float = 12f): Float =
     if (availPx > 0f && measuredPx > availPx) (baseSp * availPx / measuredPx).coerceAtLeast(minSp) else baseSp
 
-private fun MainActivity.fitValueText(tv: TextView, baseSp: Float = 32f, minSp: Float = 12f) {
+private fun MainActivity.fitValueText(tv: TextView, baseSp: Float = amountSp(), minSp: Float = 12f) {
     fun apply() {
         val avail = tv.width - tv.paddingLeft - tv.paddingRight
         if (avail <= 0) return
@@ -106,6 +106,17 @@ internal fun MainActivity.select(i: Int) {
     renderConverter(); saveState()
 }
 
+/** Toque numa linha: o 1.º seleciona-a; um 2.º toque (≤ 320 ms) na MESMA linha abre a
+ * folha «Guardar rápido» (valor + nota + todas as categorias). Toques no número
+ * (editor) não passam por aqui: o duplo toque no número continua a selecionar tudo. */
+internal fun MainActivity.rowTap(i: Int) {
+    val now = android.os.SystemClock.uptimeMillis()
+    val dbl = i == lastRowTapIdx && now - lastRowTapAt < 320
+    lastRowTapIdx = i
+    lastRowTapAt = if (dbl) 0L else now
+    if (dbl) openSheet() else select(i)
+}
+
 internal fun MainActivity.renderConverter() {
     pulse?.cancel(); pulse = null; selRowBg = null
     rowsBox.removeAllViews(); rowViews.clear(); amountViews.clear(); titleViews.clear(); activeEditor = null; placeholderView = null
@@ -133,9 +144,10 @@ internal fun MainActivity.renderConverter() {
                 background = g
                 selRowBg = g
             } else setBackgroundColor(bg)
-            setOnClickListener { select(i) }
+            setOnClickListener { rowTap(i) }
             // Swipe Up/Down na célula (Paulo 15:51:13 + 17:54:22): UP abre a Visão
-            // Rápida REAL; DOWN mantém o Toast «Fixar Moeda» (fixar não ativado).
+            // Rápida REAL; DOWN (07-11, substitui o «Fixar Moeda» que não fazia nada)
+            // repõe o valor do ÚLTIMO registo — «repetir último» (TravelMode.kt).
             // Não dispara durante drag de reordenação (dragIdx>=0) nem interfere
             // com toque (select), editor, lupa ou gestos horizontais.
             var gDownX = 0f; var gDownY = 0f; var gDownT = 0L; var gFling = false
@@ -147,7 +159,7 @@ internal fun MainActivity.renderConverter() {
                             val gdx = ev.rawX - gDownX; val gdy = ev.rawY - gDownY
                             if (dragIdx < 0 && kotlin.math.abs(gdy) > dp(48) && kotlin.math.abs(gdy) > kotlin.math.abs(gdx) * 1.5f && ev.eventTime - gDownT < 400) {
                                 gFling = true
-                                if (gdy < 0) showQuickHistory() else toast(t(R.string.ui_035))
+                                if (gdy < 0) showQuickHistory() else repeatLastExpense()
                             }
                         }
                         gFling
@@ -157,16 +169,19 @@ internal fun MainActivity.renderConverter() {
                 }
             }
         }
-        val flagView = TextView(this).apply { text = flag(c); textSize = 32f }
+        val flagView = TextView(this).apply { text = flag(c); textSize = if (travelMode) 40f else 32f }
         row.addView(flagView)
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val rowTitle = TextView(this).apply {
             text = if(i == sel && LiveExpression.isCalculation(expr)) "$c ${fmt(v)}" else "$c ${name(c)}"
-            textSize = 13f; setTextColor(0xB3FFFFFF.toInt()); setSingleLine()
+            textSize = if (travelMode) 15f else 13f; setTextColor(0xB3FFFFFF.toInt()); setSingleLine()
         }
         titleViews.add(rowTitle); col.addView(rowTitle)
         // Zona de arrasto: bandeira + nome (nunca o valor — preserva editor/lupa/select).
-        for (grip in listOf(flagView, rowTitle)) {
+        // Tocar na bandeira/nome também seleciona (e conta para o duplo toque).
+        for (grip in listOf(flagView, rowTitle)) grip.setOnClickListener { rowTap(i) }
+        // Em modo viagem (só 2 linhas: país + nossa) não há reordenação.
+        if (!travelMode) for (grip in listOf(flagView, rowTitle)) {
             grip.setOnLongClickListener {
                 if (dragIdx < 0) {
                     dragIdx = i; dragTarget = i; rowH = row.height
@@ -215,7 +230,7 @@ internal fun MainActivity.renderConverter() {
             }
         }
         val value: TextView = if(i == sel) CalcAmountEditor(this).apply {
-            textSize = 32f; setTextColor(Color.WHITE); setSingleLine()
+            textSize = amountSp(); setTextColor(Color.WHITE); setSingleLine()
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             background = null; setPadding(0,0,0,0)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
@@ -223,7 +238,7 @@ internal fun MainActivity.renderConverter() {
             isCursorVisible = false; isFocusableInTouchMode = true
             setSelectAllOnFocus(false)
             if(android.os.Build.VERSION.SDK_INT >= 29) textCursorDrawable = GradientDrawable().apply {
-                setColor(Color.WHITE); setSize(dp(2),dp(32))
+                setColor(Color.WHITE); setSize(dp(2),dp(amountSp().toInt()))
             }
             setText(expr.replace('.', ',')); setSelection(if(savedCursor>=0) savedCursor.coerceIn(0,text.length) else text.length)
             savedCursor=-1
@@ -238,11 +253,11 @@ internal fun MainActivity.renderConverter() {
             })
             activeEditor = this
         } else TextView(this).apply {
-            textSize = 32f; setTextColor(Color.WHITE); setSingleLine()
+            textSize = amountSp(); setTextColor(Color.WHITE); setSingleLine()
             ellipsize = android.text.TextUtils.TruncateAt.END   // rede de segurança ao shrink
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             text = conv(v, selected[sel], c)?.let { fmt(it) } ?: "—"   // sem taxa: «—», nunca 0,00 (bug display 059)
-            setOnClickListener { select(i) }
+            setOnClickListener { rowTap(i) }
             post { fitValueText(this) }
         }
         amountViews.add(value)

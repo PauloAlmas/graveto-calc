@@ -18,9 +18,10 @@ import android.widget.TextView
  *
  * DESIGN (maquete): painel que desliza da esquerda cobrindo ~75% do ecrã;
  * fundo escuro #1E1E1E; cabeçalho em gradiente azul com título «Graveto Calc»
- * e subtítulo «Multi-currency Converter»; itens com ícone + rótulo —
- * Home / Calculadora, Histórico, Gerir Moedas, Exportar CSV, divisor,
- * Definições, Acerca; item ativo com destaque verde (pill arredondada).
+ * e subtítulo; resumo de HOJE; itens com ícone + rótulo — Calculadora,
+ * Modo viagem (✈ com estado), Taxas, Histórico, Gerir Moedas, Exportar CSV,
+ * divisor, Definições, Acerca; item ativo com destaque verde (pílula); versão no rodapé.
+ * 07-11: redesenho (cabeçalho com resumo, Taxas e Modo viagem no menu, rodapé).
  *
  * INTERAÇÃO: abre pelo ≡ da TopBar; fecha ao tocar na área escurecida (scrim)
  * e ao selecionar uma opção (navega E fecha automaticamente).
@@ -48,7 +49,7 @@ private const val NAV_SCRIM = 0.6f                     // alpha máximo da área
 internal fun MainActivity.openNavDrawer() {
     if (navDrawer != null) return
     val w = if (navFrame.width > 0) navFrame.width else resources.displayMetrics.widthPixels
-    val panelW = (w * 0.75f).toInt()                   // ~75% do ecrã (maquete)
+    val panelW = minOf((w * 0.78f).toInt(), dp(340))   // ~78% do ecrã, no máx. 340dp (tablets)
     val scrim = View(this).apply {
         setBackgroundColor(Color.BLACK); alpha = 0f
         setOnClickListener { closeNavDrawer() }        // tocar fora fecha
@@ -92,12 +93,12 @@ private fun MainActivity.buildNavPanel(): View {
         setBackgroundColor(NAV_BG)
         elevation = dp(8).toFloat()
     }
-    // Cabeçalho: gradiente azul com título + subtítulo (maquete)
+    // Cabeçalho: gradiente azul, título, subtítulo e o resumo de HOJE (toque abre o Histórico)
     val header = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(20), 0, dp(20), 0)
-        background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+        gravity = Gravity.BOTTOM
+        setPadding(dp(20), dp(22), dp(20), dp(18))
+        background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
             intArrayOf(0xFF16407C.toInt(), 0xFF3F93E3.toInt()))
     }
     header.addView(TextView(this).apply {
@@ -108,33 +109,56 @@ private fun MainActivity.buildNavPanel(): View {
         text = t(R.string.ui_082); textSize = 13f
         setTextColor(0xCCFFFFFF.toInt())
     })
-    box.addView(header, LinearLayout.LayoutParams(MP, dp(120)))
+    val hoje = histBounds(HistPeriod.TODAY)
+    val tot = totalEurInRange(this, hoje.first, hoje.second)
+    header.addView(TextView(this).apply {
+        text = if (tot.second > 0) t(R.string.today_summary, fmt(tot.first), tot.second) else t(R.string.today_none)
+        textSize = 13f; setTextColor(Color.WHITE); setSingleLine()
+        setTypeface(typeface, android.graphics.Typeface.BOLD)
+        background = uiRounded(0x33000000, 16)
+        setPadding(dp(12), dp(6), dp(12), dp(6))
+        addTapRipple()
+        setOnClickListener { closeNavDrawer(); showHistorySheet() }
+    }, LinearLayout.LayoutParams(WC, WC).apply { topMargin = dp(14) })
+    box.addView(header, LinearLayout.LayoutParams(MP, WC))
 
-    // Itens na ordem e com os rótulos LITERAIS da maquete; cada seleção fecha
-    // o menu E executa a navegação/ação (lógica pedida).
+    box.addView(View(this), LinearLayout.LayoutParams(MP, dp(8)))
+    // Cada seleção fecha o menu E executa a navegação/ação.
     addNavItem(box, DrawerIcon.Kind.HOME, t(R.string.ui_018), active = onConverter) { showTab(true) }
-    addNavItem(box, DrawerIcon.Kind.HISTORY, t(R.string.ui_019)) {
-        startActivity(Intent(this, HistoryActivity::class.java))
+    addNavItem(box, DrawerIcon.Kind.PLANE, t(R.string.travel_mode), active = travelMode,
+        trailing = if (travelMode) t(R.string.on_label) else t(R.string.off_label)) {
+        showTab(true); toggleTravelMode()
     }
+    addNavItem(box, DrawerIcon.Kind.PERCENT, t(R.string.ui_033), active = !onConverter) { showTab(false) }
+    addNavItem(box, DrawerIcon.Kind.HISTORY, t(R.string.ui_019)) { showHistorySheet() }
     addNavItem(box, DrawerIcon.Kind.COINS, t(R.string.ui_020)) { gerirMoedasDialog() }
     addNavItem(box, DrawerIcon.Kind.DOWNLOAD, t(R.string.ui_021)) { exportCsvFile()?.let { shareCsv(it) } }
-    // Divisor antes de Definições/Acerca (maquete)
-    val div = View(this).apply { setBackgroundColor(NAV_DIVIDER) }
-    box.addView(div, LinearLayout.LayoutParams(MP, dp(1)).apply { setMargins(dp(16), dp(8), dp(16), dp(8)) })
+    box.addView(View(this).apply { setBackgroundColor(NAV_DIVIDER) },
+        LinearLayout.LayoutParams(MP, dp(1)).apply { setMargins(dp(16), dp(8), dp(16), dp(8)) })
     addNavItem(box, DrawerIcon.Kind.SETTINGS, t(R.string.ui_022)) { settingsDialog() }
     addNavItem(box, DrawerIcon.Kind.INFO, t(R.string.ui_023)) { aboutDialog() }
+
+    // Rodapé: versão (empurrado para o fundo)
+    box.addView(View(this), LinearLayout.LayoutParams(MP, 0, 1f))
+    val ver = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (e: Exception) { "" }
+    box.addView(TextView(this).apply {
+        text = t(R.string.version_label, ver); textSize = 12f; setTextColor(UI_TEXT_FAINT)
+        gravity = Gravity.CENTER
+        setPadding(0, dp(8), 0, dp(14))
+    }, LinearLayout.LayoutParams(MP, WC))
     return box
 }
 
 private fun MainActivity.addNavItem(box: LinearLayout, kind: DrawerIcon.Kind, label: String,
-                                    active: Boolean = false, action: () -> Unit) {
+                                    active: Boolean = false, trailing: String? = null,
+                                    action: () -> Unit) {
     val row = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(16), 0, dp(16), 0)
         if (active) background = GradientDrawable().apply {
-            setColor(NAV_ACTIVE); cornerRadius = dp(24).toFloat()   // pill verde (maquete)
-        }
+            setColor(NAV_ACTIVE); cornerRadius = dp(24).toFloat()   // pílula verde = ecrã/modo atual
+        } else addTapRipple()
         contentDescription = label
         setOnClickListener {
             if (haptic) it.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
@@ -145,99 +169,79 @@ private fun MainActivity.addNavItem(box: LinearLayout, kind: DrawerIcon.Kind, la
     row.addView(DrawerIcon(this, kind), LinearLayout.LayoutParams(dp(24), dp(24)))
     row.addView(TextView(this).apply {
         text = label; textSize = 16f; setTextColor(Color.WHITE); setPadding(dp(16), 0, 0, 0)
+    }, LinearLayout.LayoutParams(0, WC, 1f))
+    if (trailing != null) row.addView(TextView(this).apply {
+        text = trailing; textSize = 12f; setTextColor(Color.WHITE)
+        setTypeface(typeface, android.graphics.Typeface.BOLD)
+        background = uiRounded(if (active) 0x33000000 else 0x33FFFFFF, 10)
+        setPadding(dp(8), dp(2), dp(8), dp(2))
     })
-    box.addView(row, LinearLayout.LayoutParams(MP, dp(46)).apply { setMargins(dp(12), dp(2), dp(12), dp(2)) })   // mais compacto (Paulo 06-11: itens com demasiado espaço)
+    box.addView(row, LinearLayout.LayoutParams(MP, dp(48)).apply { setMargins(dp(10), dp(1), dp(10), dp(1)) })
 }
 
-/** «Definições»: casa das opções que viviam no menu «Mais» e não são itens
- * diretos do drawer — NENHUMA função perdida na migração. */
+/** «Definições»: interruptores + atalhos (nenhuma função perdida na migração do «Mais»). */
 internal fun MainActivity.settingsDialog() {
-    // Paulo 06-11 06:40 (ponto 2): «Definições» deixa de ser janela central —
-    // folha inferior padronizada, MESMAS opções, nenhuma função perdida.
     dialogSheet(t(R.string.ui_022)) { wrap ->
-        wrap.addView(android.widget.CheckBox(this).apply {
-            text = t(R.string.ui_027); isChecked = clearAfterSave
-            setOnCheckedChangeListener { _, checked -> clearAfterSave = checked; saveState() }
-        })
-        wrap.addView(android.widget.CheckBox(this).apply {
-            text = t(R.string.ui_028); isChecked = haptic
-            setOnCheckedChangeListener { _, checked -> haptic = checked; saveState() }
-        })
-        val items = listOf(
-            t(R.string.ui_024) to { refresh() },
-            t(R.string.ui_025) to { customsDialog() },
-            t(R.string.ui_026) to { showQuickHistory() },
-            (t(R.string.ui_029) + " 🇵🇹 🇬🇧") to { languageDialog() })
-        items.forEach { (label, action) ->
-            wrap.addView(View(this).apply { setBackgroundColor(0x22FFFFFF) }, LinearLayout.LayoutParams(MP, 1))
-            wrap.addView(TextView(this).apply {
-                text = label; textSize = 16f; setTextColor(Color.WHITE)
-                setPadding(dp(4), dp(14), dp(4), dp(14))
-                addTapRipple()
-                setOnClickListener { closeSheet(); action() }
-            }, LinearLayout.LayoutParams(MP, WC))
+        wrap.addView(uiSwitchRow(t(R.string.ui_027), clearAfterSave) { on -> clearAfterSave = on; saveState() },
+            LinearLayout.LayoutParams(MP, WC))
+        wrap.addView(uiDivider(), LinearLayout.LayoutParams(MP, 1))
+        wrap.addView(uiSwitchRow(t(R.string.ui_028), haptic) { on -> haptic = on; saveState() },
+            LinearLayout.LayoutParams(MP, WC))
+        wrap.addView(uiSection(t(R.string.settings_more)), LinearLayout.LayoutParams(MP, WC))
+        val rows = listOf(
+            Triple(t(R.string.ui_024), null as String?, { refresh() }),
+            Triple(t(R.string.travel_mode), null as String?, { travelSettingsSheet() }),
+            Triple(t(R.string.ui_025), null as String?, { customsDialog() }),
+            Triple(t(R.string.ui_026), null as String?, { showQuickHistory() }),
+            Triple(t(R.string.ui_029), "🇵🇹 🇬🇧" as String?, { languageDialog() }))
+        rows.forEachIndexed { i, (label, detail, action) ->
+            if (i > 0) wrap.addView(uiDivider(), LinearLayout.LayoutParams(MP, 1))
+            wrap.addView(uiRow(label, detail) { closeSheet(); action() }, LinearLayout.LayoutParams(MP, WC))
         }
     }
 }
 
 internal fun MainActivity.languageDialog() {
-    // Mesma folha inferior (ponto 2): 3 opções, marca ✓ na atual.
+    // 3 opções, marca ✓ na atual.
     val codes = arrayOf("system", "pt", "en")
     val labels = arrayOf(t(R.string.ui_030), "🇵🇹 Português", "🇬🇧 English")
     val current = prefs.getString("language", "system")
     dialogSheet(t(R.string.ui_029)) { wrap ->
         labels.forEachIndexed { i, label ->
-            wrap.addView(TextView(this).apply {
-                text = (if (codes[i] == current) "✓ " else "   ") + label
-                textSize = 16f; setTextColor(Color.WHITE)
-                setPadding(dp(4), dp(14), dp(4), dp(14))
-                addTapRipple()
-                setOnClickListener {
-                    prefs.edit().putString("language", codes[i]).apply()
-                    saveState(); closeSheet(); recreate()
-                }
+            if (i > 0) wrap.addView(uiDivider(), LinearLayout.LayoutParams(MP, 1))
+            wrap.addView(uiRow(label, if (codes[i] == current) "✓" else null) {
+                prefs.edit().putString("language", codes[i]).apply()
+                saveState(); closeSheet(); recreate()
             }, LinearLayout.LayoutParams(MP, WC))
         }
     }
 }
 
-/** «Acerca»: REGRA UI (Paulo 07-11 15:33) — AlertDialog PEQUENO e CENTRADO
- * com o fundo escurecido, só o texto e o botão «OK». NÃO BottomSheet. */
+/** «Acerca»: REGRA UI (Paulo 07-11 15:33) — diálogo PEQUENO e CENTRADO com o fundo
+ * escurecido, só o texto e o botão «OK». NÃO BottomSheet. (Visual: Ui.kt) */
 internal fun MainActivity.aboutDialog() {
-    val wrap = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(dp(20), dp(18), dp(20), dp(16))
-    }
-    wrap.addView(TextView(this).apply {
-        text = "Graveto Calc ${packageManager.getPackageInfo(packageName, 0).versionName}"
-        textSize = 17f; setTextColor(Color.WHITE); setTypeface(typeface, android.graphics.Typeface.BOLD)
-        gravity = Gravity.CENTER
-        setPadding(0, 0, 0, dp(12))
-    })
-    wrap.addView(TextView(this).apply {
-        text = t(R.string.about_message); textSize = 15f; setTextColor(0xDDFFFFFF.toInt())
-        setPadding(dp(4), 0, dp(4), dp(16))
-    }, LinearLayout.LayoutParams(MP, WC))
-    val dlg = android.app.AlertDialog.Builder(this).setView(wrap).create()
-    wrap.addView(TextView(this).apply {
-        text = "OK"; textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-        setTypeface(typeface, android.graphics.Typeface.BOLD)
-        background = GradientDrawable().apply { setColor(0xFF34C759.toInt()); cornerRadius = dp(22).toFloat() }
-        setOnClickListener { dlg.dismiss() }
-    }, LinearLayout.LayoutParams(MP, dp(44)))
-    dlg.setOnShowListener {
-        dlg.window?.setBackgroundDrawable(GradientDrawable().apply {
-            setColor(0xFF2B2B30.toInt()); cornerRadius = dp(18).toFloat()
+    val ver = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (e: Exception) { "" }
+    uiDialog { wrap, dismiss ->
+        wrap.addView(TextView(this).apply {
+            text = "Graveto Calc $ver"
+            textSize = 18f; setTextColor(Color.WHITE); setTypeface(typeface, android.graphics.Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, dp(12))
         })
+        wrap.addView(TextView(this).apply {
+            text = t(R.string.about_message); textSize = 15f; setTextColor(UI_TEXT_DIM)
+            setPadding(dp(4), 0, dp(4), dp(16))
+        }, LinearLayout.LayoutParams(MP, WC))
+        wrap.addView(uiBtn("OK", UI_OK).apply { setOnClickListener { dismiss() } },
+            LinearLayout.LayoutParams(MP, dp(46)).apply { bottomMargin = dp(8) })
     }
-    dlg.show()
 }
 
 /** Ícones 24dp do drawer DESENHADOS em canvas (maquete: calculadora, relógio,
  * moedas, download, engrenagem, info) — ZERO recursos novos em res/drawable,
  * na mesma linha da classe TopIcon. */
 internal class DrawerIcon(context: Context, private val kind: Kind) : View(context) {
-    enum class Kind { HOME, HISTORY, COINS, DOWNLOAD, SETTINGS, INFO }
+    enum class Kind { HOME, HISTORY, COINS, DOWNLOAD, SETTINGS, INFO, PLANE, PERCENT }
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = Color.WHITE
     }
@@ -286,6 +290,13 @@ internal class DrawerIcon(context: Context, private val kind: Kind) : View(conte
                 }
                 stroke.strokeWidth = s / 12f
                 c.drawCircle(cx, cy, rAnel, stroke)
+            }
+            Kind.PLANE -> CatGlyphs.drawAt(c, R.drawable.ic_cat_zplane, cx - h, cy - h, 2f * h, Color.WHITE, 2.2f, fill, stroke)
+            Kind.PERCENT -> {                    // % : traço + duas rodas
+                val r = h * 0.28f
+                c.drawLine(cx - h + r, cy + h - r, cx + h - r, cy - h + r, stroke)
+                c.drawCircle(cx - h * 0.5f, cy - h * 0.5f, r, stroke)
+                c.drawCircle(cx + h * 0.5f, cy + h * 0.5f, r, stroke)
             }
             Kind.INFO -> {                       // círculo com «i»
                 c.drawCircle(cx, cy, h, stroke)

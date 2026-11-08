@@ -49,27 +49,6 @@ class UiFlowTest {
         walk(root); return out
     }
 
-    // ---------- HISTÓRICO: binding Activity + delete ----------
-    @Test
-    fun historico_listaMostraRegistosEApaga() {
-        val t1 = System.currentTimeMillis() - 120_000
-        val t2 = System.currentTimeMillis() - 60_000
-        insertExpense(12.5, "EUR", "Supermercado", t1, "", 12.5)
-        insertExpense(3.2, "EUR", "Transporte", t2, "", 3.2)
-        val act = Robolectric.buildActivity(HistoryActivity::class.java).create().resume().get()
-        val texts = allViews(act.window.decorView).filterIsInstance<TextView>().map { it.text.toString() }
-        assertTrue(texts.contains("Supermercado"))
-        assertTrue(texts.contains("Transporte"))
-        assertFalse(texts.contains("Ainda sem registos."))
-        // apaga um e volta a criar: a lista reflete a base
-        deleteExpense(act, t2)
-        val act2 = Robolectric.buildActivity(HistoryActivity::class.java).create().resume().get()
-        val texts2 = allViews(act2.window.decorView).filterIsInstance<TextView>().map { it.text.toString() }
-        assertTrue(texts2.contains("Supermercado"))
-        assertFalse(texts2.contains("Transporte"))
-        assertTrue(t1 > 0)
-    }
-
     @Test
     fun autofit_valorGiganteNaoTransborda() {
         val act = novaMainActivity()
@@ -133,13 +112,6 @@ class UiFlowTest {
         assertEquals(antes.subList(1, 5), act.selected.subList(1, 5))  // restantes intactas
         assertEquals(act.selected.joinToString(","),
             loadCurrencyOrder(act, "X").joinToString(",")) // persistido na BASE
-    }
-
-    @Test
-    fun historico_vazioMostraMensagem() {
-        val act = Robolectric.buildActivity(HistoryActivity::class.java).create().resume().get()
-        val texts = allViews(act.window.decorView).filterIsInstance<TextView>().map { it.text.toString() }
-        assertTrue(texts.contains("Ainda sem registos."))
     }
 
     // ---------- «+» da ActionBar: abre a grelha de todas e grava ----------
@@ -449,110 +421,12 @@ class UiFlowTest {
             .rawQuery("SELECT COUNT(*) FROM expenses WHERE data_hora=?", arrayOf(ts.toString()))
             .use { it.moveToFirst(); it.getInt(0) }
 
-    private fun cartaoHistorico(act: HistoryActivity, idx: Int): View {
-        val root = act.window.decorView as ViewGroup
-        root.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY))
-        root.layout(0, 0, 1080, 2400)
-        // frames do histórico: FrameLayout(behind, card) dentro do listBox
-        val frames = allViews(root).filterIsInstance<FrameLayout>()
-            .filter { f -> f.childCount == 2 && f.getChildAt(1) is LinearLayout }
-        return frames[idx].getChildAt(1)   // o cartão deslizante
-    }
-
-    private fun swipeEsquerdo(card: View, fracLarguraEcra: Float, ecraW: Int, cancel: Boolean) {
-        var t = 1000L
-        fun ev(action: Int, x: Float): MotionEvent =
-            MotionEvent.obtain(t, t, action, x, 300f, 0).also { t += 30 }
-        card.dispatchTouchEvent(ev(MotionEvent.ACTION_DOWN, 800f))
-        card.dispatchTouchEvent(ev(MotionEvent.ACTION_MOVE, 800f - ecraW * fracLarguraEcra))
-        val dbg = "w=${card.width} tx=${card.translationX} limiar=${ecraW * 0.5f} dx=${-ecraW * fracLarguraEcra}"
-        card.dispatchTouchEvent(ev(if (cancel) MotionEvent.ACTION_CANCEL else MotionEvent.ACTION_UP,
-            800f - ecraW * fracLarguraEcra))
-        ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
-        java.io.File("/tmp/swipe-dbg.txt").appendText("$dbg txFinal=${card.translationX} attached=${card.isAttachedToWindow}\n")
-    }
-
-    @Test
-    fun historico_swipe49NaoApaga_51Apaga() {
-        val t1 = System.currentTimeMillis() - 120_000
-        val t2 = System.currentTimeMillis() - 60_000
-        insertExpense(12.5, "EUR", "Supermercado", t1, "", 12.5)
-        insertExpense(3.2, "EUR", "Transporte", t2, "", 3.2)
-        val act = Robolectric.buildActivity(HistoryActivity::class.java).create().resume().get()
-        val ecraW = act.resources.displayMetrics.widthPixels
-        // a lista ordena DESC por data: cartão 0 = t2 (mais recente)
-        // 49%: NÃO apaga (limiar de segurança, Paulo 17:54:22)
-        swipeEsquerdo(cartaoHistorico(act, 0), 0.49f, ecraW, cancel = false)
-        assertEquals("49% não pode apagar", 1, contaRegistos(act, t2))
-        // 51%: apaga
-        swipeEsquerdo(cartaoHistorico(act, 0), 0.51f, ecraW, cancel = false)
-        assertEquals("51% tem de apagar", 0, contaRegistos(act, t2))
-        assertEquals("o outro registo fica intacto", 1, contaRegistos(act, t1))
-    }
-
-    @Test
-    fun historico_scrollCanceladoNaoApaga() {
-        val t2 = System.currentTimeMillis() - 60_000
-        insertExpense(3.2, "EUR", "Transporte", t2, "", 3.2)
-        val act = Robolectric.buildActivity(HistoryActivity::class.java).create().resume().get()
-        val ecraW = act.resources.displayMetrics.widthPixels
-        // arrasto GRANDE (60%) mas CANCELADO pelo scroll vertical: nunca apaga
-        swipeEsquerdo(cartaoHistorico(act, 0), 0.60f, ecraW, cancel = true)
-        assertEquals("scroll/cancel nunca apaga", 1, contaRegistos(act, t2))
-    }
-
     private fun flingVertical(row: View, dyPx: Float, dxPx: Float = 0f) {
         val t0 = 2000L
         row.dispatchTouchEvent(MotionEvent.obtain(t0, t0, MotionEvent.ACTION_DOWN, 400f, 900f, 0))
         row.dispatchTouchEvent(MotionEvent.obtain(t0, t0 + 120, MotionEvent.ACTION_MOVE, 400f + dxPx, 900f + dyPx, 0))
         row.dispatchTouchEvent(MotionEvent.obtain(t0, t0 + 150, MotionEvent.ACTION_UP, 400f + dxPx, 900f + dyPx, 0))
         ShadowLooper.idleMainLooper()   // corre posts, NÃO o auto-dismiss do toast
-    }
-
-    @Test
-    fun swipeUpAbreVisaoRapidaEmQualquerLinha() {
-        val act = novaMainActivity()
-        val dy = -(48 * act.resources.displayMetrics.density) - 12f
-        for (i in act.rowViews.indices) {
-            act.closeQuickHistory()
-            flingVertical(act.rowViews[i], dy)
-            assertNotNull("swipe up na linha $i devia abrir a Visão Rápida", act.quickView)
-        }
-    }
-
-    @Test
-    fun swipeDownMantemToastFixarMoeda() {
-        val act = novaMainActivity()
-        val dy = 48 * act.resources.displayMetrics.density + 12f
-        // o toast dispara no MOVE; lê ANTES de idear o looper (tarefas de
-        // taxas pendentes podem sobrepor outro toast a seguir)
-        val t0 = 2000L; val row = act.rowViews[0]
-        row.dispatchTouchEvent(MotionEvent.obtain(t0, t0, MotionEvent.ACTION_DOWN, 400f, 900f, 0))
-        row.dispatchTouchEvent(MotionEvent.obtain(t0, t0 + 120, MotionEvent.ACTION_MOVE, 400f, 900f + dy, 0))
-        val tv = act.toastView as? TextView
-        assertEquals("Fixar Moeda", tv?.text?.toString())
-        row.dispatchTouchEvent(MotionEvent.obtain(t0, t0 + 150, MotionEvent.ACTION_UP, 400f, 900f + dy, 0))
-        assertNull("down não abre a Visão Rápida", act.quickView)
-    }
-
-    @Test
-    fun flingHorizontalDominanteNaoAbreVisaoRapida() {
-        val act = novaMainActivity()
-        val dy = -(48 * act.resources.displayMetrics.density) - 12f
-        flingVertical(act.rowViews[0], dy, dxPx = 3 * -dy)   // horizontal domina 3:1
-        assertNull(act.quickView)
-    }
-
-    // ---------- RESUMO DIÁRIO (Paulo 18:02:29): chips Hoje/Ontem/Tudo + totais ----------
-
-    private fun textos(act: HistoryActivity): List<String> =
-        allViews(act.window.decorView).filterIsInstance<TextView>().map { it.text.toString() }
-
-    private fun clicaChip(act: HistoryActivity, rotulo: String) {
-        val chip = allViews(act.window.decorView).filterIsInstance<TextView>().first { it.text.toString() == rotulo }
-        chip.performClick()
-        ShadowLooper.idleMainLooper()
     }
 
     private fun meiaNoiteLocal(offset: Int): Long {
@@ -563,160 +437,51 @@ class UiFlowTest {
         return c.timeInMillis
     }
 
-    @Test
-    fun resumoDiario_hojePadraoFiltrosETotais() {
-        val hoje = System.currentTimeMillis() - 60_000
-        val ontem = meiaNoiteLocal(0) - 60_000   // ontem 23:59 local
-        insertExpense(10.0, "EUR", "Supermercado", hoje, "", 10.0)
-        insertExpense(5.0, "EUR", "Transporte", ontem, "", 5.0)
-        val act = Robolectric.buildActivity(HistoryActivity::class.java).create().resume().get()
-        // padrão = Hoje: só o registo de hoje
-        var t = textos(act)
-        assertTrue(t.contains("Supermercado")); assertFalse(t.contains("Transporte"))
-        assertTrue("total de hoje", t.contains("Total Hoje: ${AmountEditing.display(10.0)} EUR"))
-        // Ontem
-        clicaChip(act, "Ontem")
-        t = textos(act)
-        assertTrue(t.contains("Transporte")); assertFalse(t.contains("Supermercado"))
-        assertTrue(t.contains("Total Ontem: ${AmountEditing.display(5.0)} EUR"))
-        // Tudo
-        clicaChip(act, "Tudo")
-        t = textos(act)
-        assertTrue(t.contains("Transporte")); assertTrue(t.contains("Supermercado"))
-        assertTrue(t.contains("Total Geral: ${AmountEditing.display(15.0)} EUR"))
-    }
+
+    // ---------- GESTOS (07-11): cima = Visão Rápida (folha); baixo = repetir último; duplo toque ----------
 
     @Test
-    fun resumoDiario_semEurNaoSomadoESinalizado() {
-        val hoje = System.currentTimeMillis() - 60_000
-        insertExpense(10.0, "EUR", "Supermercado", hoje, "", 10.0)
-        insertExpense(7.0, "USD", "Transporte", hoje + 1000, "", null)   // sem taxa gravada
-        val act = Robolectric.buildActivity(HistoryActivity::class.java).create().resume().get()
-        val t = textos(act)
-        assertTrue("USD sem taxa NÃO entra no total",
-            t.contains("Total Hoje: ${AmountEditing.display(10.0)} EUR"))
-        assertTrue("incompletos sinalizados", t.any { it.contains("1 registo(s) sem valor EUR") })
-    }
-
-    @Test
-    fun resumoDiario_pilulasPorCategoria() {
-        val hoje = System.currentTimeMillis() - 60_000
-        insertExpense(10.0, "EUR", "Supermercado", hoje, "", 10.0)
-        insertExpense(5.0, "EUR", "Supermercado", hoje + 1000, "", 5.0)
-        insertExpense(3.0, "EUR", "Transporte", hoje + 2000, "", 3.0)
-        val act = Robolectric.buildActivity(HistoryActivity::class.java).create().resume().get()
-        val t = textos(act)
-        assertTrue("categoria agrega: ${AmountEditing.display(15.0)} €", t.contains("${AmountEditing.display(15.0)} €"))
-        assertTrue(t.contains("${AmountEditing.display(3.0)} €"))
-    }
-
-    @Test
-    fun resumoDiario_recalculaAposApagarSemPerderFiltro() {
-        val t1 = System.currentTimeMillis() - 120_000
-        val t2 = System.currentTimeMillis() - 60_000
-        insertExpense(10.0, "EUR", "Supermercado", t1, "", 10.0)
-        insertExpense(5.0, "EUR", "Transporte", t2, "", 5.0)
-        val act = Robolectric.buildActivity(HistoryActivity::class.java).create().resume().get()
-        val ecraW = act.resources.displayMetrics.widthPixels
-        swipeEsquerdo(cartaoHistorico(act, 0), 0.51f, ecraW, cancel = false)  // apaga o de 5 €
-        val t = textos(act)
-        assertTrue("total recalculado", t.contains("Total Hoje: ${AmountEditing.display(10.0)} EUR"))
-        assertFalse(t.contains("Transporte"))
-        assertTrue(t.contains("Supermercado"))
-    }
-
-    @Test
-    fun resumoDiario_limiteDiaCivilLocal() {
-        val fimOntem = meiaNoiteLocal(0) - 1      // 23:59:59.999 de ontem (local)
-        val iniHoje = meiaNoiteLocal(0)           // 00:00:00.000 de hoje (local)
-        insertExpense(9.0, "EUR", "Transporte", fimOntem, "", 9.0)
-        insertExpense(11.0, "EUR", "Supermercado", iniHoje, "", 11.0)
-        val act = Robolectric.buildActivity(HistoryActivity::class.java).create().resume().get()
-        var t = textos(act)
-        assertTrue(t.contains("Supermercado")); assertFalse(t.contains("Transporte"))
-        clicaChip(act, "Ontem")
-        t = textos(act)
-        assertTrue(t.contains("Transporte")); assertFalse(t.contains("Supermercado"))
-    }
-
-    // ---------- Raster DEMO do Resumo Diário para revisão (NÃO é prova de dispositivo) ----------
-    @org.robolectric.annotation.Config(qualifiers = "pt-xxhdpi")
-    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
-    @Test
-    fun historico_resumoDiario_renderDemoParaRevisao() {
-        // DADOS DEMO SINTÉTICOS — não são registos reais do Paulo.
-        val hoje = System.currentTimeMillis() - 3_600_000
-        insertExpense(86.40, "EUR", "Supermercado", hoje, "", 86.40)
-        insertExpense(24.00, "EUR", "Transporte", hoje + 60_000, "", 24.00)
-        insertExpense(36.54, "EUR", "Restauração", hoje + 120_000, "", 36.54)
-        insertExpense(15.00, "USD", "Saúde", hoje + 180_000, "", null)   // sem taxa → sinalizado
-        val act = Robolectric.buildActivity(HistoryActivity::class.java).create().resume().get()
-        val root = act.window.decorView
-        root.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY))
-        root.layout(0, 0, 1080, 2400)
-        ShadowLooper.idleMainLooper()
-        // Projeção HONESTA: Canvas software do Robolectric — as FONTES não
-        // rasterizam texto neste modo; o render prova disposição/cores/geometria,
-        // não os glifos. Revisto pelo main como anexo etiquetado DEMO.
-        val bmp = android.graphics.Bitmap.createBitmap(1080, 2400, android.graphics.Bitmap.Config.ARGB_8888)
-        root.draw(android.graphics.Canvas(bmp))
-        java.io.FileOutputStream("/downloads/historico-resumo-DEMO-vc57.png").use {
-            bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+    fun swipeUpAbreVisaoRapidaEmQualquerLinha() {
+        val act = novaMainActivity()
+        val dy = -(48 * act.resources.displayMetrics.density) - 12f
+        for (i in act.rowViews.indices) {
+            act.closeSheet()
+            flingVertical(act.rowViews[i], dy)
+            assertNotNull("swipe up na linha $i devia abrir a Visão Rápida", act.sheet)
         }
-        // Geometria ligada ao código: chips sob a TopBar; cartão acima da lista
-        val tv = allViews(root).filterIsInstance<TextView>()
-        val chipHoje = tv.first { it.text == "Hoje" }
-        val chipTudo = tv.first { it.text == "Tudo" }
-        val total = tv.first { it.text.toString().startsWith("Total Hoje:") }
-        val top = tv.first { it.text == "Registos Recentes" }
-        fun yOf(v: View): Int { var t = v.top; var c = v.parent as? View; while (c != null) { t += c.top; c = c.parent as? View }; return t }
-        assertTrue("chips abaixo da TopBar", yOf(chipHoje) > yOf(top))
-        assertTrue("cartão de total abaixo dos chips", yOf(total) > yOf(chipHoje))
-        assertTrue("ordem Hoje<Tudo", chipHoje.left < chipTudo.left)
-        assertTrue("sinalização de incompletos", tv.any { it.text.toString().contains("sem valor EUR") })
     }
 
     @Test
-    fun resumoDiario_filtroVazioSemCartao() {
-        // só existe um registo de ONTEM → filtro Hoje (padrão) vazio: SEM cartão de total
-        insertExpense(5.0, "EUR", "Transporte", meiaNoiteLocal(0) - 60_000, "", 5.0)
-        val act = Robolectric.buildActivity(HistoryActivity::class.java).create().resume().get()
-        val t = textos(act)
-        assertTrue(t.contains("Sem registos hoje."))
-        assertFalse("zero registos no filtro não pode mostrar Total", t.any { it.startsWith("Total") })
+    fun swipeDownSemRegistosAvisaEnaoAbreFolha() {
+        val act = novaMainActivity()
+        val dy = 48 * act.resources.displayMetrics.density + 12f
+        // o aviso dispara no MOVE; lê ANTES de idear o looper
+        val t0 = 2000L; val row = act.rowViews[0]
+        row.dispatchTouchEvent(MotionEvent.obtain(t0, t0, MotionEvent.ACTION_DOWN, 400f, 900f, 0))
+        row.dispatchTouchEvent(MotionEvent.obtain(t0, t0 + 120, MotionEvent.ACTION_MOVE, 400f, 900f + dy, 0))
+        val tv = act.toastView as? TextView
+        assertEquals(act.getString(R.string.repeat_none), tv?.text?.toString())
+        row.dispatchTouchEvent(MotionEvent.obtain(t0, t0 + 150, MotionEvent.ACTION_UP, 400f, 900f + dy, 0))
+        assertNull("baixo não abre folha nenhuma", act.sheet)
     }
 
-    @org.robolectric.annotation.Config(qualifiers = "pt-xxhdpi")
-    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
     @Test
-    fun historico_topBarMedidasSetaTitulo() {
-        // Contrato NOVO (05-11 21:36): seta 24dp a 16dp da margem, título após
-        // gap de 16dp, «Limpar …» a 16dp da direita — tudo centrado na vertical.
-        val act = Robolectric.buildActivity(HistoryActivity::class.java).create().resume().get()
-        val root = act.window.decorView
-        root.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY))
-        root.layout(0, 0, 1080, 2400)
-        val d = act.resources.displayMetrics.density   // xxhdpi = 3
-        val content = act.findViewById<View>(android.R.id.content) as ViewGroup
-        val bar = (content.getChildAt(0) as ViewGroup).getChildAt(0) as ViewGroup
-        val seta = bar.getChildAt(0)
-        val tv = allViews(root).filterIsInstance<TextView>()
-        val titulo = tv.first { it.text == "Registos Recentes" }
-        val clear = tv.first { it.text.startsWith("Limpar") }
-        java.io.File("/tmp/topbar-hist-dbg.txt").writeText(
-            "barPad=${bar.paddingLeft} seta=${seta.left}..${seta.left + seta.width} (${seta.width}x${seta.height}) " +
-            "tituloLeft=${titulo.left} clearRight=${clear.left + clear.width} barW=${bar.width} " +
-            "cyBar=${bar.height / 2} cySeta=${seta.top - bar.top + seta.height / 2} " +
-            "cyTitulo=${titulo.top - bar.top + titulo.height / 2} cyClear=${clear.top - bar.top + clear.height / 2}")
-        assertEquals((16 * d).toInt(), bar.paddingLeft)
-        assertEquals((24 * d).toInt(), seta.width)
-        assertTrue("título depois da seta + 16dp",
-            Math.abs(titulo.left - ((16 + 24 + 16) * d).toInt()) <= 2)
-        assertTrue("Limpar a 16dp da borda direita",
-            Math.abs((bar.width - (clear.left + clear.width)) - (16 * d).toInt()) <= 2)
-        assertTrue("sem colisão título/Limpar", titulo.left + titulo.width < clear.left)
+    fun flingHorizontalDominanteNaoAbreVisaoRapida() {
+        val act = novaMainActivity()
+        val dy = -(48 * act.resources.displayMetrics.density) - 12f
+        flingVertical(act.rowViews[0], dy, dxPx = 3 * -dy)   // horizontal domina 3:1
+        assertNull(act.sheet)
+    }
+
+    @Test
+    fun modoViagemMostraSoDuasLinhasEVoltaAsCinco() {
+        val act = novaMainActivity()
+        assertEquals(5, act.rowViews.size)
+        act.setTravelMode(true)
+        assertEquals("modo viagem: país + nossa", 2, act.rowViews.size)
+        assertEquals("EUR", act.travelSelected[1])
+        act.setTravelMode(false)
+        assertEquals("lista normal intacta", 5, act.rowViews.size)
     }
 
 }

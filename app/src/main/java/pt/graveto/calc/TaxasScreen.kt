@@ -34,8 +34,10 @@ internal fun MainActivity.renderRates() {
     ratesBox.addView(status)
     fun btn(txt: String, click: () -> Unit) = TextView(this).apply {
         text = txt; textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-        setPadding(dp(10), dp(12), dp(10), dp(12))
-        background = GradientDrawable().apply { setColor(0x33FFFFFF); cornerRadius = dp(6).toFloat() }
+        setPadding(dp(12), dp(11), dp(12), dp(11))
+        background = uiRounded(0x33FFFFFF, 18)       // pílula padrão (Ui.kt)
+        setTypeface(typeface, android.graphics.Typeface.BOLD)
+        addTapRipple()
         setOnClickListener { click() }
     }
     val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -55,19 +57,23 @@ internal fun MainActivity.renderRates() {
     listOf(t(R.string.min),t(R.string.max),t(R.string.avg)).forEachIndexed { i,label ->
         stats.addView(TextView(this).apply {
             text=label+"\n"+(statValues[i]?.let { "%.4f".format(it) } ?: "-")
-            textSize=11f; gravity=Gravity.CENTER
+            textSize=12f; gravity=Gravity.CENTER
             setTextColor(listOf(0xFFFF8A78.toInt(),0xFF60B8FF.toInt(),0xFFCCCCD5.toInt())[i])
+            background=uiRounded(0x22FFFFFF, 10)
             contentDescription=t(R.string.chart_description, label, chartCode, base, chartPeriod)
-        },LinearLayout.LayoutParams(0,MP,1f))
+        },LinearLayout.LayoutParams(0,MP,1f).apply { setMargins(if(i>0) dp(6) else 0, 0, 0, 0) })
     }
-    ratesBox.addView(stats,LinearLayout.LayoutParams(MP,dp(36)))
-    val panel=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
+    ratesBox.addView(stats,LinearLayout.LayoutParams(MP,dp(46)))
+    val panel=LinearLayout(this).apply {
+        orientation=LinearLayout.VERTICAL
+        background=uiRounded(0x22000000, 14); setPadding(dp(6),dp(6),dp(6),dp(6))   // gráfico num cartão
+    }
     chartPlot=null
     val periods=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
     listOf("5D","1M","3M","1Y","3Y","5Y","10Y").forEach { period ->
         periods.addView(TextView(this).apply {
             text=period; textSize=12f; gravity=Gravity.CENTER; setTextColor(Color.WHITE)
-            if(chartPeriod==period) background=GradientDrawable().apply { setColor(0x664AABF5); cornerRadius=dp(14).toFloat() }
+            if(chartPeriod==period) background=uiRounded(0xCC3F93E3.toInt(), 14)
             setOnClickListener { chartPeriod=period; renderRates() }
             contentDescription=t(R.string.history_period, period)
         },LinearLayout.LayoutParams(0,MP,1f))
@@ -84,23 +90,50 @@ internal fun MainActivity.renderRates() {
         },LinearLayout.LayoutParams(MP,0,1f))
         if(pairKey !in historyFailed) loadHistory(chartCode,base,chartPeriod)
     }
-    ratesBox.addView(panel,LinearLayout.LayoutParams(MP,dp(175)))
+    ratesBox.addView(panel,LinearLayout.LayoutParams(MP,dp(190)).apply { topMargin=dp(8) })
     ratesBox.addView(TextView(this).apply {
         text=t(R.string.chart_source, chartCode, base)
         textSize=11f; setTextColor(0xCCFFFFFF.toInt()); setSingleLine()
     })
     ratesBox.addView(TextView(this).apply { text=t(R.string.ui_065); textSize=12f; setTextColor(0xCCFFFFFF.toInt()); setPadding(0,dp(8),0,dp(8)) })
 
-    fun label(s: String) = TextView(this).apply { text = s; textSize = 15f; setTextColor(0xB3FFFFFF.toInt()); setPadding(0, dp(10), 0, dp(4)) }
-    fun item(c: String) = TextView(this).apply {
+    fun label(s: String) = uiSection(s)
+    // Linha-cartão: bandeira · código (★ se favorita) + nome · «100 XXX» e o valor na base.
+    // Toque = mostrar no gráfico (contorno azul na que está no gráfico); toque longo = favorita.
+    fun item(c: String): View {
         val x = conv(100.0, c, base)
-        text = (if (c in favs) "★ " else "") + "${flag(c)}  100 $c = ${if (x == null) "?" else fmt(x)} $base"
-        textSize = 18f; setTextColor(Color.WHITE); setPadding(dp(8), dp(11), dp(8), dp(11))
-        setBackgroundColor(0x22FFFFFF)
-        setOnClickListener { chartCode=c; renderRates(); ratesScroll.smoothScrollTo(0,0) }
-        setOnLongClickListener { toggleFav(c); renderRates(); true }
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = GradientDrawable().apply {
+                setColor(0x22FFFFFF); cornerRadius = dp(12).toFloat()
+                if (c == chartCode) setStroke(dp(2), 0xFF5AA9FF.toInt())
+            }
+            addTapRipple()
+            setOnClickListener { chartCode = c; renderRates(); ratesScroll.smoothScrollTo(0, 0) }
+            setOnLongClickListener { toggleFav(c); renderRates(); true }
+        }
+        row.addView(TextView(this).apply { text = flag(c); textSize = 26f })
+        val mid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, dp(8), 0) }
+        mid.addView(TextView(this).apply {
+            text = (if (c in favs) "★ " else "") + c; textSize = 16f; setTextColor(Color.WHITE)
+            setTypeface(typeface, android.graphics.Typeface.BOLD); setSingleLine()
+        })
+        mid.addView(TextView(this).apply {
+            text = name(c); textSize = 12f; setTextColor(0xB3FFFFFF.toInt()); setSingleLine()
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        })
+        row.addView(mid, LinearLayout.LayoutParams(0, WC, 1f))
+        val right = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.END }
+        right.addView(TextView(this).apply { text = "100 $c"; textSize = 12f; setTextColor(0xB3FFFFFF.toInt()); setSingleLine() })
+        right.addView(TextView(this).apply {
+            text = "${if (x == null) "?" else fmt(x)} $base"; textSize = 17f; setTextColor(Color.WHITE)
+            setTypeface(typeface, android.graphics.Typeface.BOLD); setSingleLine()
+        })
+        row.addView(right, LinearLayout.LayoutParams(WC, WC))
+        return row
     }
-    fun addItem(c: String) = ratesBox.addView(item(c), LinearLayout.LayoutParams(MP, WC).apply { bottomMargin = dp(3) })
+    fun addItem(c: String) = ratesBox.addView(item(c), LinearLayout.LayoutParams(MP, WC).apply { bottomMargin = dp(5) })
 
     val all = allCodes()
     val fl = favs.filter { it in all }

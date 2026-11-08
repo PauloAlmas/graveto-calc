@@ -28,7 +28,10 @@ internal val CAT_ICONS = intArrayOf(
     R.drawable.ic_cat_zplane, R.drawable.ic_cat_zbag, R.drawable.ic_cat_zcoffee,
     R.drawable.ic_cat_zdrink, R.drawable.ic_cat_zstar, R.drawable.ic_cat_zcamera,
     R.drawable.ic_cat_zreceipt, R.drawable.ic_cat_zwash, R.drawable.ic_cat_ztag,
-    R.drawable.ic_cat_zticket, R.drawable.ic_cat_zplate, R.drawable.ic_cat_zexchange)
+    R.drawable.ic_cat_zticket, R.drawable.ic_cat_zplate, R.drawable.ic_cat_zexchange,
+    // ícones novos (desenhados em código, chaves estáveis 9001+ — ver CatGlyphs.kt)
+    CatGlyphs.CAR, CatGlyphs.SCOOTER, CatGlyphs.BOAT, CatGlyphs.FUEL,
+    CatGlyphs.GIFT, CatGlyphs.PHONE, CatGlyphs.BED, CatGlyphs.BEER)
 
 /** Ícones de ferramentas excluídos do seletor. Categorias antigas do utilizador
  * não são apagadas nem filtradas só por usarem estes ícones. */
