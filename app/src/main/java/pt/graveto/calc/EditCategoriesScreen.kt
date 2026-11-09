@@ -11,6 +11,7 @@ import android.widget.GridLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.TextView
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
@@ -203,7 +204,7 @@ private fun MainActivity.categoryForm(
     if (sheet != null) return
     var newIcon = initialIcon
     var newCor = initialCor
-    val h = uiSheetHeight(0.60f)
+    val h = uiSheetHeight(0.70f)   // 70%: cabe também o seletor de cor HSV aberto
     val s = uiSheetShell(title) { closeSheet() }
     val panel = s.panel
 
@@ -223,12 +224,72 @@ private fun MainActivity.categoryForm(
     nameRow.addView(nameInput, LinearLayout.LayoutParams(0, dp(48), 1f))
     panel.addView(nameRow, LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(20), 0, dp(20), dp(4)) })
 
-    // Cores (fixas) — o anel branco marca a escolhida
+    // ---- Cor: paletas (swatches) + seletor HSV («arco-íris»). O anel branco marca a escolhida.
+    val corViews = ArrayList<View>()
+    val hsv = FloatArray(3)
+    Color.colorToHSV(newCor, hsv)
+    val hueColors = intArrayOf(0xFFFF0000.toInt(), 0xFFFFFF00.toInt(), 0xFF00FF00.toInt(),
+        0xFF00FFFF.toInt(), 0xFF0000FF.toInt(), 0xFFFF00FF.toInt(), 0xFFFF0000.toInt())
+    val satTrack = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(Color.WHITE, Color.RED))
+        .apply { cornerRadius = dp(5).toFloat(); setSize(1, dp(10)) }
+    val valTrack = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(Color.BLACK, Color.RED))
+        .apply { cornerRadius = dp(5).toFloat(); setSize(1, dp(10)) }
+    val hueTrack = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, hueColors)
+        .apply { cornerRadius = dp(5).toFloat(); setSize(1, dp(10)) }
+    val customPanel = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL; visibility = View.GONE
+        setPadding(dp(20), dp(6), dp(20), dp(2))
+    }
+    fun refreshTracks() {
+        satTrack.setColors(intArrayOf(Color.HSVToColor(floatArrayOf(hsv[0], 0f, hsv[2])), Color.HSVToColor(floatArrayOf(hsv[0], 1f, hsv[2]))))
+        valTrack.setColors(intArrayOf(Color.BLACK, Color.HSVToColor(floatArrayOf(hsv[0], hsv[1], 1f))))
+        satTrack.invalidateSelf(); valTrack.invalidateSelf()
+    }
+    fun applyHsv() {
+        newCor = Color.HSVToColor(hsv)
+        previewBg.setColor(newCor)
+        corViews.forEach { v -> (v.background as GradientDrawable).setStroke(0, Color.TRANSPARENT) }
+        refreshTracks()
+    }
+    fun slider(label: String, maxValue: Int, startValue: Int, track: GradientDrawable, onChange: (Int) -> Unit): SeekBar {
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        row.addView(TextView(this).apply { text = label; textSize = 13f; setTextColor(UI_TEXT_DIM) },
+            LinearLayout.LayoutParams(dp(24), WC))
+        val sb = SeekBar(this).apply {
+            max = maxValue; progress = startValue
+            progressDrawable = track
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar?, p: Int, fromUser: Boolean) { if (fromUser) onChange(p) }
+                override fun onStartTrackingTouch(bar: SeekBar?) {}
+                override fun onStopTrackingTouch(bar: SeekBar?) {}
+            })
+        }
+        row.addView(sb, LinearLayout.LayoutParams(0, dp(32), 1f))
+        customPanel.addView(row, LinearLayout.LayoutParams(MP, WC))
+        return sb
+    }
+    val hueBar = slider("H", 359, hsv[0].toInt().coerceIn(0, 359), hueTrack) { p -> hsv[0] = p.toFloat(); applyHsv() }
+    val satBar = slider("S", 100, (hsv[1] * 100).toInt(), satTrack) { p -> hsv[1] = p / 100f; applyHsv() }
+    val valBar = slider("V", 100, (hsv[2] * 100).toInt(), valTrack) { p -> hsv[2] = p / 100f; applyHsv() }
+    refreshTracks()
+
     val corRow = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         setPadding(0, dp(10), 0, dp(4))
     }
-    val corViews = ArrayList<View>()
+    // Cor personalizada: a bolinha arco-íris (1.ª) abre/fecha os sliders H/S/V
+    val rainbow = View(this).apply {
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            gradientType = GradientDrawable.SWEEP_GRADIENT
+            setColors(hueColors)
+        }
+        contentDescription = t(R.string.custom_color)
+        setOnClickListener {
+            customPanel.visibility = if (customPanel.visibility == View.GONE) View.VISIBLE else View.GONE
+        }
+    }
+    corRow.addView(rainbow, LinearLayout.LayoutParams(dp(30), dp(30)).apply { setMargins(dp(3), 0, dp(9), 0) })
     (PALETTE_VIBRANT + PALETTE_PASTEL + PALETTE_MONOCHROME).distinct().forEach { cor ->
         val sw = View(this).apply {
             background = GradientDrawable().apply {
@@ -240,6 +301,12 @@ private fun MainActivity.categoryForm(
                 previewBg.setColor(cor)
                 corViews.forEach { v -> (v.background as GradientDrawable).setStroke(0, Color.TRANSPARENT) }
                 (it.background as GradientDrawable).setStroke(dp(2), Color.WHITE)
+                // sincroniza os sliders com a cor escolhida (fromUser=false: não dispara o listener)
+                Color.colorToHSV(cor, hsv)
+                hueBar.progress = hsv[0].toInt().coerceIn(0, 359)
+                satBar.progress = (hsv[1] * 100).toInt()
+                valBar.progress = (hsv[2] * 100).toInt()
+                refreshTracks()
             }
         }
         corViews.add(sw)
@@ -249,6 +316,7 @@ private fun MainActivity.categoryForm(
         isHorizontalScrollBarEnabled = false
         addView(corRow, LinearLayout.LayoutParams(WC, WC))   // WC: com MATCH_PARENT a paleta ficaria cortada
     }, LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(20), dp(4), dp(20), 0) })
+    panel.addView(customPanel, LinearLayout.LayoutParams(MP, WC))
 
     // Grelha de ícones (desliza)
     val iconGrid = GridLayout(this).apply { columnCount = 5; setPadding(0, dp(10), 0, dp(8)) }

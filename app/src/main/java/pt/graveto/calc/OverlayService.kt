@@ -1,0 +1,411 @@
+package pt.graveto.calc
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.graphics.Color
+import android.graphics.PixelFormat
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.provider.Settings
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowManager
+import android.widget.LinearLayout
+import android.widget.TextView
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * OverlayService — «Quick Add»: janela FLUTUANTE por cima de outras apps (08-11).
+ *
+ * - Foreground Service (tipo specialUse, notificação com ação «Fechar») + permissão
+ *   SYSTEM_ALERT_WINDOW («Sobrepor a outras apps»), pedida em Definições.
+ * - Painel compacto arrastável: 2 moedas (do país e a nossa — as do modo viagem), teclado
+ *   numérico próprio (NÃO usa o teclado do sistema: janelas flutuantes não-focáveis não
+ *   recebem IME de forma fiável), e as 4 categorias MAIS USADAS. Tocar numa categoria grava
+ *   a despesa na MESMA base da app (insertExpense) e limpa o valor.
+ * - «–» recolhe para uma bolha arrastável (toque = expande); «✕» ou a notificação fecham.
+ * - Lê taxas/moedas/categorias da base e das preferências da app — não depende de a
+ *   MainActivity estar aberta. Sem dependências externas; tudo desenhado em código.
+ */
+class OverlayService : Service() {
+
+    companion object {
+        @Volatile var running = false
+        const val ACTION_STOP = "pt.graveto.calc.action.STOP_OVERLAY"
+        private const val CHANNEL = "quick_add"
+        private const val NOTIF_ID = 4101
+
+        /** Permissão «sobrepor a outras apps» concedida? (abaixo de API 23 é implícita) */
+        fun canDraw(ctx: Context): Boolean = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(ctx)
+
+        fun start(ctx: Context) {
+            val i = Intent(ctx, OverlayService::class.java)
+            if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
+        }
+
+        fun stop(ctx: Context) { ctx.stopService(Intent(ctx, OverlayService::class.java)) }
+    }
+
+    private lateinit var wm: WindowManager
+    private val ui = Handler(Looper.getMainLooper())
+    private var panel: View? = null
+    private var bubble: View? = null
+    private lateinit var panelLp: WindowManager.LayoutParams
+    private lateinit var bubbleLp: WindowManager.LayoutParams
+
+    private val rates = HashMap<String, Double>()
+    private val customSyms = HashSet<String>()
+    private var codes = arrayOf("THB", "EUR")        // [moeda do país, a nossa]
+    private var active = 0                           // linha onde se escreve
+    private var buf = ""                             // «12,5»
+    private var cats: List<CatDef> = emptyList()
+    private val amountViews = ArrayList<TextView>()
+    private val rowBoxes = ArrayList<LinearLayout>()
+    private var statusView: TextView? = null
+    private var lastSaveAt = 0L
+
+    // ------------------------------------------------------------ ciclo de vida
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        startAsForeground()                          // 1.º: obrigatório poucos segundos após startForegroundService
+        if (!canDraw(this)) { stopSelf(); return }
+        loadData()
+        panelLp = newParams(dp(300))
+        bubbleLp = newParams(WindowManager.LayoutParams.WRAP_CONTENT)
+        val prefs = getSharedPreferences("graveto", Context.MODE_PRIVATE)
+        panelLp.x = prefs.getInt("overlayX", dp(16)); panelLp.y = prefs.getInt("overlayY", dp(140))
+        bubbleLp.x = panelLp.x; bubbleLp.y = panelLp.y
+        showPanel()
+        running = true
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) stopSelf()
+        return START_NOT_STICKY                      // não renasce sozinho: só abre por ação do utilizador
+    }
+
+    override fun onDestroy() {
+        running = false
+        ui.removeCallbacksAndMessages(null)
+        removeQuietly(panel); removeQuietly(bubble)
+        panel = null; bubble = null
+        super.onDestroy()
+    }
+
+    // ------------------------------------------------------------ notificação (obrigatória)
+    private fun startAsForeground() {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= 26) {
+            nm.createNotificationChannel(
+                NotificationChannel(CHANNEL, getString(R.string.overlay_title), NotificationManager.IMPORTANCE_LOW))
+        }
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0)
+        val stopPi = PendingIntent.getService(this, 1, Intent(this, OverlayService::class.java).setAction(ACTION_STOP), flags)
+        val openPi = PendingIntent.getActivity(this, 2, Intent(this, MainActivity::class.java), flags)
+        val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL) else Notification.Builder(this)
+        b.setSmallIcon(android.R.drawable.ic_menu_edit)
+            .setContentTitle(getString(R.string.overlay_title))
+            .setContentText(getString(R.string.overlay_notif_text))
+            .setContentIntent(openPi)
+            .setOngoing(true)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.overlay_close), stopPi)
+        val n = b.build()
+        if (Build.VERSION.SDK_INT >= 34) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        else startForeground(NOTIF_ID, n)
+    }
+
+    // ------------------------------------------------------------ dados
+    private fun loadData() {
+        val prefs = getSharedPreferences("graveto", Context.MODE_PRIVATE)
+        rates.clear(); customSyms.clear()
+        val r = prefs.getString("rates", null)
+        if (r != null) {
+            val o = JSONObject(r)
+            o.keys().forEach { rates[it] = o.getDouble(it) }
+        } else {
+            rates.putAll(mapOf("EUR" to 1.0, "THB" to 37.5, "BRL" to 6.12, "CNY" to 7.5, "LAK" to 24920.0, "USD" to 1.10, "GBP" to 0.85))
+        }
+        val arr = JSONArray(prefs.getString("customs", "[]"))
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            customSyms.add(o.getString("s"))
+            val base = rates[o.getString("b")]
+            if (base != null) rates[o.getString("s")] = base * o.getDouble("r")
+        }
+        // Par de moedas: o do modo viagem [país, nossa]; sem ele, a 1.ª não-EUR da lista + EUR.
+        val travel = prefs.getString("travelList", "")!!.split(",").filter { it.isNotBlank() }
+        if (travel.size == 2) {
+            val homeIdx = prefs.getInt("travelHomeIdx", 1).coerceIn(0, 1)
+            codes = arrayOf(travel[1 - homeIdx], travel[homeIdx])
+        } else {
+            val normal = prefs.getString("sel", "THB,EUR,BRL,CNY,LAK")!!.split(",").filter { it.isNotBlank() }
+            codes = arrayOf(normal.firstOrNull { it != "EUR" } ?: "USD", "EUR")
+        }
+        // 4 categorias mais usadas; se houver menos de 4 com registos, completa pela ordem da barra.
+        val all = loadCategoriesFromDb(this)
+        val top = ArrayList<CatDef>()
+        topCategoryNames(this, 4).forEach { nome -> all.firstOrNull { it.nome == nome }?.let { top.add(it) } }
+        for (c in all) if (top.size < 4 && top.none { it.nome == c.nome }) top.add(c)
+        cats = top
+    }
+
+    private fun conv(v: Double, from: String, to: String): Double? {
+        val a = rates[from] ?: return null
+        val b = rates[to] ?: return null
+        if (a == 0.0) return null
+        return v / a * b
+    }
+
+    private fun flagOf(c: String): String {
+        if (c == "EUR") return "\uD83C\uDDEA\uD83C\uDDFA"
+        if (c.length != 3 || c.startsWith("X") || customSyms.contains(c)) return "\uD83E\uDE99"
+        val a = 0x1F1E6 + (c[0] - 'A'); val b = 0x1F1E6 + (c[1] - 'A')
+        return String(Character.toChars(a)) + String(Character.toChars(b))
+    }
+
+    // ------------------------------------------------------------ janelas
+    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
+    private fun overlayType(): Int =
+        if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else legacyType()
+
+    @Suppress("DEPRECATION")
+    private fun legacyType(): Int = WindowManager.LayoutParams.TYPE_PHONE
+
+    private fun newParams(width: Int): WindowManager.LayoutParams {
+        val p = WindowManager.LayoutParams(
+            width, WindowManager.LayoutParams.WRAP_CONTENT, overlayType(),
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            PixelFormat.TRANSLUCENT)
+        p.gravity = Gravity.TOP or Gravity.START
+        return p
+    }
+
+    private fun rounded(color: Int, radiusDp: Int): GradientDrawable =
+        GradientDrawable().apply { setColor(color); cornerRadius = dp(radiusDp).toFloat() }
+
+    private fun removeQuietly(v: View?) {
+        if (v == null) return
+        try { wm.removeView(v) } catch (e: Exception) { /* já removida */ }
+    }
+
+    private fun savePos(lp: WindowManager.LayoutParams) {
+        getSharedPreferences("graveto", Context.MODE_PRIVATE).edit()
+            .putInt("overlayX", lp.x).putInt("overlayY", lp.y).apply()
+    }
+
+    /** Arrasta a janela [target] ao mexer em [handle]; um toque sem mexer chama [onTap]. */
+    private fun attachDrag(handle: View, target: View, lp: WindowManager.LayoutParams, onTap: (() -> Unit)?) {
+        var startX = 0; var startY = 0
+        var downX = 0f; var downY = 0f
+        var moved = false
+        handle.setOnTouchListener { _, ev ->
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    startX = lp.x; startY = lp.y; downX = ev.rawX; downY = ev.rawY; moved = false; true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = (ev.rawX - downX).toInt(); val dy = (ev.rawY - downY).toInt()
+                    if (!moved && (Math.abs(dx) > dp(4) || Math.abs(dy) > dp(4))) moved = true
+                    if (moved) {
+                        lp.x = startX + dx; lp.y = startY + dy
+                        try { wm.updateViewLayout(target, lp) } catch (e: Exception) { /* janela já removida */ }
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (moved) savePos(lp) else onTap?.invoke()
+                    true
+                }
+                else -> true
+            }
+        }
+    }
+
+    private fun showPanel() {
+        removeQuietly(bubble); bubble = null
+        panelLp.x = bubbleLp.x; panelLp.y = bubbleLp.y
+        val v = buildPanel()
+        panel = v
+        try { wm.addView(v, panelLp) } catch (e: Exception) { stopSelf(); return }
+        refresh()
+    }
+
+    private fun showBubble() {
+        removeQuietly(panel); panel = null
+        bubbleLp.x = panelLp.x; bubbleLp.y = panelLp.y
+        val b = TextView(this).apply {
+            text = "+"; textSize = 26f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            setTypeface(typeface, Typeface.BOLD)
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xFF34C759.toInt()) }
+            elevation = dp(8).toFloat()
+            minWidth = dp(52); minHeight = dp(52)
+        }
+        bubble = b
+        attachDrag(b, b, bubbleLp) { showPanel() }   // toque = expandir
+        try { wm.addView(b, bubbleLp) } catch (e: Exception) { stopSelf() }
+    }
+
+    private fun headButton(label: String, onClick: () -> Unit): TextView = TextView(this).apply {
+        text = label; textSize = 16f; setTextColor(0xB3FFFFFF.toInt()); gravity = Gravity.CENTER
+        setOnClickListener { onClick() }
+    }
+
+    private fun buildPanel(): View {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(0xF21C1C20.toInt(), 18)
+            setPadding(dp(10), dp(4), dp(10), dp(10))
+            elevation = dp(10).toFloat()
+        }
+        // Cabeçalho: arrastar + recolher + fechar
+        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val status = TextView(this).apply {
+            text = getString(R.string.overlay_title); textSize = 12f; setTextColor(0xB3FFFFFF.toInt())
+            setSingleLine(); gravity = Gravity.CENTER_VERTICAL
+        }
+        statusView = status
+        head.addView(status, LinearLayout.LayoutParams(0, dp(34), 1f))
+        head.addView(headButton("–") { showBubble() }, LinearLayout.LayoutParams(dp(36), dp(34)))
+        head.addView(headButton("✕") { stopSelf() }, LinearLayout.LayoutParams(dp(36), dp(34)))
+        box.addView(head, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(34)))
+        attachDrag(status, box, panelLp, null)
+
+        // Duas moedas: tocar escolhe onde se escreve; a outra mostra o valor convertido
+        amountViews.clear(); rowBoxes.clear()
+        for (k in 0..1) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(10), 0, dp(10), 0)
+                setOnClickListener { active = k; refresh() }
+            }
+            row.addView(TextView(this).apply { text = flagOf(codes[k]); textSize = 20f })
+            row.addView(TextView(this).apply {
+                text = codes[k]; textSize = 14f; setTextColor(Color.WHITE)
+                setTypeface(typeface, Typeface.BOLD); setPadding(dp(8), 0, dp(8), 0)
+            })
+            val amt = TextView(this).apply {
+                textSize = 20f; setTextColor(Color.WHITE); setTypeface(typeface, Typeface.BOLD)
+                gravity = Gravity.END or Gravity.CENTER_VERTICAL; setSingleLine()
+            }
+            row.addView(amt, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+            amountViews.add(amt); rowBoxes.add(row)
+            box.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)).apply { topMargin = dp(4) })
+        }
+
+        // Teclado numérico compacto 3x4
+        val keys = listOf("7", "8", "9", "4", "5", "6", "1", "2", "3", ",", "0", "⌫")
+        for (r in 0 until 4) {
+            val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            for (c in 0 until 3) {
+                val label = keys[r * 3 + c]
+                val key = TextView(this).apply {
+                    text = label; textSize = 17f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                    background = rounded(0xFF2C2C34.toInt(), 10)
+                    setOnClickListener { onKey(label) }
+                    if (label == "⌫") setOnLongClickListener { buf = ""; refresh(); true }
+                }
+                line.addView(key, LinearLayout.LayoutParams(0, dp(38), 1f).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) })
+            }
+            box.addView(line, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = if (r == 0) dp(6) else 0
+            })
+        }
+
+        // 4 categorias mais usadas
+        val catRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        for (cat in cats) {
+            val cell = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(0, dp(4), 0, 0)
+                setOnClickListener { save(cat) }
+            }
+            cell.addView(CatGlyphView(this).apply {
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(cat.cor) }
+                icon = cat.icon
+                glyphColor = 0xFF1B1E24.toInt(); glyphScale = 0.6f
+            }, LinearLayout.LayoutParams(dp(42), dp(42)))
+            cell.addView(TextView(this).apply {
+                text = cat.nome; textSize = 10f; setTextColor(0xFFDDDDDD.toInt()); gravity = Gravity.CENTER
+                setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            catRow.addView(cell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        box.addView(catRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(6)
+        })
+        return box
+    }
+
+    // ------------------------------------------------------------ lógica
+    private fun amount(): Double? = buf.replace(',', '.').toDoubleOrNull()
+
+    private fun onKey(k: String) {
+        when (k) {
+            "⌫" -> { if (buf.isNotEmpty()) buf = buf.dropLast(1) }
+            "," -> { if (!buf.contains(",")) buf = if (buf.isEmpty()) "0," else "$buf," }
+            else -> {
+                val dec = buf.indexOf(',')
+                if (dec >= 0) { if (buf.length - dec - 1 < 2) buf += k }      // máx. 2 casas decimais
+                else if (buf == "0") buf = k                                  // sem zeros à esquerda
+                else if (buf.length < 9) buf += k
+            }
+        }
+        refresh()
+    }
+
+    private fun refresh() {
+        val v = amount() ?: 0.0
+        for (k in 0..1) {
+            if (k >= amountViews.size) return
+            val isActive = k == active
+            rowBoxes[k].background = rounded(if (isActive) 0xFF1E4C9A.toInt() else 0xFF2A2A31.toInt(), 12)
+            amountViews[k].text = if (isActive) {
+                if (buf.isEmpty()) "0" else buf
+            } else {
+                val c = conv(v, codes[active], codes[k])
+                if (c == null) "—" else AmountEditing.display(c)
+            }
+        }
+    }
+
+    private fun flash(msg: String, good: Boolean) {
+        val st = statusView ?: return
+        st.text = msg
+        st.setTextColor(if (good) 0xFF34C759.toInt() else 0xFFFF9F43.toInt())
+        ui.removeCallbacksAndMessages(null)
+        ui.postDelayed({
+            st.text = getString(R.string.overlay_title); st.setTextColor(0xB3FFFFFF.toInt())
+        }, 1800)
+    }
+
+    private fun save(cat: CatDef) {
+        val now = System.currentTimeMillis()
+        if (now - lastSaveAt < 400) return                       // debounce: toque duplo acidental
+        val v = amount()
+        if (v == null || v == 0.0) { flash(getString(R.string.enter_amount_first), false); return }
+        val code = codes[active]
+        val eur = if (code == "EUR") null else conv(v, code, "EUR")?.takeIf { it.isFinite() }   // taxa do MOMENTO
+        if (insertExpense(this, now, v, code, cat.nome, "", eur)) {
+            lastSaveAt = now
+            flash(getString(R.string.overlay_saved, AmountEditing.display(v), code, cat.nome), true)
+            buf = ""
+            refresh()
+        } else flash(getString(R.string.ui_049), false)
+    }
+}

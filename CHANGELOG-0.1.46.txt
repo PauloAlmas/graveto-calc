@@ -1,0 +1,35 @@
+GRAVETO CALC 0.1.46 (vc77) - 2026-11-08
+=======================================
+Continuacao da 0.1.45. TAMBEM NAO COMPILADA (sem Gradle/SDK no ambiente): verificada por
+leitura e scripts (chavetas, textos PT/EN em falta, duplicados, sintaxe dos icones).
+Nao foi adicionada NENHUMA dependencia ao build.gradle nem nenhum recurso novo alem de
+textos (strings) e manifesto - os ids dos drawables guardados na base ficam estaveis.
+
+1. REORDENAR MOEDAS (modo viagem)  [CurrencyListComponent.kt, TravelMode.kt, DatabaseModule.kt]
+   - A lista de moedas NAO e RecyclerView (sao vistas construidas em codigo com um arrasto
+     proprio, long press na bandeira/nome). Em vez de reescrever, o arrasto passou a funcionar
+     tambem em modo viagem. A ordem persiste (prefs "travelList"; ver saveState).
+   - "Pais" e "nossa" seguem a IDENTIDADE (travelHomeIdx), nao a posicao: trocar as linhas
+     nao troca os papeis nas definicoes do modo viagem.
+2. REORDENAR CATEGORIAS (barra)  [ActionBarComponent.kt, MainActivity.kt]
+   - Long press numa categoria = modo arrasto (icone sobe, vizinhos afastam-se); ao largar,
+     a ordem e gravada na base (saveCategories) e a barra e refeita. Largar SEM arrastar abre a
+     edicao, como antes. Durante o arrasto os gestos globais ficam desligados (barDragging).
+3. SWIPE ESQUERDO -> HISTORICO  [MainActivity.dispatchTouchEvent, modo 5]
+   - Deslizar o ecra principal para a esquerda (>= 22% da largura) abre a folha do Historico.
+     As Taxas continuam no icone % e no menu; nas Taxas, deslizar para a direita volta ao Conversor.
+4. AJUDA (?)  [CalculatorScreen.kt, HelpSheet.kt]
+   - Icone ? na barra de cima (os icones da direita passaram a 38dp para caberem 4) -> folha com
+     8 seccoes explicativas (strings help_*).
+5. GESTAO DE CATEGORIAS  [EditCategoriesScreen.kt, CatGlyphs.kt]
+   - Seletor de cor HSV (bolinha arco-iris abre sliders H/S/V com pre-visualizacao viva), alem das
+     paletas. Biblioteca de icones expandida de 27 para 51 seletores (+24 desenhados em codigo).
+   - NAO se usou Material Icons Extended nem biblioteca de color picker: sao Compose/recursos e
+     deslocariam os ids de drawable guardados na base. Guardar atualiza a barra principal de imediato.
+6. JANELA FLUTUANTE (Quick Add)  [OverlayService.kt, OverlayControl.kt, AndroidManifest.xml]
+   - Foreground Service (specialUse) + SYSTEM_ALERT_WINDOW. Painel arrastavel com 2 moedas (as do
+     modo viagem), teclado numerico proprio (sem IME) e as 4 categorias mais usadas; grava na mesma base
+     (insertExpense). "-" recolhe numa bolha; X e a notificacao fecham. Liga em Definicoes; sem permissao
+     abre o ecra do sistema e liga sozinha ao voltar. Android 13+: pede POST_NOTIFICATIONS.
+
+TESTES: CatGlyphsTest atualizado (55 icones). Os 7 testes do CI nao foram alterados.

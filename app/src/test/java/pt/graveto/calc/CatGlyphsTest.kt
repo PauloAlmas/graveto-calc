@@ -32,15 +32,15 @@ class CatGlyphsTest {
     }
 
     @Test
-    fun existemTrintaEUmIcones() {
-        assertEquals(31, CatGlyphs.allSpecsForTest().size)
+    fun existemCinquentaECincoIcones() {
+        assertEquals(55, CatGlyphs.allSpecsForTest().size)
     }
 
     @Test
     fun iconesNovosNaoColidemComIdsDeRecursos() {
         // ids de recursos Android são >= 0x7f000000; as chaves novas ficam muito abaixo
         for (k in listOf(CatGlyphs.CAR, CatGlyphs.SCOOTER, CatGlyphs.BOAT, CatGlyphs.FUEL,
-            CatGlyphs.GIFT, CatGlyphs.PHONE, CatGlyphs.BED, CatGlyphs.BEER, CatGlyphs.TRASH))
+            CatGlyphs.GIFT, CatGlyphs.PHONE, CatGlyphs.BED, CatGlyphs.BEER, CatGlyphs.TRASH, CatGlyphs.WIFI))
             assertTrue(k < 0x7f000000)
     }
 }

@@ -5,7 +5,9 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -25,8 +27,10 @@ import android.widget.TextView
  * lista aprovada, a UI fica igual até à 1.ª edição. Slots 0-6 = primeiras 7
  * categorias (ordem editável); 7 = Lápis → modal «Adicionar nota»; 8 = «+»
  * sem ação de toque (o «+» verde pedido vive dentro do editor).
- * LONG PRESS: num ícone de CATEGORIA abre a folha de EDIÇÃO dessa categoria
- * (cor/ícone pré-selecionados); nas 3 ações mantém o editor geral (vc73).
+ * LONG PRESS num ícone de CATEGORIA (08-11): entra no MODO ARRASTO — o ícone «levanta»,
+ * segue o dedo na horizontal, os vizinhos afastam-se, e ao LARGAR a nova ordem fica gravada
+ * na base e a barra refaz-se. Largar SEM arrastar abre a folha de EDIÇÃO (cor/ícone), como
+ * antes. Nas 3 ações (Lápis/grelha/+) o long press mantém o editor geral (vc73).
  */
 
 internal fun MainActivity.buildActionBar(): View {
@@ -42,10 +46,13 @@ internal fun MainActivity.buildActionBar(): View {
 }
 
 internal fun MainActivity.refreshActionBar() {
+    barDragging = false   // rede de segurança: nunca deixar o modo arrasto «preso» se a barra for refeita
     actionBar?.let { it.removeAllViews(); fillActionBar(it) }
 }
 
 private fun MainActivity.fillActionBar(bar: LinearLayout) {
+    val catSlots = ArrayList<FrameLayout>()   // só os slots de CATEGORIA (índice = posição no modelo)
+    bar.clipChildren = false
     for (i in 0 until 10) {   // 7 categorias + Lápis + ⊞ (Todas) + «+» (Nova categoria) — Paulo 06-11
         // Slots 0-6: primeiras 7 categorias do modelo (ordem editável no editor);
         // 7 = Lápis (nota), 8 = «+» (o «+» verde pedido vive DENTRO do editor).
@@ -58,6 +65,9 @@ private fun MainActivity.fillActionBar(bar: LinearLayout) {
         }
         val cat = if (i < 7) categories.getOrNull(i) else null
         val slot = FrameLayout(this)
+        var dragging = false     // modo arrasto ativo (long press numa categoria)
+        var startRawX = 0f
+        var dragTo = i
         val circle = CatGlyphView(this).apply {
             addTapRipple()
             when {
@@ -135,12 +145,60 @@ private fun MainActivity.fillActionBar(bar: LinearLayout) {
             // Nas 3 ações (Lápis/grelha/+) mantém o editor geral de categorias.
             setOnLongClickListener {
                 if (haptic) it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                if (i < 7 && cat != null) showEditCategoryDialog(i) else openCategoryEditor()
+                if (i < 7 && cat != null) {
+                    // Categoria: arrastar para reordenar (largar sem mexer = editar; ver o touch do slot)
+                    dragging = true; dragTo = i; barDragging = true
+                    slot.parent?.requestDisallowInterceptTouchEvent(true)
+                    slot.translationZ = dp(6).toFloat()
+                    slot.animate().scaleX(1.18f).scaleY(1.18f).setDuration(120).start()
+                    showAnchorTip(it, t(R.string.bar_drag_hint))
+                } else openCategoryEditor()
                 true
             }
         }
         // Tamanho inicial; o diâmetro REAL é ajustado ao layout (listener abaixo).
         slot.addView(circle, FrameLayout.LayoutParams(dp(43), dp(43), Gravity.CENTER))
+        if (cat != null) catSlots.add(slot)
+        if (cat != null) {
+            // O alvo do toque é a BOLA (filha do slot): o listener tem de ir nas duas vistas.
+            val dragTouch = View.OnTouchListener { _, ev ->
+                when (ev.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> { startRawX = ev.rawX; false }   // não consome: toque/long press seguem normais
+                    MotionEvent.ACTION_MOVE -> if (dragging) {
+                        val dx = ev.rawX - startRawX
+                        slot.translationX = dx
+                        val w = slot.width.toFloat().coerceAtLeast(1f)
+                        dragTo = (i + Math.round(dx / w)).coerceIn(0, catSlots.size - 1)
+                        catSlots.forEachIndexed { j, other ->
+                            if (other !== slot) other.translationX = when {
+                                dragTo > i && j in (i + 1)..dragTo -> -w          // os vizinhos afastam-se
+                                dragTo < i && j in dragTo until i -> w
+                                else -> 0f
+                            }
+                        }
+                        true
+                    } else false
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (dragging) {
+                        dragging = false; barDragging = false
+                        slot.parent?.requestDisallowInterceptTouchEvent(false)
+                        val up = ev.actionMasked == MotionEvent.ACTION_UP
+                        val moved = Math.abs(ev.rawX - startRawX) > ViewConfiguration.get(this).scaledTouchSlop
+                        val to = dragTo
+                        if (up && moved && to != i && i in categories.indices && to in categories.indices) {
+                            val c = categories.removeAt(i)
+                            categories.add(to, c)
+                            saveCategories()                    // nova ordem na BASE ao largar
+                        }
+                        slot.post { refreshActionBar() }        // refaz a barra: posições e escalas repostas
+                        if (up && !moved && i in categories.indices) showEditCategoryDialog(i)   // largou sem arrastar: editar
+                        true
+                    } else false
+                    else -> dragging
+                }
+            }
+            circle.setOnTouchListener(dragTouch)
+            slot.setOnTouchListener(dragTouch)
+        }
         // vc74: alvo de toque = SLOT INTEIRO (qualquer pixel do quadrado:
         // ícone, texto, espaço em branco) — delega nos listeners da bola.
         slot.setOnClickListener { circle.performClick() }

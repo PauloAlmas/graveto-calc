@@ -235,7 +235,7 @@ class UiFlowTest {
         val act = novaMainActivity()
         val bar = topBar(act)
         val icons = allViews(bar).filterIsInstance<TopIcon>()
-        assertEquals(3, icons.size)                        // ≡ + ⇄ + % (⋮ saiu p/ o drawer, vc59)
+        assertEquals(5, icons.size)                        // ≡ + ? + ✈ + partilhar + % (⋮ saiu p/ o drawer, vc59)
         val title = allViews(bar).filterIsInstance<TextView>().map { it.text.toString() }
         assertEquals(listOf("Graveto Calc"), title)        // nome centrado, sem «Save…»
         assertFalse(act.onConverter.let { false })         // sanidade: começa no conversor
