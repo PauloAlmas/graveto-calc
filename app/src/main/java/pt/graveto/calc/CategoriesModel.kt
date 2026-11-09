@@ -31,7 +31,14 @@ internal val CAT_ICONS = intArrayOf(
     R.drawable.ic_cat_zticket, R.drawable.ic_cat_zplate, R.drawable.ic_cat_zexchange,
     // ícones novos (desenhados em código, chaves estáveis 9001+ — ver CatGlyphs.kt)
     CatGlyphs.CAR, CatGlyphs.SCOOTER, CatGlyphs.BOAT, CatGlyphs.FUEL,
-    CatGlyphs.GIFT, CatGlyphs.PHONE, CatGlyphs.BED, CatGlyphs.BEER)
+    CatGlyphs.GIFT, CatGlyphs.PHONE, CatGlyphs.BED, CatGlyphs.BEER,
+    // biblioteca expandida (08-11)
+    CatGlyphs.GYM, CatGlyphs.BOOK, CatGlyphs.MUSIC, CatGlyphs.FILM,
+    CatGlyphs.PILL, CatGlyphs.HEART, CatGlyphs.PAW, CatGlyphs.HAMMER,
+    CatGlyphs.SCISSORS, CatGlyphs.UMBRELLA, CatGlyphs.SUN, CatGlyphs.MOUNTAIN,
+    CatGlyphs.BIKE, CatGlyphs.TRAIN, CatGlyphs.CARD, CatGlyphs.WALLET,
+    CatGlyphs.BRIEFCASE, CatGlyphs.LAPTOP, CatGlyphs.GAMEPAD, CatGlyphs.STORE,
+    CatGlyphs.TOOTH, CatGlyphs.MARTINI, CatGlyphs.ICECREAM, CatGlyphs.WIFI)
 
 /** Ícones de ferramentas excluídos do seletor. Categorias antigas do utilizador
  * não são apagadas nem filtradas só por usarem estes ícones. */

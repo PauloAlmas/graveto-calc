@@ -187,6 +187,11 @@ internal fun MainActivity.settingsDialog() {
         wrap.addView(uiDivider(), LinearLayout.LayoutParams(MP, 1))
         wrap.addView(uiSwitchRow(t(R.string.ui_028), haptic) { on -> haptic = on; saveState() },
             LinearLayout.LayoutParams(MP, WC))
+        wrap.addView(uiDivider(), LinearLayout.LayoutParams(MP, 1))
+        // Janela flutuante «Quick Add» (por cima de outras apps; precisa da permissão do sistema)
+        wrap.addView(uiSwitchRow(t(R.string.overlay_setting), OverlayService.running) { on ->
+            closeSheet(); toggleOverlay(on)
+        }, LinearLayout.LayoutParams(MP, WC))
         wrap.addView(uiSection(t(R.string.settings_more)), LinearLayout.LayoutParams(MP, WC))
         val rows = listOf(
             Triple(t(R.string.ui_024), null as String?, { refresh() }),

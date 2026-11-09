@@ -53,6 +53,9 @@ class MainActivity : Activity() {
     internal var travelMode = false
     internal var normalSel = 0                  // linha selecionada do modo normal enquanto em viagem
     internal var travelSel = 0                  // linha selecionada do modo viagem enquanto em normal
+    internal var travelHomeIdx = 1              // posição da «nossa moeda» no par de viagem (0/1): acompanha o arrasto
+    internal var barDragging = false            // a arrastar uma categoria na barra: sem gestos globais por baixo
+    internal var overlayPending = false         // à espera da permissão «sobrepor outras apps» (Definições do sistema)
     internal var lastRowTapAt = 0L              // duplo toque numa linha (CurrencyListComponent)
     internal var lastRowTapIdx = -1
     internal var pulse: ValueAnimator? = null
@@ -167,6 +170,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         window.decorView.post { hideAmountKeyboard() }
+        resumeOverlayIfPending()          // voltou do ecrã «Sobrepor a outras apps»?
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -211,8 +215,8 @@ class MainActivity : Activity() {
     internal var editorScrim: View? = null
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        // Editor de categorias aberto: nada de gestos globais por baixo
-        if (editorSheet != null) return super.dispatchTouchEvent(ev)
+        // Editor de categorias aberto / categoria a ser arrastada na barra: nada de gestos globais
+        if (editorSheet != null || barDragging) return super.dispatchTouchEvent(ev)
         if (sheet != null) {
             val sh = sheet!!
             val rect = android.graphics.Rect()
@@ -266,7 +270,7 @@ class MainActivity : Activity() {
                         drawer != null && dx < 0 -> 4
                         drawer != null -> 0
                         onConverter && dx > 0 && gestureRow != null -> 3
-                        onConverter && dx < 0 -> 1
+                        onConverter && dx < 0 -> 5      // 08-11: esquerda no Conversor abre o HISTÓRICO (antes: Taxas)
                         !onConverter && dx > 0 -> 2
                         else -> 0
                     }
@@ -285,9 +289,10 @@ class MainActivity : Activity() {
                     }
                 }
                 if (gestureMode != 0) {
-                    gestureDistance = if (gestureMode == 1 || gestureMode == 4) dx.coerceIn(-width,0f) else dx.coerceIn(0f,width)
+                    gestureDistance = if (gestureMode == 1 || gestureMode == 4 || gestureMode == 5) dx.coerceIn(-width,0f) else dx.coerceIn(0f,width)
                     movingView?.translationX = gestureDistance
                     when (gestureMode) {
+                        5 -> convView.translationX = gestureDistance * 0.3f      // resistência: só dá a sensação do puxão
                         1 -> ratesScroll.translationX = width + gestureDistance
                         2 -> convView.translationX = -width + gestureDistance
                         3 -> drawer?.translationX = -width + gestureDistance
@@ -301,6 +306,18 @@ class MainActivity : Activity() {
                 // if (ev.actionMasked == MotionEvent.ACTION_UP && gestureMode == 0 && sheetTapTrigger(ev)) return true
                 if (gestureMode != 0) {
                     val mode = gestureMode; val width = gestureWidth
+                    if (mode == 5) {
+                        // Swipe esquerdo no Conversor → folha do Histórico (>= 22% da largura, só no UP).
+                        gestureMode = 0
+                        val pulled = (downX - ev.x).coerceIn(0f, width)
+                        val open = ev.actionMasked == MotionEvent.ACTION_UP && pulled >= width * 0.22f
+                        convView.animate().translationX(0f).setDuration(160).start()
+                        if (open) {
+                            if (haptic) convView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                            showHistorySheet()
+                        }
+                        return true
+                    }
                     val releaseDx = ev.x - downX
                     gestureDistance = if (mode == 1 || mode == 4) releaseDx.coerceIn(-width,0f) else releaseDx.coerceIn(0f,width)
                     val commit = GestureThreshold.completes(gestureDistance, width, ev.actionMasked == MotionEvent.ACTION_CANCEL)

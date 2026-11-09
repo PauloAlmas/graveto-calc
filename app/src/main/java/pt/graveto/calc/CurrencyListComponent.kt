@@ -180,8 +180,9 @@ internal fun MainActivity.renderConverter() {
         // Zona de arrasto: bandeira + nome (nunca o valor — preserva editor/lupa/select).
         // Tocar na bandeira/nome também seleciona (e conta para o duplo toque).
         for (grip in listOf(flagView, rowTitle)) grip.setOnClickListener { rowTap(i) }
-        // Em modo viagem (só 2 linhas: país + nossa) não há reordenação.
-        if (!travelMode) for (grip in listOf(flagView, rowTitle)) {
+        // Arrastar = reordenar (long press na bandeira/nome). Em modo viagem (2 linhas) troca a
+        // ordem e a identidade país/nossa acompanha (travelHomeIdx); a ordem é persistida.
+        for (grip in listOf(flagView, rowTitle)) {
             grip.setOnLongClickListener {
                 if (dragIdx < 0) {
                     dragIdx = i; dragTarget = i; rowH = row.height
@@ -218,6 +219,7 @@ internal fun MainActivity.renderConverter() {
                                 val selCode = selected[sel]              // a MOEDA selecionada mantém-se (identidade, não índice)
                                 val moved = selected.removeAt(from)
                                 selected.add(to, moved)
+                                if (travelMode && selected.size == 2) travelHomeIdx = 1 - travelHomeIdx
                                 sel = selected.indexOf(selCode).coerceAtLeast(0)
                                 saveState()                              // persiste ordem na BASE (kv.sel) + espelho legado
                             }

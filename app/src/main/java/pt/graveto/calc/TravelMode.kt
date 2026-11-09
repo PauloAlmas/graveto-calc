@@ -26,6 +26,7 @@ internal fun MainActivity.ensureTravelPair() {
     travelSelected.clear()
     travelSelected.add(dest)
     travelSelected.add(home)
+    travelHomeIdx = 1                       // [país, nossa]; o arrasto das linhas troca-o (CurrencyListComponent)
 }
 
 /** Ícone do topo: ✈ (liga/desliga) no Conversor; ⇄ (voltar) nas Taxas. */
@@ -70,19 +71,22 @@ internal fun MainActivity.travelSettingsSheet() {
         wrap.addView(uiSwitchRow(t(R.string.travel_mode), travelMode) { on -> setTravelMode(on) },
             LinearLayout.LayoutParams(MP, WC))
         wrap.addView(uiDivider(), LinearLayout.LayoutParams(MP, 1))
-        wrap.addView(uiRow(t(R.string.travel_country), flag(travelSelected[0]) + " " + travelSelected[0]) {
-            chooseTravelSlot(0)
+        // «país» e «nossa» seguem a IDENTIDADE (travelHomeIdx), não a posição: se arrastares as
+        // linhas para trocar a ordem, continuam a ser a moeda certa.
+        val countryIdx = 1 - travelHomeIdx
+        wrap.addView(uiRow(t(R.string.travel_country), flag(travelSelected[countryIdx]) + " " + travelSelected[countryIdx]) {
+            chooseTravelSlot(countryIdx)
         }, LinearLayout.LayoutParams(MP, WC))
         wrap.addView(uiDivider(), LinearLayout.LayoutParams(MP, 1))
-        wrap.addView(uiRow(t(R.string.travel_home), flag(travelSelected[1]) + " " + travelSelected[1]) {
-            chooseTravelSlot(1)
+        wrap.addView(uiRow(t(R.string.travel_home), flag(travelSelected[travelHomeIdx]) + " " + travelSelected[travelHomeIdx]) {
+            chooseTravelSlot(travelHomeIdx)
         }, LinearLayout.LayoutParams(MP, WC))
     }
 }
 
 private fun MainActivity.chooseTravelSlot(slot: Int) {
     closeSheet()
-    val title = t(if (slot == 0) R.string.travel_country else R.string.travel_home)
+    val title = t(if (slot == travelHomeIdx) R.string.travel_home else R.string.travel_country)
     pick(title) { code ->
         ensureTravelPair()
         travelSelected[slot] = code

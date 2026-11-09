@@ -38,6 +38,31 @@ internal object CatGlyphs {
     const val PHONE = 9006
     const val BED = 9007
     const val BEER = 9008
+    // biblioteca expandida (08-11): 24 ícones novos, também desenhados em código
+    const val GYM = 9009
+    const val BOOK = 9010
+    const val MUSIC = 9011
+    const val FILM = 9012
+    const val PILL = 9013
+    const val HEART = 9014
+    const val PAW = 9015
+    const val HAMMER = 9016
+    const val SCISSORS = 9017
+    const val UMBRELLA = 9018
+    const val SUN = 9019
+    const val MOUNTAIN = 9020
+    const val BIKE = 9021
+    const val TRAIN = 9022
+    const val CARD = 9023
+    const val WALLET = 9024
+    const val BRIEFCASE = 9025
+    const val LAPTOP = 9026
+    const val GAMEPAD = 9027
+    const val STORE = 9028
+    const val TOOTH = 9029
+    const val MARTINI = 9030
+    const val ICECREAM = 9031
+    const val WIFI = 9032
     // ferramenta (fora do seletor): caixote do «apagar» no Histórico
     const val TRASH = 9101
 
@@ -70,6 +95,30 @@ internal object CatGlyphs {
     private const val G_GIFT = "R 4 10 20 20.5 1.8;R 3 6.8 21 10 1.4;L 12 6.8 12 20.5;Y 12 6.8 10.92 6.75 9.93 6.62 9.06 6.39 8.32 6.07 7.75 5.68 7.36 5.2 7.17 4.64 7.2 4 7.53 3.58 8.03 3.37 8.67 3.37 9.38 3.6 10.11 4.05 10.83 4.73 11.47 5.65 12 6.8;Y 12 6.8 13.08 6.75 14.07 6.62 14.94 6.39 15.67 6.07 16.25 5.68 16.64 5.2 16.83 4.64 16.8 4 16.47 3.58 15.97 3.37 15.33 3.37 14.62 3.6 13.89 4.05 13.17 4.73 12.53 5.65 12 6.8"
     private const val G_PHONE = "R 6.5 2.5 17.5 21.5 2.6;L 10.5 5.6 13.5 5.6;C 12 18.6 1"
     private const val G_BED = "L 3 5 3 20;L 3 16 21 16;L 21 16 21 20;Y 3 12 21 12 21 16;R 5.5 7.8 10.5 12 1.6"
+    private const val G_GYM = "L 8 12 16 12;R 4.5 7 8 17 1.4;R 16 7 19.5 17 1.4;L 2.5 10 2.5 14;L 21.5 10 21.5 14"
+    private const val G_BOOK = "Y 12 6.8 8 4.8 3.5 5.6 3.5 18.6 8 17.8 12 20;Y 12 6.8 16 4.8 20.5 5.6 20.5 18.6 16 17.8 12 20;L 12 6.8 12 20"
+    private const val G_MUSIC = "Y 9 17.5 9 5.5 19 3.5 19 15.5;L 9 9.5 19 7.5;O 6.6 17.8 2.6;O 16.6 15.8 2.6"
+    private const val G_FILM = "R 3.5 10 20.5 20.5 2;Z 3.5 6 20.5 6 20.5 10 3.5 10;L 8.5 6 6.5 10;L 13.5 6 11.5 10;L 18.5 6 16.5 10"
+    private const val G_PILL = "Z 11.17 18.77 18.77 11.17 19.68 9.81 20 8.2 19.68 6.59 18.77 5.23 17.41 4.32 15.8 4 14.19 4.32 12.83 5.23 5.23 12.83 4.32 14.19 4 15.8 4.32 17.41 5.23 18.77 6.59 19.68 8.2 20 9.81 19.68 11.17 18.77;L 9.2 9.2 14.8 14.8"
+    private const val G_HEART = "Z 12 20.5 9.92 18.89 8.17 17.32 6.73 15.79 5.61 14.31 4.77 12.9 4.23 11.55 3.95 10.28 3.93 9.09 4.15 7.98 4.62 6.98 5.3 6.08 6.2 5.3 7.1 4.75 7.98 4.45 8.83 4.39 9.62 4.54 10.36 4.89 11.01 5.43 11.56 6.14 12 7 12.44 6.14 12.99 5.43 13.64 4.89 14.38 4.54 15.17 4.39 16.02 4.45 16.9 4.75 17.8 5.3 18.7 6.08 19.38 6.98 19.85 7.98 20.07 9.09 20.05 10.28 19.77 11.55 19.23 12.9 18.39 14.31 17.27 15.79 15.83 17.32 14.08 18.89 12 20.5"
+    private const val G_PAW = "C 6.8 10.2 1.8;C 10.4 6.2 1.9;C 15 6.2 1.9;C 18.6 10.2 1.8;Z 12 11.2 10.88 11.35 9.82 11.77 8.85 12.43 8.03 13.29 7.4 14.31 7.02 15.46 6.94 16.7 7.2 18 7.78 18.92 8.49 19.38 9.3 19.5 10.18 19.42 11.09 19.28 12 19.2 12.91 19.28 13.82 19.42 14.7 19.5 15.51 19.38 16.22 18.92 16.8 18 17.06 16.7 16.98 15.46 16.6 14.31 15.97 13.29 15.15 12.43 14.18 11.77 13.12 11.35 12 11.2"
+    private const val G_HAMMER = "L 4.8 19.6 13.6 10.8;Z 11.2 3.6 20.4 12.8 17.2 16 8 6.8"
+    private const val G_SCISSORS = "O 6.8 17.6 2.7;O 17.2 17.6 2.7;L 8.8 15.7 18.5 3.8;L 15.2 15.7 5.5 3.8"
+    private const val G_UMBRELLA = "Z 3 12 3.31 9.67 4.21 7.5 5.64 5.64 7.5 4.21 9.67 3.31 12 3 14.33 3.31 16.5 4.21 18.36 5.64 19.79 7.5 20.69 9.67 21 12;Y 12 12 12 18.6;Y 12 18.6 11.73 19.6 11 20.33 10 20.6 9 20.33 8.27 19.6 8 18.6"
+    private const val G_SUN = "O 12 12 4.2;L 12 2.5 12 5;L 12 19 12 21.5;L 2.5 12 5 12;L 19 12 21.5 12;L 5.3 5.3 7.1 7.1;L 16.9 16.9 18.7 18.7;L 5.3 18.7 7.1 16.9;L 16.9 7.1 18.7 5.3"
+    private const val G_MOUNTAIN = "Z 2.5 19.5 9 7.5 13 14.2 15.5 10.5 21.5 19.5"
+    private const val G_BIKE = "O 5.6 16 3.6;O 18.4 16 3.6;Y 5.6 16 10 9.4 16 9.4 18.4 16;Y 10 9.4 12.6 16 5.6 16;Y 14.2 6.2 16.8 6.2 16 9.4;L 8.4 8 11.4 8"
+    private const val G_TRAIN = "R 5.5 3 18.5 17 3.5;R 8 6 16 11 1.2;C 9.2 14.2 1;C 14.8 14.2 1;L 8.5 17 6.2 21;L 15.5 17 17.8 21"
+    private const val G_CARD = "R 2.5 5.5 21.5 18.5 2.6;L 2.5 10 21.5 10;L 5.8 15 10.5 15"
+    private const val G_WALLET = "R 3 6.5 21 19.5 2.6;Y 3 10.2 17 10.2 19 8.2;R 15 12.2 21 17 1.6;C 17.6 14.6 0.8"
+    private const val G_BRIEFCASE = "R 3 8 21 19.5 2.6;Y 8.5 8 8.5 5 15.5 5 15.5 8;L 3 13.2 21 13.2;L 11 13.2 11 15.2;L 13 13.2 13 15.2"
+    private const val G_LAPTOP = "R 5 5 19 15 1.6;Z 2.8 15.6 21.2 15.6 22 18.6 2 18.6"
+    private const val G_GAMEPAD = "R 2.5 7.5 21.5 17.5 5;L 7.2 10.8 7.2 14.4;L 5.4 12.6 9 12.6;C 16 11.6 1.1;C 18.6 14 1.1"
+    private const val G_STORE = "Z 4 3.8 20 3.8 21.5 9.5 2.5 9.5;Y 4.5 9.5 4.5 20.5 19.5 20.5 19.5 9.5;Y 9.5 20.5 9.5 14 14.5 14 14.5 20.5"
+    private const val G_TOOTH = "Z 12 6.6 11.14 5.76 10.12 5.2 9.03 4.95 7.95 5.03 6.96 5.45 6.15 6.23 5.6 7.41 5.4 9 5.49 10.04 5.72 10.95 6.06 11.77 6.48 12.56 6.91 13.38 7.34 14.27 7.72 15.3 8 16.5 8.24 17.85 8.57 18.82 8.95 19.42 9.38 19.66 9.81 19.55 10.22 19.1 10.59 18.31 10.9 17.2 11.17 16.37 11.56 15.87 12 15.7 12.44 15.87 12.83 16.37 13.1 17.2 13.41 18.31 13.78 19.1 14.19 19.55 14.62 19.66 15.05 19.42 15.43 18.82 15.76 17.85 16 16.5 16.28 15.3 16.66 14.27 17.09 13.38 17.53 12.56 17.94 11.77 18.28 10.95 18.51 10.04 18.6 9 18.4 7.41 17.85 6.23 17.04 5.45 16.05 5.03 14.97 4.95 13.88 5.2 12.86 5.76 12 6.6"
+    private const val G_MARTINI = "Z 3.5 4.5 20.5 4.5 12 13.6;L 12 13.6 12 20;L 7.5 20.5 16.5 20.5;L 7.4 8.2 16.6 8.2"
+    private const val G_ICECREAM = "Z 6.2 10.4 6.4 8.9 6.98 7.5 7.9 6.3 9.1 5.38 10.5 4.8 12 4.6 13.5 4.8 14.9 5.38 16.1 6.3 17.02 7.5 17.6 8.9 17.8 10.4 17.8 10.4 16 12 14 10.8 12 12.2 10 10.8 8 12 6.2 10.4;Z 7.6 13.4 16.4 13.4 12 21.6;L 9.6 16.8 14.4 16.8"
+    private const val G_WIFI = "Y 8.46 14.96 9.5 14.17 10.71 13.67 12 13.5 13.29 13.67 14.5 14.17 15.54 14.96;Y 5.28 11.78 6.72 10.6 8.36 9.72 10.15 9.18 12 9 13.85 9.18 15.64 9.72 17.28 10.6 18.72 11.78;Y 2.1 8.6 3.77 7.17 5.64 6.03 7.67 5.19 9.81 4.67 12 4.5 14.19 4.67 16.33 5.19 18.36 6.03 20.23 7.17 21.9 8.6;C 12 18.6 1.3"
     private const val G_TRASH = "L 4 6.5 20 6.5;Y 9 6.5 9 3.8 15 3.8 15 6.5;Z 6 6.5 7 20.5 17 20.5 18 6.5;L 10 10.5 10 17;L 14 10.5 14 17"
     private const val G_BEER = "Z 5 6.5 15.5 6.5 14.6 20.5 5.9 20.5;Y 15.2 9 19 9 19.8 10 19.8 14.2 19 15.2 14.9 15.2;Y 5 6.5 5.29 5.4 6.1 4.59 7.2 4.3 8.3 4.59 9.11 5.4 9.4 6.5;Y 8 5.6 8.32 4.4 9.2 3.52 10.4 3.2 11.6 3.52 12.48 4.4 12.8 5.6;Y 11.1 6.5 11.39 5.4 12.2 4.59 13.3 4.3 14.4 4.59 15.21 5.4 15.5 6.5"
 
@@ -105,6 +154,30 @@ internal object CatGlyphs {
         BED -> G_BED
         BEER -> G_BEER
         TRASH -> G_TRASH
+        GYM -> G_GYM
+        BOOK -> G_BOOK
+        MUSIC -> G_MUSIC
+        FILM -> G_FILM
+        PILL -> G_PILL
+        HEART -> G_HEART
+        PAW -> G_PAW
+        HAMMER -> G_HAMMER
+        SCISSORS -> G_SCISSORS
+        UMBRELLA -> G_UMBRELLA
+        SUN -> G_SUN
+        MOUNTAIN -> G_MOUNTAIN
+        BIKE -> G_BIKE
+        TRAIN -> G_TRAIN
+        CARD -> G_CARD
+        WALLET -> G_WALLET
+        BRIEFCASE -> G_BRIEFCASE
+        LAPTOP -> G_LAPTOP
+        GAMEPAD -> G_GAMEPAD
+        STORE -> G_STORE
+        TOOTH -> G_TOOTH
+        MARTINI -> G_MARTINI
+        ICECREAM -> G_ICECREAM
+        WIFI -> G_WIFI
         else -> G_TAG          // id desconhecido: etiqueta neutra (nunca falha)
     }
 
@@ -138,7 +211,8 @@ internal object CatGlyphs {
     internal fun allSpecsForTest(): List<String> = listOf(
         G_CART, G_FOOD, G_HYGIENE, G_HEALTH, G_SHIRT, G_HOME, G_BUS, G_PLANE, G_BAG, G_COFFEE,
         G_DRINK, G_STAR, G_CAMERA, G_RECEIPT, G_WASH, G_TAG, G_TICKET, G_PLATE, G_EXCHANGE,
-        G_PENCIL, G_PLUS, G_GRID, G_CAR, G_SCOOTER, G_BOAT, G_FUEL, G_GIFT, G_PHONE, G_BED, G_BEER, G_TRASH)
+        G_PENCIL, G_PLUS, G_GRID, G_CAR, G_SCOOTER, G_BOAT, G_FUEL, G_GIFT, G_PHONE, G_BED, G_BEER, G_TRASH,
+        G_GYM, G_BOOK, G_MUSIC, G_FILM, G_PILL, G_HEART, G_PAW, G_HAMMER, G_SCISSORS, G_UMBRELLA, G_SUN, G_MOUNTAIN, G_BIKE, G_TRAIN, G_CARD, G_WALLET, G_BRIEFCASE, G_LAPTOP, G_GAMEPAD, G_STORE, G_TOOTH, G_MARTINI, G_ICECREAM, G_WIFI)
 }
 
 internal class GlyphOp(val kind: Char, val v: FloatArray, val path: Path?)

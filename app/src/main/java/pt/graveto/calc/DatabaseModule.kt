@@ -67,6 +67,7 @@ internal fun MainActivity.loadState() {
     if (travelSelected.size < 2) travelSelected.clear()
     normalSel = prefs.getInt("activeCell",0).coerceIn(0,(normalSelected.size-1).coerceAtLeast(0))
     travelSel = prefs.getInt("travelSel",0).coerceIn(0,1)
+    travelHomeIdx = prefs.getInt("travelHomeIdx", 1).coerceIn(0,1)
     travelMode = prefs.getBoolean("travelMode", false) && travelSelected.size == 2
     sel = if (travelMode) travelSel else normalSel
     retainedValue = prefs.getString("preciseValue",null)?.toDoubleOrNull()?.takeIf { it.isFinite() }
@@ -86,6 +87,7 @@ internal fun MainActivity.saveState() {
         .putString("travelList", travelSelected.joinToString(","))
         .putBoolean("travelMode", travelMode)
         .putInt("travelSel", if (travelMode) sel else travelSel)
+        .putInt("travelHomeIdx", travelHomeIdx)
         .putString("favs", favs.joinToString(","))
         .putString("base", base).putBoolean("haptic", haptic)
         .putBoolean("clearAfterSave", clearAfterSave)
@@ -226,14 +228,7 @@ internal fun MainActivity.saveExpense(categoria: String): Boolean {
     val moeda = selected.getOrNull(sel) ?: base               // moeda da linha selecionada
     // Mesma moeda (EUR em EUR): guarda só UMA vez — sem duplicar valor_eur (Paulo 06-11).
     val valorEur = if (moeda == "EUR") null else conv(v, moeda, "EUR")?.takeIf { it.isFinite() }   // taxa do MOMENTO da gravação
-    val cv = ContentValues().apply {
-        put("id", now); put("valor", v); put("moeda", moeda)
-        put("categoria", categoria); put("data_hora", now); put("nota", pendingNote)   // nota do modal Lápis
-        if (valorEur == null) putNull("valor_eur") else put("valor_eur", valorEur)
-    }
-    try {
-        Expenses.get(this).writableDatabase.insertOrThrow("expenses", null, cv)
-    } catch (e: Exception) {
+    if (!insertExpense(this, now, v, moeda, categoria, pendingNote, valorEur)) {   // nota do modal Lápis
         toast(t(R.string.ui_049))
         return false
     }
@@ -310,6 +305,32 @@ internal fun deleteAllExpenses(ctx: android.content.Context) {
 internal fun deleteExpensesInRange(ctx: android.content.Context, ini: Long, fim: Long) {
     Expenses.get(ctx).writableDatabase.delete("expenses", "data_hora >= ? AND data_hora < ?",
         arrayOf(ini.toString(), fim.toString()))
+}
+
+/** Grava UMA despesa (usado pela app e pela janela flutuante). Devolve false se a base falhar. */
+internal fun insertExpense(
+    ctx: android.content.Context, id: Long, valor: Double, moeda: String,
+    categoria: String, nota: String, valorEur: Double?
+): Boolean {
+    val cv = ContentValues().apply {
+        put("id", id); put("valor", valor); put("moeda", moeda)
+        put("categoria", categoria); put("data_hora", id); put("nota", nota)
+        if (valorEur == null) putNull("valor_eur") else put("valor_eur", valorEur)
+    }
+    return try {
+        Expenses.get(ctx).writableDatabase.insertOrThrow("expenses", null, cv)
+        true
+    } catch (e: Exception) { false }
+}
+
+/** Nomes das [n] categorias mais usadas (mais registos primeiro; empate = a mais recente). */
+internal fun topCategoryNames(ctx: android.content.Context, n: Int): List<String> {
+    val out = ArrayList<String>()
+    val c = Expenses.get(ctx).readableDatabase.rawQuery(
+        "SELECT categoria FROM expenses GROUP BY categoria ORDER BY COUNT(*) DESC, MAX(data_hora) DESC LIMIT ?",
+        arrayOf(n.toString()))
+    c.use { cur -> while (cur.moveToNext()) out.add(cur.getString(0)) }
+    return out
 }
 
 /** Apaga EXATAMENTE o filtro do Histórico: período [ini, fim) e, se houver, só essa categoria. */

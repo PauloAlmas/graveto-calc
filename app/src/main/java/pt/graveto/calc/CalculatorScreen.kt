@@ -118,7 +118,8 @@ internal fun MainActivity.buildUi() {
         text = "Graveto Calc"; textSize = 18f; setTextColor(Color.WHITE)
         setTypeface(typeface, android.graphics.Typeface.BOLD); gravity = Gravity.CENTER; setSingleLine()
     }
-    bar.addView(title, FrameLayout.LayoutParams(MP, MP).apply { setMargins(dp(112), 0, dp(112), 0) })   // largura total + gravidade CENTER: centrado exato (ref. 17:19)
+    // 08-11: 4 ícones à direita (? ✈ partilhar %) de 38dp = 152dp + margem: o título centra-se no espaço livre
+    bar.addView(title, FrameLayout.LayoutParams(MP, MP).apply { setMargins(dp(52), 0, dp(160), 0) })
     val right = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     // 07-11: no Conversor este botão é o ✈ «Modo viagem» (toque = liga/desliga, toque
     // longo = definições); nas Taxas passa a ⇄ e volta ao Conversor (refreshTravelIcon).
@@ -139,8 +140,13 @@ internal fun MainActivity.buildUi() {
         contentDescription = t(R.string.ui_031)
         setOnClickListener { if (haptic) it.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); share() }
     }
-    // 06-11: alvo de toque 44dp nos três (a partilha tinha 36dp — falhas de toque no aparelho)
-    listOf<View>(tabConv, shareButton, tabRates).forEach { right.addView(it, LinearLayout.LayoutParams(dp(44), dp(44))) }
+    // 08-11: «?» Ajuda — folha com a explicação das funções (HelpSheet.kt)
+    val helpButton = TopIcon(this, TopIcon.Kind.HELP).apply {
+        contentDescription = t(R.string.help_title)
+        setOnClickListener { if (haptic) it.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); showHelpSheet() }
+    }
+    // alvo de toque 38x44dp nos quatro (06-11: 44dp; passou a 38 para caber o «?» sem apertar o título)
+    listOf<View>(helpButton, tabConv, shareButton, tabRates).forEach { right.addView(it, LinearLayout.LayoutParams(dp(38), dp(44))) }
     bar.addView(right, FrameLayout.LayoutParams(WC, WC, Gravity.END or Gravity.CENTER_VERTICAL).apply { marginEnd = dp(4) })
     root.addView(bar, LinearLayout.LayoutParams(MP, dp(56)))   // altura FIXA 56dp (Paulo 17:36:12)
 
@@ -452,7 +458,7 @@ internal fun MainActivity.gerirMoedasDialog() {
  * Limpeza (Paulo 02:04:08): sem sublinhado nem traço; ativo = VERDE app,
  * inativo = branco 60%. O estado ativo é usado apenas no ícone % (Taxas). */
 internal class TopIcon(context: Context, kind: Kind) : android.view.View(context) {
-    enum class Kind { MENU, SWAP, PERCENT, DOTS, SHARE, PLANE }
+    enum class Kind { MENU, SWAP, PERCENT, DOTS, SHARE, PLANE, HELP }
     /** O botão do Conversor muda de ✈ (modo viagem) para ⇄ (voltar) conforme o ecrã. */
     var kind: Kind = kind
         set(v) { field = v; invalidate() }
@@ -499,6 +505,13 @@ internal class TopIcon(context: Context, kind: Kind) : android.view.View(context
                 c.drawCircle(cx+h-r, cy+h-r, r, stroke)
             }
             Kind.PLANE -> CatGlyphs.drawAt(c, R.drawable.ic_cat_zplane, cx - h, cy - h, s, col, 2.4f, fill, stroke)
+            Kind.HELP -> {                      // «?» dentro de um círculo
+                c.drawCircle(cx, cy, h * 0.92f, stroke)
+                fill.textAlign = android.graphics.Paint.Align.CENTER
+                fill.typeface = android.graphics.Typeface.DEFAULT_BOLD
+                fill.textSize = s * 0.62f
+                c.drawText("?", cx, cy + s * 0.22f, fill)
+            }
             Kind.DOTS -> {                      // ⋮ menu «Mais» (Paulo 17:36:12 — a engrenagem parecia um sol)
                 val r = s / 9f
                 for (k in -1..1) c.drawCircle(cx, cy + k * s / 3.2f, r, fill)
