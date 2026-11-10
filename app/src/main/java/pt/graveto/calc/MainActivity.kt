@@ -55,6 +55,8 @@ class MainActivity : Activity() {
     internal var travelSel = 0                  // linha selecionada do modo viagem enquanto em normal
     internal var travelHomeIdx = 1              // posição da «nossa moeda» no par de viagem (0/1): acompanha o arrasto
     internal var barDragging = false            // a arrastar uma categoria na barra: sem gestos globais por baixo
+    internal var barOrganize = false            // MODO ORGANIZAR da barra: arrastar = mover, tocar = editar
+    internal var organizeBanner: View? = null   // faixa «Organizar… [Concluir]» por cima da barra
     internal var overlayPending = false         // à espera da permissão «sobrepor outras apps» (Definições do sistema)
     internal var lastRowTapAt = 0L              // duplo toque numa linha (CurrencyListComponent)
     internal var lastRowTapIdx = -1
@@ -355,6 +357,7 @@ class MainActivity : Activity() {
         navDrawer != null -> closeNavDrawer()
         sheet != null -> closeSheet()                 // folha por cima do editor fecha primeiro
         editorSheet != null -> closeCategoryEditor()
+        barOrganize -> exitOrganize()                 // «voltar» sai do modo organizar
         drawer != null -> closeDrawer()
         !onConverter -> showTab(true)                 // em Taxas, «voltar» regressa ao Conversor
         else -> super.onBackPressed()

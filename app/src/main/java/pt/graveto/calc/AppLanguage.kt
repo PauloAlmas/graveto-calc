@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.res.Configuration
 import java.util.Locale
 
-internal fun Context.t(id: Int, vararg args: Any): String = getString(id, *args)
+/** Texto traduzido. SEM argumentos devolve o texto tal e qual: getString(id, *args) passaria SEMPRE o
+ * texto por String.format e um «%» solto (ex.: «Toca em % para…») fazia a app fechar com erro. */
+internal fun Context.t(id: Int, vararg args: Any): String = if (args.isEmpty()) getString(id) else getString(id, *args)
 internal fun languageContext(base: Context): Context {
     val selectedLanguage = base.getSharedPreferences("graveto", Context.MODE_PRIVATE).getString("language", "system")
     val system = android.content.res.Resources.getSystem().configuration.locales[0].language
