@@ -27,10 +27,15 @@ import android.widget.TextView
  * lista aprovada, a UI fica igual até à 1.ª edição. Slots 0-6 = primeiras 7
  * categorias (ordem editável); 7 = Lápis → modal «Adicionar nota»; 8 = «+»
  * sem ação de toque (o «+» verde pedido vive dentro do editor).
- * LONG PRESS num ícone de CATEGORIA (08-11): entra no MODO ARRASTO — o ícone «levanta»,
- * segue o dedo na horizontal, os vizinhos afastam-se, e ao LARGAR a nova ordem fica gravada
- * na base e a barra refaz-se. Largar SEM arrastar abre a folha de EDIÇÃO (cor/ícone), como
- * antes. Nas 3 ações (Lápis/grelha/+) o long press mantém o editor geral (vc73).
+ * MODO ORGANIZAR (08-11, substitui o «arrastar + editar ao largar», que se confundia):
+ *  - Fora do modo: tocar numa categoria GRAVA a despesa (como sempre).
+ *  - LONG PRESS numa categoria entra no modo ORGANIZAR (anel branco em todas + faixa
+ *    «Organizar: arrasta para mover · toca para editar [Concluir]»). O mesmo toque pode
+ *    continuar logo em arrasto. Largar depois de arrastar SÓ move: nunca abre a edição.
+ *  - Dentro do modo: ARRASTAR move (os vizinhos afastam-se; ao largar a ordem fica gravada
+ *    na base) e TOCAR abre a folha de EDIÇÃO (nome, cor, ícone). Tocar não grava despesas.
+ *  - «Concluir» (ou «voltar») sai do modo. Nas 3 ações (Lápis/grelha/+) o long press
+ *    mantém o editor geral (vc73).
  */
 
 internal fun MainActivity.buildActionBar(): View {
@@ -65,18 +70,28 @@ private fun MainActivity.fillActionBar(bar: LinearLayout) {
         }
         val cat = if (i < 7) categories.getOrNull(i) else null
         val slot = FrameLayout(this)
-        var dragging = false     // modo arrasto ativo (long press numa categoria)
+        var dragging = false     // a arrastar ESTA categoria agora
         var startRawX = 0f
         var dragTo = i
+        fun beginDrag() {        // «levanta» o ícone; os gestos globais ficam desligados (barDragging)
+            dragging = true; dragTo = i; barDragging = true
+            slot.parent?.requestDisallowInterceptTouchEvent(true)
+            slot.translationZ = dp(6).toFloat()
+            slot.animate().scaleX(1.18f).scaleY(1.18f).setDuration(120).start()
+        }
         val circle = CatGlyphView(this).apply {
             addTapRipple()
             when {
                 cat != null -> {
-                    background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(cat.cor) }
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL; setColor(cat.cor)
+                        if (barOrganize) setStroke(dp(2), 0xFFFFFFFF.toInt())     // anel = modo organizar
+                    }
                     icon = cat.icon                       // glifo desenhado em código (CatGlyphs)
                     glyphColor = 0xFF1B1E24.toInt(); glyphScale = 0.64f; strokeUnits = 2.1f
                     contentDescription = cat.nome
                     setOnClickListener {
+                        if (barOrganize) { showEditCategoryDialog(i); return@setOnClickListener }   // rede de segurança
                         if (haptic) it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                         // Bounce 0,2 s: feedback físico do toque, aconteça ou não gravação.
                         it.animate().scaleX(0.8f).scaleY(0.8f).setDuration(100).withEndAction {
@@ -146,12 +161,10 @@ private fun MainActivity.fillActionBar(bar: LinearLayout) {
             setOnLongClickListener {
                 if (haptic) it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                 if (i < 7 && cat != null) {
-                    // Categoria: arrastar para reordenar (largar sem mexer = editar; ver o touch do slot)
-                    dragging = true; dragTo = i; barDragging = true
-                    slot.parent?.requestDisallowInterceptTouchEvent(true)
-                    slot.translationZ = dp(6).toFloat()
-                    slot.animate().scaleX(1.18f).scaleY(1.18f).setDuration(120).start()
-                    showAnchorTip(it, t(R.string.bar_drag_hint))
+                    // Categoria: entra no modo ORGANIZAR e o mesmo toque pode continuar em arrasto.
+                    // Largar NUNCA abre a edição (editar = tocar, já dentro do modo).
+                    enterOrganize()
+                    beginDrag()
                 } else openCategoryEditor()
                 true
             }
@@ -163,37 +176,58 @@ private fun MainActivity.fillActionBar(bar: LinearLayout) {
             // O alvo do toque é a BOLA (filha do slot): o listener tem de ir nas duas vistas.
             val dragTouch = View.OnTouchListener { _, ev ->
                 when (ev.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> { startRawX = ev.rawX; false }   // não consome: toque/long press seguem normais
-                    MotionEvent.ACTION_MOVE -> if (dragging) {
-                        val dx = ev.rawX - startRawX
-                        slot.translationX = dx
-                        val w = slot.width.toFloat().coerceAtLeast(1f)
-                        dragTo = (i + Math.round(dx / w)).coerceIn(0, catSlots.size - 1)
-                        catSlots.forEachIndexed { j, other ->
-                            if (other !== slot) other.translationX = when {
-                                dragTo > i && j in (i + 1)..dragTo -> -w          // os vizinhos afastam-se
-                                dragTo < i && j in dragTo until i -> w
-                                else -> 0f
+                    MotionEvent.ACTION_DOWN -> {
+                        startRawX = ev.rawX
+                        if (barOrganize) barDragging = true   // modo organizar: o toque é NOSSO (sem gestos globais)
+                        barOrganize                           // fora do modo: não consome (toque/long press normais)
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        if (!barOrganize && !dragging) false
+                        else {
+                            val dx = ev.rawX - startRawX
+                            // modo organizar: o arrasto começa ao mexer mais que o «slop» (sem long press)
+                            if (!dragging && Math.abs(dx) > ViewConfiguration.get(this).scaledTouchSlop) beginDrag()
+                            if (dragging) {
+                                slot.translationX = dx
+                                val w = slot.width.toFloat().coerceAtLeast(1f)
+                                dragTo = (i + Math.round(dx / w)).coerceIn(0, catSlots.size - 1)
+                                catSlots.forEachIndexed { j, other ->
+                                    if (other !== slot) other.translationX = when {
+                                        dragTo > i && j in (i + 1)..dragTo -> -w          // os vizinhos afastam-se
+                                        dragTo < i && j in dragTo until i -> w
+                                        else -> 0f
+                                    }
+                                }
                             }
+                            true
                         }
-                        true
-                    } else false
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (dragging) {
-                        dragging = false; barDragging = false
-                        slot.parent?.requestDisallowInterceptTouchEvent(false)
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                         val up = ev.actionMasked == MotionEvent.ACTION_UP
-                        val moved = Math.abs(ev.rawX - startRawX) > ViewConfiguration.get(this).scaledTouchSlop
-                        val to = dragTo
-                        if (up && moved && to != i && i in categories.indices && to in categories.indices) {
-                            val c = categories.removeAt(i)
-                            categories.add(to, c)
-                            saveCategories()                    // nova ordem na BASE ao largar
+                        when {
+                            dragging -> {
+                                // Largar depois de arrastar: SÓ move/grava a ordem. Nunca abre a edição.
+                                dragging = false; barDragging = false
+                                slot.parent?.requestDisallowInterceptTouchEvent(false)
+                                val to = dragTo
+                                if (up && to != i && i in categories.indices && to in categories.indices) {
+                                    val c = categories.removeAt(i)
+                                    categories.add(to, c)
+                                    saveCategories()                    // nova ordem na BASE ao largar
+                                }
+                                slot.post { refreshActionBar() }        // refaz a barra: posições e escalas repostas
+                                true
+                            }
+                            barOrganize -> {
+                                // Modo organizar + toque (sem arrastar) = EDITAR esta categoria
+                                barDragging = false
+                                if (up && i in categories.indices) showEditCategoryDialog(i)
+                                true
+                            }
+                            else -> false
                         }
-                        slot.post { refreshActionBar() }        // refaz a barra: posições e escalas repostas
-                        if (up && !moved && i in categories.indices) showEditCategoryDialog(i)   // largou sem arrastar: editar
-                        true
-                    } else false
-                    else -> dragging
+                    }
+                    else -> barOrganize || dragging
                 }
             }
             circle.setOnTouchListener(dragTouch)
@@ -217,6 +251,61 @@ private fun MainActivity.fillActionBar(bar: LinearLayout) {
             }
         }
         bar.addView(slot, LinearLayout.LayoutParams(0, MP, 1f))
+    }
+}
+
+/** Entra no MODO ORGANIZAR sem refazer a barra (o toque em curso continua a funcionar). */
+internal fun MainActivity.enterOrganize() {
+    if (barOrganize) return
+    barOrganize = true
+    actionBar?.let { bar ->
+        for (k in 0 until bar.childCount) {
+            val slot = bar.getChildAt(k)
+            if (slot is FrameLayout && slot.childCount > 0) {
+                // só as categorias têm bola (GradientDrawable); as 3 ações são «flat»
+                ((slot.getChildAt(0).background) as? GradientDrawable)?.setStroke(dp(2), 0xFFFFFFFF.toInt())
+            }
+        }
+    }
+    showOrganizeBanner()
+}
+
+/** Sai do modo organizar («Concluir» ou «voltar»): tira a faixa e refaz a barra sem anéis. */
+internal fun MainActivity.exitOrganize() {
+    barOrganize = false
+    barDragging = false
+    organizeBanner?.let { contentBox.removeView(it) }
+    organizeBanner = null
+    refreshActionBar()
+}
+
+/** Faixa por cima da barra: «Organizar: arrasta para mover · toca para editar» + [Concluir]. */
+private fun MainActivity.showOrganizeBanner() {
+    organizeBanner?.let { contentBox.removeView(it) }
+    val banner = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+        background = uiRounded(0xF2323238.toInt(), 18)
+        setPadding(dp(14), dp(6), dp(6), dp(6))
+        elevation = dp(8).toFloat()
+    }
+    banner.addView(TextView(this).apply {
+        text = t(R.string.organize_hint); textSize = 13f; setTextColor(0xFFFFFFFF.toInt())
+    })
+    banner.addView(TextView(this).apply {
+        text = t(R.string.organize_done); textSize = 13f; setTextColor(0xFFFFFFFF.toInt())
+        setTypeface(typeface, android.graphics.Typeface.BOLD)
+        background = uiRounded(UI_OK, 14)
+        setPadding(dp(12), dp(6), dp(12), dp(6))
+        setOnClickListener { exitOrganize() }
+    }, LinearLayout.LayoutParams(WC, WC).apply { marginStart = dp(10) })
+    contentBox.addView(banner, FrameLayout.LayoutParams(WC, WC))
+    organizeBanner = banner
+    banner.post {
+        val bar = actionBar ?: return@post
+        val al = IntArray(2); bar.getLocationOnScreen(al)
+        val cl = IntArray(2); contentBox.getLocationOnScreen(cl)
+        banner.translationX = ((contentBox.width - banner.width) / 2).toFloat().coerceAtLeast(0f)
+        banner.translationY = (al[1] - cl[1] - banner.height - dp(8)).toFloat().coerceAtLeast(0f)
     }
 }
 

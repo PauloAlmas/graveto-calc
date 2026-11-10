@@ -1,0 +1,27 @@
+GRAVETO CALC 0.1.47 (vc78) - 2026-11-08
+=======================================
+Correcoes ao teste da 0.1.46. Tambem NAO compilada (sem Gradle/SDK no ambiente).
+
+1. AJUDA (?) FECHAVA A APP  [strings.xml, AppLanguage.kt, StringsFormatTest.kt]
+   Causa: t(id) chamava getString(id, *args), que passa SEMPRE o texto por String.format. O texto
+   da Ajuda "Toca em % para ver as taxas" tinha um "%" solto -> UnknownFormatConversionException
+   ao abrir. Correcao: (a) texto sem "%"; (b) t() sem argumentos devolve o texto tal e qual (nenhum
+   texto simples volta a poder fechar a app); (c) novo StringsFormatTest (entrou no CI) que falha se
+   houver "%" solto ou se PT/EN tiverem textos diferentes.
+2. ARRASTAR CATEGORIAS ABRIA A EDICAO  [ActionBarComponent.kt, MainActivity.kt]
+   Redesenhado como MODO ORGANIZAR (sem ambiguidade):
+   - fora do modo: tocar grava a despesa (como sempre);
+   - long press numa categoria entra no modo (aneis brancos + faixa "Organizar: arrasta para mover
+     - toca para editar [Concluir]"); o mesmo toque pode continuar logo em arrasto;
+   - no modo: ARRASTAR move (ordem gravada ao largar) e TOCAR edita. Largar depois de arrastar
+     nunca abre a edicao. "Concluir" ou "voltar" sai.
+3. JANELA FLUTUANTE NAO APARECIA POR CIMA DAS OUTRAS APPS  [OverlayControl.kt, OverlayService.kt, NavDrawer.kt]
+   A app nao pedia a permissao de forma clara e, ao voltar das definicoes, verificava-a uma so vez
+   (alguns telemoveis demoram a refletir o "ativado") e desistia em silencio. Agora:
+   - ao ligar a funcao sem permissao: dialogo que explica e abre o ecra certo do sistema;
+   - ao voltar, re-verifica ~1,5 s; se continua em falta, volta a pedir (com "Tentar na mesma");
+   - "overlayWanted": ao abrir a app, se a janela devia estar ligada, volta a arrancar (ou pede a
+     permissao em falta); o X / "Fechar" da notificacao desliga-o;
+   - o servico deixou de falhar em silencio: se o Android recusar mostra um aviso com o motivo;
+   - entrada direta no menu lateral ("Janela flutuante", ON/OFF) e estado da permissao nas Definicoes;
+   - menu lateral com scroll (11 itens).

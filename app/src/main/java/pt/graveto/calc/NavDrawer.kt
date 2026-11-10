@@ -130,6 +130,11 @@ private fun MainActivity.buildNavPanel(): View {
         showTab(true); toggleTravelMode()
     }
     addNavItem(box, DrawerIcon.Kind.PERCENT, t(R.string.ui_033), active = !onConverter) { showTab(false) }
+    // Janela flutuante: 1 toque no menu (antes só nas Definições). Pede a permissão se faltar.
+    addNavItem(box, DrawerIcon.Kind.WINDOW, t(R.string.overlay_setting), active = OverlayService.running,
+        trailing = if (OverlayService.running) t(R.string.on_label) else t(R.string.off_label)) {
+        toggleOverlay(!OverlayService.running)
+    }
     addNavItem(box, DrawerIcon.Kind.HISTORY, t(R.string.ui_019)) { showHistorySheet() }
     addNavItem(box, DrawerIcon.Kind.COINS, t(R.string.ui_020)) { gerirMoedasDialog() }
     addNavItem(box, DrawerIcon.Kind.DOWNLOAD, t(R.string.ui_021)) { exportCsvFile()?.let { shareCsv(it) } }
@@ -146,7 +151,13 @@ private fun MainActivity.buildNavPanel(): View {
         gravity = Gravity.CENTER
         setPadding(0, dp(8), 0, dp(14))
     }, LinearLayout.LayoutParams(MP, WC))
-    return box
+    // Com 11 itens o menu pode não caber em ecrãs curtos: ScrollView (fillViewport mantém o
+    // rodapé no fundo quando cabe tudo).
+    return android.widget.ScrollView(this).apply {
+        isFillViewport = true; isVerticalScrollBarEnabled = false
+        setBackgroundColor(NAV_BG); elevation = dp(8).toFloat()
+        addView(box, FrameLayout.LayoutParams(MP, MP))
+    }
 }
 
 private fun MainActivity.addNavItem(box: LinearLayout, kind: DrawerIcon.Kind, label: String,
@@ -176,7 +187,7 @@ private fun MainActivity.addNavItem(box: LinearLayout, kind: DrawerIcon.Kind, la
         background = uiRounded(if (active) 0x33000000 else 0x33FFFFFF, 10)
         setPadding(dp(8), dp(2), dp(8), dp(2))
     })
-    box.addView(row, LinearLayout.LayoutParams(MP, dp(48)).apply { setMargins(dp(10), dp(1), dp(10), dp(1)) })
+    box.addView(row, LinearLayout.LayoutParams(MP, dp(46)).apply { setMargins(dp(10), dp(1), dp(10), dp(1)) })
 }
 
 /** «Definições»: interruptores + atalhos (nenhuma função perdida na migração do «Mais»). */
@@ -191,6 +202,12 @@ internal fun MainActivity.settingsDialog() {
         // Janela flutuante «Quick Add» (por cima de outras apps; precisa da permissão do sistema)
         wrap.addView(uiSwitchRow(t(R.string.overlay_setting), OverlayService.running) { on ->
             closeSheet(); toggleOverlay(on)
+        }, LinearLayout.LayoutParams(MP, WC))
+        val canDraw = OverlayService.canDraw(this)
+        wrap.addView(TextView(this).apply {      // estado da permissão, sempre visível
+            text = (if (canDraw) "✓ " else "⚠ ") + t(if (canDraw) R.string.overlay_status_ok else R.string.overlay_status_missing)
+            textSize = 12f; setTextColor(if (canDraw) 0xFF34C759.toInt() else 0xFFFF9F43.toInt())
+            setPadding(dp(4), 0, dp(4), dp(8))
         }, LinearLayout.LayoutParams(MP, WC))
         wrap.addView(uiSection(t(R.string.settings_more)), LinearLayout.LayoutParams(MP, WC))
         val rows = listOf(
@@ -246,7 +263,7 @@ internal fun MainActivity.aboutDialog() {
  * moedas, download, engrenagem, info) — ZERO recursos novos em res/drawable,
  * na mesma linha da classe TopIcon. */
 internal class DrawerIcon(context: Context, private val kind: Kind) : View(context) {
-    enum class Kind { HOME, HISTORY, COINS, DOWNLOAD, SETTINGS, INFO, PLANE, PERCENT }
+    enum class Kind { HOME, HISTORY, COINS, DOWNLOAD, SETTINGS, INFO, PLANE, PERCENT, WINDOW }
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = Color.WHITE
     }
@@ -302,6 +319,10 @@ internal class DrawerIcon(context: Context, private val kind: Kind) : View(conte
                 c.drawLine(cx - h + r, cy + h - r, cx + h - r, cy - h + r, stroke)
                 c.drawCircle(cx - h * 0.5f, cy - h * 0.5f, r, stroke)
                 c.drawCircle(cx + h * 0.5f, cy + h * 0.5f, r, stroke)
+            }
+            Kind.WINDOW -> {                     // janela flutuante: retângulo + barra de título
+                c.drawRoundRect(cx - h, cy - h * 0.78f, cx + h, cy + h * 0.78f, s / 9f, s / 9f, stroke)
+                c.drawLine(cx - h, cy - h * 0.3f, cx + h, cy - h * 0.3f, stroke)
             }
             Kind.INFO -> {                       // círculo com «i»
                 c.drawCircle(cx, cy, h, stroke)

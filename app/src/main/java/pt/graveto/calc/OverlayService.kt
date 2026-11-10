@@ -17,6 +17,8 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.provider.Settings
+import android.util.Log
+import android.widget.Toast
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -43,6 +45,8 @@ class OverlayService : Service() {
 
     companion object {
         @Volatile var running = false
+        /** O arranque automático ao abrir a app já foi tentado neste processo (evita avisos em ciclo). */
+        @Volatile var autoTried = false
         const val ACTION_STOP = "pt.graveto.calc.action.STOP_OVERLAY"
         private const val CHANNEL = "quick_add"
         private const val NOTIF_ID = 4101
@@ -83,8 +87,7 @@ class OverlayService : Service() {
         super.onCreate()
         wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         startAsForeground()                          // 1.º: obrigatório poucos segundos após startForegroundService
-        if (!canDraw(this)) { stopSelf(); return }
-        loadData()
+        try { loadData() } catch (e: Exception) { Log.e("OverlayService", "loadData falhou", e) }   // nunca fechar a app por dados em mau estado
         panelLp = newParams(dp(300))
         bubbleLp = newParams(WindowManager.LayoutParams.WRAP_CONTENT)
         val prefs = getSharedPreferences("graveto", Context.MODE_PRIVATE)
@@ -95,7 +98,9 @@ class OverlayService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) stopSelf()
+        if (intent?.action == ACTION_STOP) { stopByUser(); return START_NOT_STICKY }
+        // arranque repetido com a janela já ligada (ex.: tocar outra vez no menu): garante que está visível
+        if (running && panel == null && bubble == null) showPanel()
         return START_NOT_STICKY                      // não renasce sozinho: só abre por ação do utilizador
     }
 
@@ -105,6 +110,12 @@ class OverlayService : Service() {
         removeQuietly(panel); removeQuietly(bubble)
         panel = null; bubble = null
         super.onDestroy()
+    }
+
+    /** Fecho pedido pelo utilizador (✕ ou «Fechar» na notificação): também desliga o «quero a janela». */
+    private fun stopByUser() {
+        getSharedPreferences("graveto", Context.MODE_PRIVATE).edit().putBoolean("overlayWanted", false).apply()
+        stopSelf()
     }
 
     // ------------------------------------------------------------ notificação (obrigatória)
@@ -242,7 +253,14 @@ class OverlayService : Service() {
         panelLp.x = bubbleLp.x; panelLp.y = bubbleLp.y
         val v = buildPanel()
         panel = v
-        try { wm.addView(v, panelLp) } catch (e: Exception) { stopSelf(); return }
+        try {
+            wm.addView(v, panelLp)
+        } catch (e: Exception) {
+            // BadTokenException = sem permissão «Sobrepor a outras apps»: dizer porquê, nunca falhar em silêncio
+            Log.e("OverlayService", "addView falhou", e)
+            Toast.makeText(this, getString(R.string.overlay_failed), Toast.LENGTH_LONG).show()
+            stopSelf(); return
+        }
         refresh()
     }
 
@@ -258,7 +276,13 @@ class OverlayService : Service() {
         }
         bubble = b
         attachDrag(b, b, bubbleLp) { showPanel() }   // toque = expandir
-        try { wm.addView(b, bubbleLp) } catch (e: Exception) { stopSelf() }
+        try {
+            wm.addView(b, bubbleLp)
+        } catch (e: Exception) {
+            Log.e("OverlayService", "addView (bolha) falhou", e)
+            Toast.makeText(this, getString(R.string.overlay_failed), Toast.LENGTH_LONG).show()
+            stopSelf()
+        }
     }
 
     private fun headButton(label: String, onClick: () -> Unit): TextView = TextView(this).apply {
@@ -282,7 +306,7 @@ class OverlayService : Service() {
         statusView = status
         head.addView(status, LinearLayout.LayoutParams(0, dp(34), 1f))
         head.addView(headButton("–") { showBubble() }, LinearLayout.LayoutParams(dp(36), dp(34)))
-        head.addView(headButton("✕") { stopSelf() }, LinearLayout.LayoutParams(dp(36), dp(34)))
+        head.addView(headButton("✕") { stopByUser() }, LinearLayout.LayoutParams(dp(36), dp(34)))
         box.addView(head, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(34)))
         attachDrag(status, box, panelLp, null)
 
