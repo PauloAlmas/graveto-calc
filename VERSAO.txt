@@ -1,7 +1,7 @@
 GRAVETO CALC - VERSAO ATUAL
-versionName: 0.1.47
-versionCode: 78
-Data desta versao: 2026-11-08
-Nome interno: vc78 (correcoes: ajuda sem crash, modo organizar nas categorias, permissao da janela flutuante)
+versionName: 0.1.48
+versionCode: 79
+Data desta versao: 2026-11-09
+Nome interno: vc79 (perfis de categorias, subcategorias, barra com scroll, caixote, janela flutuante com tamanhos)
 Fonte da verdade: app/build.gradle.kts (versionCode/versionName)
 Ramo de trabalho: feat/calc-vc73-longpress-cores

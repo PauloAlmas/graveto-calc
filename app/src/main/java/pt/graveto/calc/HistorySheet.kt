@@ -206,8 +206,9 @@ internal fun MainActivity.showHistorySheet() {
         // Cartão de resumo: total EUR do filtro + pílulas por categoria (filtram ao tocar)
         val total = rows.mapNotNull { histEur(it) }.sum()
         val incompletos = rows.count { histEur(it) == null }
-        val defs = HashMap<String, CatDef>()
-        categories.forEach { defs[it.nome] = it }
+        // ícone/cor de TODAS as categorias de TODOS os perfis (perfil ativo primeiro): um registo de
+        // «Viagem» continua a mostrar o seu ícone com outro perfil ativo.
+        val defs = allCategoryDefs(this)
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(10), dp(14), dp(10))

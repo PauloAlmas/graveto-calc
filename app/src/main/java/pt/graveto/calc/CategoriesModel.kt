@@ -17,7 +17,13 @@ import org.json.JSONObject
  * a UI aprovada fica pixel-a-pixel igual até Paulo a editar.
  */
 
-internal data class CatDef(val nome: String, val icon: Int, val cor: Int)
+/**
+ * Categoria. [parent] = NOME da categoria principal quando é uma SUBCATEGORIA (um só nível);
+ * null = principal. Os nomes são únicos dentro de cada perfil (ver ProfilesModel.kt). O parâmetro
+ * extra tem valor por defeito, por isso `CatDef(nome, icon, cor)` continua a compilar e a comparar
+ * igual onde não há subcategorias.
+ */
+internal data class CatDef(val nome: String, val icon: Int, val cor: Int, val parent: String? = null)
 
 /** Ícones disponíveis para escolha no editor (vectors reais da app). */
 internal val CAT_ICONS = intArrayOf(
@@ -38,10 +44,49 @@ internal val CAT_ICONS = intArrayOf(
     CatGlyphs.SCISSORS, CatGlyphs.UMBRELLA, CatGlyphs.SUN, CatGlyphs.MOUNTAIN,
     CatGlyphs.BIKE, CatGlyphs.TRAIN, CatGlyphs.CARD, CatGlyphs.WALLET,
     CatGlyphs.BRIEFCASE, CatGlyphs.LAPTOP, CatGlyphs.GAMEPAD, CatGlyphs.STORE,
-    CatGlyphs.TOOTH, CatGlyphs.MARTINI, CatGlyphs.ICECREAM, CatGlyphs.WIFI)
+    CatGlyphs.TOOTH, CatGlyphs.MARTINI, CatGlyphs.ICECREAM, CatGlyphs.WIFI,
+    // temas (08-11)
+    CatGlyphs.COINS, CatGlyphs.BANK, CatGlyphs.PIGGY, CatGlyphs.HOSPITAL,
+    CatGlyphs.BULB, CatGlyphs.KEY, CatGlyphs.PIZZA)
 
 /** Ícones de ferramentas excluídos do seletor. Categorias antigas do utilizador
  * não são apagadas nem filtradas só por usarem estes ícones. */
+
+/** Tema do seletor de ícones: título (string) + ícones. TODOS os CAT_ICONS pertencem a um tema. */
+internal class IconTheme(val titleRes: Int, val icons: IntArray)
+
+internal fun iconThemes(): List<IconTheme> = listOf(
+    IconTheme(R.string.theme_finance, intArrayOf(
+        CatGlyphs.CARD, CatGlyphs.WALLET, R.drawable.ic_cat_zreceipt, R.drawable.ic_cat_zexchange,
+        CatGlyphs.COINS, CatGlyphs.BANK, CatGlyphs.PIGGY, CatGlyphs.BRIEFCASE)),
+    IconTheme(R.string.theme_transport, intArrayOf(
+        R.drawable.ic_cat_bus, R.drawable.ic_cat_zplane, CatGlyphs.CAR, CatGlyphs.SCOOTER,
+        CatGlyphs.BOAT, CatGlyphs.FUEL, CatGlyphs.BIKE, CatGlyphs.TRAIN)),
+    IconTheme(R.string.theme_shopping, intArrayOf(
+        R.drawable.ic_cat_cart, R.drawable.ic_cat_zbag, R.drawable.ic_cat_ztag, R.drawable.ic_cat_shirt,
+        CatGlyphs.GIFT, CatGlyphs.STORE)),
+    IconTheme(R.string.theme_food, intArrayOf(
+        R.drawable.ic_cat_food, R.drawable.ic_cat_zplate, R.drawable.ic_cat_zcoffee, R.drawable.ic_cat_zdrink,
+        CatGlyphs.BEER, CatGlyphs.MARTINI, CatGlyphs.ICECREAM, CatGlyphs.PIZZA)),
+    IconTheme(R.string.theme_home, intArrayOf(
+        R.drawable.ic_cat_home, CatGlyphs.BED, R.drawable.ic_cat_zwash, R.drawable.ic_cat_hygiene,
+        CatGlyphs.BULB, CatGlyphs.KEY, CatGlyphs.HAMMER, CatGlyphs.WIFI)),
+    IconTheme(R.string.theme_health, intArrayOf(
+        R.drawable.ic_cat_health, CatGlyphs.PILL, CatGlyphs.TOOTH, CatGlyphs.GYM,
+        CatGlyphs.HOSPITAL, CatGlyphs.HEART)),
+    IconTheme(R.string.theme_leisure, intArrayOf(
+        R.drawable.ic_cat_zstar, R.drawable.ic_cat_zcamera, R.drawable.ic_cat_zticket, CatGlyphs.MUSIC,
+        CatGlyphs.FILM, CatGlyphs.GAMEPAD, CatGlyphs.BOOK, CatGlyphs.SUN, CatGlyphs.MOUNTAIN, CatGlyphs.UMBRELLA)),
+    IconTheme(R.string.theme_other, intArrayOf(
+        CatGlyphs.PAW, CatGlyphs.SCISSORS, CatGlyphs.PHONE, CatGlyphs.LAPTOP)))
+
+/** Índice do tema que contém [icon] (se nenhum, o último: «Outros»). */
+internal fun themeIndexOf(icon: Int): Int {
+    val t = iconThemes()
+    for (i in t.indices) if (t[i].icons.contains(icon)) return i
+    return t.size - 1
+}
+
 /** Paleta Vibrant — as cores atuais da barra (defeito aprovado). */
 internal val PALETTE_VIBRANT = intArrayOf(
     0xFF34C759.toInt(), 0xFFFF9F43.toInt(), 0xFF3BC8C3.toInt(),
@@ -113,6 +158,60 @@ internal fun travelCategories(): List<CatDef> = listOf(
     CatDef("Lavandaria", R.drawable.ic_cat_zwash, PALETTE_PASTEL[2]),
     CatDef("Taxas de Câmbio", R.drawable.ic_cat_zexchange, PALETTE_PASTEL[4]))
 
+/** Categorias do perfil «Fim de Semana» (semente de 08-11): sair, beber, passear. */
+internal fun weekendCategories(): List<CatDef> = listOf(
+    CatDef("Restaurantes", R.drawable.ic_cat_zplate, PALETTE_VIBRANT[1]),
+    CatDef("Bebidas", R.drawable.ic_cat_zdrink, PALETTE_VIBRANT[2]),
+    CatDef("Café", R.drawable.ic_cat_zcoffee, PALETTE_PASTEL[1]),
+    CatDef("Entretenimento", R.drawable.ic_cat_zticket, PALETTE_PASTEL[3]),
+    CatDef("Atividades", R.drawable.ic_cat_zstar, PALETTE_VIBRANT[3]),
+    CatDef("Compras", R.drawable.ic_cat_zbag, PALETTE_VIBRANT[4]),
+    CatDef("Transporte", R.drawable.ic_cat_bus, PALETTE_VIBRANT[6]),
+    CatDef("Geral", R.drawable.ic_cat_ztag, PALETTE_MONOCHROME[4]))
+
+// ------------------------------------------------------------ hierarquia (subcategorias)
+
+/** Arruma a lista: cada principal seguida das suas subcategorias (ordem relativa mantida).
+ * Sub com pai inexistente, consigo própria ou cujo pai já é sub → promovida a principal
+ * (só há UM nível). */
+internal fun normalizeCats(list: List<CatDef>): MutableList<CatDef> {
+    val names = HashSet<String>()
+    val parentOf = HashMap<String, String?>()
+    list.forEach { names.add(it.nome); parentOf[it.nome] = it.parent }
+    val fixed = list.map { c ->
+        val p = c.parent
+        val ok = p != null && p != c.nome && names.contains(p) && parentOf[p] == null
+        if (ok) c else if (p == null) c else c.copy(parent = null)
+    }
+    val out = ArrayList<CatDef>()
+    for (c in fixed) {
+        if (c.parent != null) continue
+        out.add(c)
+        for (k in fixed) if (k.parent == c.nome) out.add(k)
+    }
+    return out
+}
+
+/** Só as categorias principais (as que aparecem na barra). */
+internal fun topLevelCats(list: List<CatDef>): List<CatDef> = list.filter { it.parent == null }
+
+/** Subcategorias de [nome]. */
+internal fun childrenOf(list: List<CatDef>, nome: String): List<CatDef> = list.filter { it.parent == nome }
+
+/** Move a principal [from] para a posição [to] (entre principais), levando as suas subcategorias. */
+internal fun moveTopLevel(list: List<CatDef>, from: Int, to: Int): MutableList<CatDef> {
+    val groups = ArrayList<MutableList<CatDef>>()
+    for (c in normalizeCats(list)) {
+        if (c.parent == null) groups.add(mutableListOf(c)) else groups.lastOrNull()?.add(c)
+    }
+    if (from !in groups.indices || to !in groups.indices) return normalizeCats(list)
+    val g = groups.removeAt(from)
+    groups.add(to, g)
+    val out = ArrayList<CatDef>()
+    groups.forEach { out.addAll(it) }
+    return out
+}
+
 /** Parser do JSON LEGADO das prefs (mantido para a migração não destrutiva). */
 internal fun loadCategoriesFromPrefs(prefs: SharedPreferences): MutableList<CatDef> {
     val raw = prefs.getString("categories", null) ?: return defaultCategories()
@@ -139,23 +238,40 @@ internal fun MainActivity.loadCategories() {
 // (nome PK, icon, cor, pos) — a MESMA base das despesas. Importação NÃO
 // destrutiva das prefs legadas: a chave «categories» das prefs NUNCA é apagada.
 
-internal fun queryCategories(db: SQLiteDatabase): MutableList<CatDef> {
+internal fun queryCategories(db: SQLiteDatabase, profileId: Long = PROFILE_DEFAULT_ID): MutableList<CatDef> {
     val out = ArrayList<CatDef>()
-    db.rawQuery("SELECT nome, icon, cor FROM categories ORDER BY pos", null).use {
-        while (it.moveToNext()) out.add(CatDef(it.getString(0), remapLegacyIcon(it.getInt(1)), it.getInt(2)))
+    db.rawQuery(
+        "SELECT c.nome, c.icon, c.cor, p.nome FROM categories c " +
+            "LEFT JOIN categories p ON c.parent_id = p.id " +
+            "WHERE c.profile_id = ? ORDER BY c.pos", arrayOf(profileId.toString())).use {
+        while (it.moveToNext()) {
+            out.add(CatDef(it.getString(0), remapLegacyIcon(it.getInt(1)), it.getInt(2),
+                if (it.isNull(3)) null else it.getString(3)))
+        }
     }
-    return out
+    return normalizeCats(out)
 }
 
-/** Reescreve a tabela em transação com a lista atual (ordem = pos). Dados preservados. */
-internal fun persistCategories(db: SQLiteDatabase, cats: List<CatDef>) {
+/** Reescreve as categorias DE UM PERFIL em transação (ordem = pos; subcategorias ligadas ao pai
+ * por id). Os outros perfis e os registos não são tocados. */
+internal fun persistCategories(db: SQLiteDatabase, cats: List<CatDef>, profileId: Long = PROFILE_DEFAULT_ID) {
+    val ordered = normalizeCats(cats)
     db.beginTransaction()
     try {
-        db.execSQL("DELETE FROM categories")
-        cats.forEachIndexed { i, c ->
-            db.insertOrThrow("categories", null, ContentValues().apply {
-                put("nome", c.nome); put("icon", c.icon); put("cor", c.cor); put("pos", i)
+        db.delete("categories", "profile_id = ?", arrayOf(profileId.toString()))
+        val ids = HashMap<String, Long>()
+        ordered.forEachIndexed { i, c ->
+            ids[c.nome] = db.insertOrThrow("categories", null, ContentValues().apply {
+                put("profile_id", profileId); put("nome", c.nome); put("icon", c.icon)
+                put("cor", c.cor); put("pos", i)
             })
+        }
+        ordered.forEach { c ->
+            val pid = c.parent?.let { ids[it] }
+            val id = ids[c.nome]
+            if (pid != null && id != null) {
+                db.update("categories", ContentValues().apply { put("parent_id", pid) }, "id = ?", arrayOf(id.toString()))
+            }
         }
         db.setTransactionSuccessful()
     } finally { db.endTransaction() }
@@ -170,13 +286,18 @@ internal fun importLegacyCategories(ctx: Context, db: SQLiteDatabase) {
 }
 
 /** Lê as categorias da base a partir de qualquer Context (o Histórico é outra Activity). */
-internal fun loadCategoriesFromDb(ctx: Context): MutableList<CatDef> {
+internal fun loadCategoriesFromDb(ctx: Context, profileId: Long = activeProfileId(ctx)): MutableList<CatDef> {
     val db = Expenses.get(ctx).writableDatabase
-    var out = queryCategories(db)
-    if (out.isEmpty()) {
-        // 1.ª leitura: importa o legado das prefs ou semeia o defeito aprovado
+    var pid = profileId
+    if (pid != PROFILE_DEFAULT_ID && !profileExists(db, pid)) {   // perfil apagado: volta ao «Dia a Dia»
+        pid = PROFILE_DEFAULT_ID
+        setActiveProfileId(ctx, pid)
+    }
+    var out = queryCategories(db, pid)
+    if (out.isEmpty() && pid == PROFILE_DEFAULT_ID) {
+        // 1.ª leitura do perfil por defeito: importa o legado das prefs ou semeia o defeito aprovado
         out = loadCategoriesFromPrefs(ctx.getSharedPreferences("graveto", Context.MODE_PRIVATE))
-        persistCategories(db, out)
+        persistCategories(db, out, pid)
     }
     return out
 }
@@ -194,8 +315,9 @@ internal fun catDefFor(ctx: Context, nome: String): Pair<Int, Int> {
 }
 
 internal fun MainActivity.saveCategories() {
-    // Persiste na base SQLite (tabela categories); as prefs legadas ficam intactas.
-    persistCategories(Expenses.get(this).writableDatabase, categories)
+    // Persiste na base SQLite (tabela categories) no PERFIL ATIVO; as prefs legadas ficam intactas.
+    categories = normalizeCats(categories)
+    persistCategories(Expenses.get(this).writableDatabase, categories, activeProfileId(this))
 }
 
 /** Aplica uma paleta a TODAS as categorias (cicla as cores) e propaga para a barra. */

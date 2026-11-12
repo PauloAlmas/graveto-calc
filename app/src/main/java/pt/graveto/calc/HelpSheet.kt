@@ -17,7 +17,8 @@ internal fun MainActivity.showHelpSheet() {
         R.string.help_s5_t to R.string.help_s5_b,   // histórico
         R.string.help_s6_t to R.string.help_s6_b,   // categorias
         R.string.help_s7_t to R.string.help_s7_b,   // taxas
-        R.string.help_s8_t to R.string.help_s8_b    // janela flutuante
+        R.string.help_s8_t to R.string.help_s8_b,   // janela flutuante
+        R.string.help_s9_t to R.string.help_s9_b    // perfis e subcategorias
     )
     dialogSheet(t(R.string.help_title)) { wrap ->
         sections.forEach { (titleRes, bodyRes) ->

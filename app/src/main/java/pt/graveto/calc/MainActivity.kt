@@ -55,6 +55,10 @@ class MainActivity : Activity() {
     internal var travelSel = 0                  // linha selecionada do modo viagem enquanto em normal
     internal var travelHomeIdx = 1              // posição da «nossa moeda» no par de viagem (0/1): acompanha o arrasto
     internal var barDragging = false            // a arrastar uma categoria na barra: sem gestos globais por baixo
+    internal var profileLabel: TextView? = null   // «Dia a Dia ▾» por cima da barra (ProfilesUi.kt)
+    internal var todayLabel: TextView? = null     // «Hoje: 18,54 EUR»
+    internal var subPopup: View? = null           // popup rápido das subcategorias (ActionBarComponent.kt)
+    internal var trashZone: View? = null          // zona do caixote durante o arrasto de uma categoria
     internal var barOrganize = false            // MODO ORGANIZAR da barra: arrastar = mover, tocar = editar
     internal var organizeBanner: View? = null   // faixa «Organizar… [Concluir]» por cima da barra
     internal var overlayPending = false         // à espera da permissão «sobrepor outras apps» (Definições do sistema)
@@ -160,6 +164,14 @@ class MainActivity : Activity() {
         buildUi()
         renderAll()
         refresh()
+        applyOverlayHandoff(intent)       // aberta pelo «Expandir» da janela flutuante?
+    }
+
+    /** A app já estava aberta e a janela flutuante pediu-lhe o valor («Expandir»). */
+    override fun onNewIntent(intent: android.content.Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        applyOverlayHandoff(intent)
     }
 
 
@@ -173,6 +185,7 @@ class MainActivity : Activity() {
         super.onResume()
         window.decorView.post { hideAmountKeyboard() }
         resumeOverlayIfPending()          // voltou do ecrã «Sobrepor a outras apps»?
+        refreshInfoRow()                  // a janela flutuante pode ter gravado despesas entretanto
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -218,7 +231,7 @@ class MainActivity : Activity() {
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         // Editor de categorias aberto / categoria a ser arrastada na barra: nada de gestos globais
-        if (editorSheet != null || barDragging) return super.dispatchTouchEvent(ev)
+        if (editorSheet != null || barDragging || subPopup != null) return super.dispatchTouchEvent(ev)
         if (sheet != null) {
             val sh = sheet!!
             val rect = android.graphics.Rect()
@@ -261,6 +274,12 @@ class MainActivity : Activity() {
                 val loc = IntArray(2); contentBox.getLocationOnScreen(loc)
                 gestureEligible = ev.rawX >= loc[0] && ev.rawX < loc[0]+contentBox.width &&
                     ev.rawY >= loc[1] && ev.rawY < loc[1]+contentBox.height
+                // A barra de categorias desliza na horizontal: um toque que COMEÇA nela nunca vira o gesto
+                // global (esquerda = Histórico, direita = trocar moeda); o scroll da barra é que manda.
+                actionBar?.let { bar ->
+                    val r = android.graphics.Rect()
+                    if (bar.getGlobalVisibleRect(r) && r.contains(ev.rawX.toInt(), ev.rawY.toInt())) gestureEligible = false
+                }
                 gestureWidth = contentBox.width.toFloat().coerceAtLeast(1f)
                 gestureRow = if (onConverter) sel else null
             }
@@ -355,6 +374,7 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Android")
     override fun onBackPressed() { when {
         navDrawer != null -> closeNavDrawer()
+        subPopup != null -> dismissSubPopup()
         sheet != null -> closeSheet()                 // folha por cima do editor fecha primeiro
         editorSheet != null -> closeCategoryEditor()
         barOrganize -> exitOrganize()                 // «voltar» sai do modo organizar

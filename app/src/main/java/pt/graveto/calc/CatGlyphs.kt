@@ -63,6 +63,14 @@ internal object CatGlyphs {
     const val MARTINI = 9030
     const val ICECREAM = 9031
     const val WIFI = 9032
+    // temas (08-11): finanças, casa, saúde, comida
+    const val COINS = 9033
+    const val BANK = 9034
+    const val PIGGY = 9035
+    const val HOSPITAL = 9036
+    const val BULB = 9037
+    const val KEY = 9038
+    const val PIZZA = 9039
     // ferramenta (fora do seletor): caixote do «apagar» no Histórico
     const val TRASH = 9101
 
@@ -119,6 +127,13 @@ internal object CatGlyphs {
     private const val G_MARTINI = "Z 3.5 4.5 20.5 4.5 12 13.6;L 12 13.6 12 20;L 7.5 20.5 16.5 20.5;L 7.4 8.2 16.6 8.2"
     private const val G_ICECREAM = "Z 6.2 10.4 6.4 8.9 6.98 7.5 7.9 6.3 9.1 5.38 10.5 4.8 12 4.6 13.5 4.8 14.9 5.38 16.1 6.3 17.02 7.5 17.6 8.9 17.8 10.4 17.8 10.4 16 12 14 10.8 12 12.2 10 10.8 8 12 6.2 10.4;Z 7.6 13.4 16.4 13.4 12 21.6;L 9.6 16.8 14.4 16.8"
     private const val G_WIFI = "Y 8.46 14.96 9.5 14.17 10.71 13.67 12 13.5 13.29 13.67 14.5 14.17 15.54 14.96;Y 5.28 11.78 6.72 10.6 8.36 9.72 10.15 9.18 12 9 13.85 9.18 15.64 9.72 17.28 10.6 18.72 11.78;Y 2.1 8.6 3.77 7.17 5.64 6.03 7.67 5.19 9.81 4.67 12 4.5 14.19 4.67 16.33 5.19 18.36 6.03 20.23 7.17 21.9 8.6;C 12 18.6 1.3"
+    private const val G_COINS = "Z 19 6.4 18.31 7.61 16.36 8.59 13.56 9.13 10.44 9.13 7.64 8.59 5.69 7.61 5 6.4 5.69 5.19 7.64 4.21 10.44 3.67 13.56 3.67 16.36 4.21 18.31 5.19 19 6.4;L 5 6.4 5 17.6;L 19 6.4 19 17.6;Y 19 10.4 18.47 11.47 16.95 12.38 14.68 12.99 12 13.2 9.32 12.99 7.05 12.38 5.53 11.47 5 10.4;Y 19 14.4 18.47 15.47 16.95 16.38 14.68 16.99 12 17.2 9.32 16.99 7.05 16.38 5.53 15.47 5 14.4;Y 19 18.4 18.47 19.47 16.95 20.38 14.68 20.99 12 21.2 9.32 20.99 7.05 20.38 5.53 19.47 5 18.4"
+    private const val G_BANK = "Z 2.5 9 12 3.5 21.5 9;L 3.5 20.5 20.5 20.5;L 6 11.5 6 18;L 10 11.5 10 18;L 14 11.5 14 18;L 18 11.5 18 18"
+    private const val G_PIGGY = "Z 19.5 12.6 19.02 14.58 17.63 16.33 15.5 17.62 12.89 18.31 10.11 18.31 7.5 17.62 5.37 16.33 3.98 14.58 3.5 12.6 3.98 10.62 5.37 8.87 7.5 7.58 10.11 6.89 12.89 6.89 15.5 7.58 17.63 8.87 19.02 10.62 19.5 12.6;R 18.8 10.6 22 14.2 1.2;L 9.6 8.2 13.6 8.2;L 8 17.8 8 20.8;L 15 17.8 15 20.8;C 15.8 11 0.8;Y 7 8.4 7.6 5.4 10.4 7.2"
+    private const val G_HOSPITAL = "R 4 4.5 20 20.5 2.6;L 12 8.2 12 16.8;L 7.6 12.5 16.4 12.5"
+    private const val G_BULB = "Y 8.14 14.2 7.05 12.99 6.32 11.54 6.01 9.95 6.14 8.33 6.69 6.8 7.64 5.48 8.9 4.46 10.39 3.82 12 3.6 13.61 3.82 15.1 4.46 16.36 5.48 17.31 6.8 17.86 8.33 17.99 9.95 17.68 11.54 16.95 12.99 15.86 14.2 15.2 16.4 14.6 18.4 9.4 18.4 8.8 16.4 8.14 14.2;L 10 20.6 14 20.6"
+    private const val G_KEY = "O 8 8 4.4;L 11.2 11.2 20.5 20.5;L 15.4 15.4 13.2 17.6;L 18.4 18.4 16.2 20.6"
+    private const val G_PIZZA = "Z 12 21.2 3.4 6.8 20.6 6.8;Y 3.4 6.8 5.12 5.94 6.84 5.26 8.56 4.78 10.28 4.5 12 4.4 13.72 4.5 15.44 4.78 17.16 5.26 18.88 5.94 20.6 6.8;O 10 11.2 1.3;O 14.2 12.4 1.3;O 12 16.4 1.1"
     private const val G_TRASH = "L 4 6.5 20 6.5;Y 9 6.5 9 3.8 15 3.8 15 6.5;Z 6 6.5 7 20.5 17 20.5 18 6.5;L 10 10.5 10 17;L 14 10.5 14 17"
     private const val G_BEER = "Z 5 6.5 15.5 6.5 14.6 20.5 5.9 20.5;Y 15.2 9 19 9 19.8 10 19.8 14.2 19 15.2 14.9 15.2;Y 5 6.5 5.29 5.4 6.1 4.59 7.2 4.3 8.3 4.59 9.11 5.4 9.4 6.5;Y 8 5.6 8.32 4.4 9.2 3.52 10.4 3.2 11.6 3.52 12.48 4.4 12.8 5.6;Y 11.1 6.5 11.39 5.4 12.2 4.59 13.3 4.3 14.4 4.59 15.21 5.4 15.5 6.5"
 
@@ -178,6 +193,13 @@ internal object CatGlyphs {
         MARTINI -> G_MARTINI
         ICECREAM -> G_ICECREAM
         WIFI -> G_WIFI
+        COINS -> G_COINS
+        BANK -> G_BANK
+        PIGGY -> G_PIGGY
+        HOSPITAL -> G_HOSPITAL
+        BULB -> G_BULB
+        KEY -> G_KEY
+        PIZZA -> G_PIZZA
         else -> G_TAG          // id desconhecido: etiqueta neutra (nunca falha)
     }
 
@@ -212,7 +234,8 @@ internal object CatGlyphs {
         G_CART, G_FOOD, G_HYGIENE, G_HEALTH, G_SHIRT, G_HOME, G_BUS, G_PLANE, G_BAG, G_COFFEE,
         G_DRINK, G_STAR, G_CAMERA, G_RECEIPT, G_WASH, G_TAG, G_TICKET, G_PLATE, G_EXCHANGE,
         G_PENCIL, G_PLUS, G_GRID, G_CAR, G_SCOOTER, G_BOAT, G_FUEL, G_GIFT, G_PHONE, G_BED, G_BEER, G_TRASH,
-        G_GYM, G_BOOK, G_MUSIC, G_FILM, G_PILL, G_HEART, G_PAW, G_HAMMER, G_SCISSORS, G_UMBRELLA, G_SUN, G_MOUNTAIN, G_BIKE, G_TRAIN, G_CARD, G_WALLET, G_BRIEFCASE, G_LAPTOP, G_GAMEPAD, G_STORE, G_TOOTH, G_MARTINI, G_ICECREAM, G_WIFI)
+        G_GYM, G_BOOK, G_MUSIC, G_FILM, G_PILL, G_HEART, G_PAW, G_HAMMER, G_SCISSORS, G_UMBRELLA, G_SUN, G_MOUNTAIN, G_BIKE, G_TRAIN, G_CARD, G_WALLET, G_BRIEFCASE, G_LAPTOP, G_GAMEPAD, G_STORE, G_TOOTH, G_MARTINI, G_ICECREAM, G_WIFI,
+        G_COINS, G_BANK, G_PIGGY, G_HOSPITAL, G_BULB, G_KEY, G_PIZZA)
 }
 
 internal class GlyphOp(val kind: Char, val v: FloatArray, val path: Path?)
@@ -274,6 +297,9 @@ internal class CatGlyphView(context: Context) : ImageView(context) {
     /** fração do lado da vista ocupada pelo glifo */
     var glyphScale: Float = 0.6f
         set(value) { field = value; invalidate() }
+    /** pontinho no canto: «esta categoria tem subcategorias» */
+    var badge: Boolean = false
+        set(value) { field = value; invalidate() }
     /** espessura do traço em unidades da grelha 24 */
     var strokeUnits: Float = 2.0f
         set(value) { field = value; invalidate() }
@@ -284,6 +310,7 @@ internal class CatGlyphView(context: Context) : ImageView(context) {
         strokeJoin = Paint.Join.ROUND
     }
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
@@ -298,5 +325,14 @@ internal class CatGlyphView(context: Context) : ImageView(context) {
         canvas.scale(s, s)
         CatGlyphs.get(icon).draw(canvas, fillPaint, strokePaint)
         canvas.restore()
+        if (badge) {
+            val r = minOf(width, height) * 0.12f
+            val cx = width - r * 1.5f
+            val cy = r * 1.5f
+            badgePaint.color = 0xFFFFFFFF.toInt(); badgePaint.style = Paint.Style.FILL
+            canvas.drawCircle(cx, cy, r + 1.5f, badgePaint)
+            badgePaint.color = 0xFF1B1E24.toInt()
+            canvas.drawCircle(cx, cy, r * 0.62f, badgePaint)
+        }
     }
 }

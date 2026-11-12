@@ -35,11 +35,14 @@ internal fun MainActivity.overlayWanted(): Boolean = prefs.getBoolean("overlayWa
 internal fun MainActivity.toggleOverlay(on: Boolean) {
     if (!on) { setOverlayWanted(false); OverlayService.stop(this); return }
     setOverlayWanted(true)
-    if (OverlayService.canDraw(this)) launchOverlayService() else askOverlayPermission(false)
+    if (OverlayService.canDraw(this)) launchOverlayService(true) else askOverlayPermission(false)
 }
 
-/** Arranca o serviço. Se o Android recusar (ex.: restrições de 1.º plano), mostra o motivo. */
-internal fun MainActivity.launchOverlayService() {
+/** Arranca o serviço. Se o Android recusar (ex.: restrições de 1.º plano), mostra o motivo.
+ * [goBack]: o utilizador acabou de a ligar → a app principal vai para segundo plano
+ * (moveTaskToBack) para a janela flutuante ficar sobre o ecrã anterior (Facebook, X…).
+ * No arranque automático ao abrir a app NÃO se esconde a app. */
+internal fun MainActivity.launchOverlayService(goBack: Boolean = false) {
     if (Build.VERSION.SDK_INT >= 33 &&
         checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
         requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 77)   // assíncrono; o serviço corre na mesma
@@ -47,6 +50,7 @@ internal fun MainActivity.launchOverlayService() {
     try {
         OverlayService.start(this)
         toast(t(R.string.overlay_started), 4000)
+        if (goBack) window.decorView.postDelayed({ moveTaskToBack(true) }, 450)
     } catch (e: Exception) {
         toast(t(R.string.overlay_failed) + " (" + e.javaClass.simpleName + ")", 5000)
     }
@@ -68,7 +72,7 @@ internal fun MainActivity.askOverlayPermission(again: Boolean) {
             text = t(R.string.overlay_perm_try); textSize = 14f; setTextColor(UI_ACCENT)
             setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER
             setPadding(0, dp(8), 0, dp(4))
-            setOnClickListener { dismiss(); launchOverlayService() }
+            setOnClickListener { dismiss(); launchOverlayService(true) }
         }, LinearLayout.LayoutParams(MP, WC))
         val later = uiBtn(t(R.string.overlay_perm_later), UI_NEUTRAL).apply {
             setOnClickListener { dismiss(); setOverlayWanted(false) }
@@ -97,7 +101,7 @@ private fun MainActivity.openOverlaySettings() {
 
 /** Re-verifica a permissão (até 3×, de 0,5 em 0,5 s) antes de desistir e voltar a pedir. */
 private fun MainActivity.recheckOverlayPermission(attempt: Int) {
-    if (OverlayService.canDraw(this)) { launchOverlayService(); return }
+    if (OverlayService.canDraw(this)) { launchOverlayService(true); return }
     if (attempt < 3) {
         window.decorView.postDelayed({ recheckOverlayPermission(attempt + 1) }, 500L)
         return
@@ -114,4 +118,34 @@ internal fun MainActivity.resumeOverlayIfPending() {
         OverlayService.autoTried = true            // 1 tentativa por processo: sem repetições/avisos em ciclo
         if (OverlayService.canDraw(this)) launchOverlayService() else askOverlayPermission(false)
     }
+}
+
+/**
+ * «Expandir» da janela flutuante: a app principal recebe o valor calculado e a moeda onde foi escrito
+ * (extras do Intent). A moeda passa a ser a linha selecionada com esse valor; se não estiver na lista
+ * ativa, o valor converte-se para a linha atual. Chamado em onCreate e onNewIntent.
+ */
+internal fun MainActivity.applyOverlayHandoff(intent: Intent?) {
+    if (intent == null) return
+    val raw = intent.getStringExtra(OverlayService.EXTRA_AMOUNT) ?: return
+    val code = intent.getStringExtra(OverlayService.EXTRA_CODE) ?: return
+    intent.removeExtra(OverlayService.EXTRA_AMOUNT)       // consumido: não se repete ao recriar a atividade
+    intent.removeExtra(OverlayService.EXTRA_CODE)
+    val v = raw.toDoubleOrNull() ?: return
+    if (!onConverter) showTab(true)
+    var amount = v
+    val idx = selected.indexOf(code)
+    if (idx >= 0) {
+        sel = idx
+    } else {
+        val target = selected.getOrNull(sel) ?: base
+        amount = conv(v, code, target) ?: v
+    }
+    retainedValue = null
+    awaitingNewInput = false
+    savedCursor = -1
+    expr = AmountEditing.editDisplay(amount)
+    renderConverter()
+    saveState()
+    toast(t(R.string.overlay_handoff, fmt(v), code))
 }

@@ -133,6 +133,7 @@ internal fun MainActivity.closeSheet() {
     val panel = sheet ?: return
     val dim = scrim
     sheet = null; scrim = null
+    refreshInfoRow()      // «Hoje: x EUR»: o Histórico pode ter apagado registos
     // vc71 (Paulo 07-11 13:12, revisao main): fechar o teclado do SISTEMA ao
     // fechar a folha — com adjustResize o layout principal fica esmagado
     // enquanto o IME estiver aberto (visto na captura: teclado sobre o

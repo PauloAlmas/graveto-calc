@@ -152,7 +152,7 @@ internal fun MainActivity.refresh() {
  * Singleton simples: abre na primeira utilização e acompanha a vida da app.
  * NÃO toca nas SharedPreferences existentes (estado da app fica intacto).
  */
-internal class ExpenseDb(private val appCtx: Context) : SQLiteOpenHelper(appCtx, "graveto.db", null, 4) {
+internal class ExpenseDb(private val appCtx: Context) : SQLiteOpenHelper(appCtx, "graveto.db", null, 5) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE expenses (" +
@@ -162,29 +162,23 @@ internal class ExpenseDb(private val appCtx: Context) : SQLiteOpenHelper(appCtx,
                 "categoria TEXT NOT NULL, " +
                 "data_hora INTEGER NOT NULL, " +
                 "nota TEXT NOT NULL DEFAULT '', " +
-                "valor_eur REAL)"        // EUR à taxa do MOMENTO da gravação; NULL se sem taxa
-        )
-        db.execSQL(
-            "CREATE TABLE categories (" +
-                "nome TEXT PRIMARY KEY, " +
-                "icon INTEGER NOT NULL, " +
-                "cor INTEGER NOT NULL, " +
-                "pos INTEGER NOT NULL)"
+                "valor_eur REAL, " +        // EUR à taxa do MOMENTO da gravação; NULL se sem taxa
+                "profile_id INTEGER)"       // perfil ativo no momento do registo (v5); NULL = antigo
         )
         db.execSQL("CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+        createProfilesTable(db)
+        createCategoriesTable(db)
+        seedBuiltinProfiles(db)
+        seedProfileCategories(db)           // «Fim de Semana» e «Viagem»; «Dia a Dia» semeia-se no 1.º load
     }
     override fun onUpgrade(db: SQLiteDatabase, oldV: Int, newV: Int) {
         if (oldV < 2) db.execSQL("ALTER TABLE expenses ADD COLUMN valor_eur REAL")
         // Registos antigos ficam com valor_eur NULL — NUNCA preenchidos com conversão posterior.
+        if (oldV < 3) db.execSQL("CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+        // v5: perfis + categorias com id/perfil/pai + expenses.profile_id. Corre ANTES dos passos
+        // antigos abaixo, que já usam o esquema novo (perfil 1 = «Dia a Dia»).
+        if (oldV < 5) migrateToProfiles(db, hadCategories = oldV >= 3)
         if (oldV < 3) {
-            db.execSQL(
-                "CREATE TABLE IF NOT EXISTS categories (" +
-                    "nome TEXT PRIMARY KEY, " +
-                    "icon INTEGER NOT NULL, " +
-                    "cor INTEGER NOT NULL, " +
-                    "pos INTEGER NOT NULL)"
-            )
-            db.execSQL("CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
             // Migração NÃO destrutiva das prefs legadas (Paulo 16:59:30): importa
             // nomes/cores/ícones/ordem existentes; a chave das prefs fica intacta.
             importLegacyCategories(appCtx, db)
@@ -194,16 +188,17 @@ internal class ExpenseDb(private val appCtx: Context) : SQLiteOpenHelper(appCtx,
             // lista — preserva SEMPRE ordem/nomes/cores existentes e os registos.
             seedTravelCategories(db)
         }
+        if (oldV < 5) seedProfileCategories(db)   // «Fim de Semana» e «Viagem» (se vazios)
     }
 }
 
-/** Seed aditivo das categorias de viagem: ignora nomes existentes (PK) e
- * acrescenta as novas com pos a seguir à última — ordem do utilizador intacta. */
+/** Seed aditivo das categorias de viagem NO PERFIL «DIA A DIA»: ignora nomes existentes
+ * (UNIQUE perfil+nome) e acrescenta as novas com pos a seguir à última — ordem do utilizador intacta. */
 internal fun seedTravelCategories(db: SQLiteDatabase) {
     travelCategories().forEach { c ->
-        db.execSQL("INSERT OR IGNORE INTO categories (nome, icon, cor, pos) " +
-            "SELECT ?, ?, ?, COALESCE(MAX(pos), -1) + 1 FROM categories",
-            arrayOf(c.nome, c.icon, c.cor))
+        db.execSQL("INSERT OR IGNORE INTO categories (profile_id, nome, icon, cor, pos) " +
+            "SELECT ?, ?, ?, ?, COALESCE(MAX(pos), -1) + 1 FROM categories WHERE profile_id = ?",
+            arrayOf(PROFILE_DEFAULT_ID, c.nome, c.icon, c.cor, PROFILE_DEFAULT_ID))
     }
 }
 
@@ -257,6 +252,7 @@ internal fun MainActivity.saveExpense(categoria: String): Boolean {
     }
     awaitingNewInput = true
     pendingNote = ""                                          // a nota é de UMA gravação só
+    refreshInfoRow()                                          // «Hoje: x EUR» atualiza de imediato
     showSavedSnack(now, v, moeda, categoria)
     // 06-11 06:45 (ponto 13): o pulso 90/140ms dos dois casos é SUBSTITUÍDO —
     // ON: fade 350ms acima; OFF: valor fica SEM qualquer animação.
@@ -272,6 +268,18 @@ internal fun renameExpensesCategory(db: SQLiteDatabase, oldNome: String, newNome
     if (oldNome == newNome) return 0
     val cv = ContentValues().apply { put("categoria", newNome) }
     return db.update("expenses", cv, "categoria = ?", arrayOf(oldNome))
+}
+
+/** Renomeia a categoria SÓ nos registos do perfil [profileId] (registos antigos, profile_id NULL,
+ * contam como «Dia a Dia»). Evita mexer no histórico de outro perfil com a mesma categoria. */
+internal fun renameExpensesCategoryInProfile(db: SQLiteDatabase, oldNome: String, newNome: String, profileId: Long): Int {
+    if (oldNome == newNome) return 0
+    val cv = ContentValues().apply { put("categoria", newNome) }
+    return if (profileId == PROFILE_DEFAULT_ID)
+        db.update("expenses", cv, "categoria = ? AND (profile_id = ? OR profile_id IS NULL)",
+            arrayOf(oldNome, profileId.toString()))
+    else
+        db.update("expenses", cv, "categoria = ? AND profile_id = ?", arrayOf(oldNome, profileId.toString()))
 }
 
 internal fun listExpenses(ctx: android.content.Context): List<ExpenseRow> {
@@ -310,12 +318,14 @@ internal fun deleteExpensesInRange(ctx: android.content.Context, ini: Long, fim:
 /** Grava UMA despesa (usado pela app e pela janela flutuante). Devolve false se a base falhar. */
 internal fun insertExpense(
     ctx: android.content.Context, id: Long, valor: Double, moeda: String,
-    categoria: String, nota: String, valorEur: Double?
+    categoria: String, nota: String, valorEur: Double?,
+    profileId: Long = activeProfileId(ctx)          // perfil ativo no momento do registo
 ): Boolean {
     val cv = ContentValues().apply {
         put("id", id); put("valor", valor); put("moeda", moeda)
         put("categoria", categoria); put("data_hora", id); put("nota", nota)
         if (valorEur == null) putNull("valor_eur") else put("valor_eur", valorEur)
+        put("profile_id", profileId)
     }
     return try {
         Expenses.get(ctx).writableDatabase.insertOrThrow("expenses", null, cv)
@@ -386,6 +396,7 @@ internal fun MainActivity.showSavedSnack(id: Long, v: Double, moeda: String, cat
         text = t(R.string.ui_047); textSize = 15f; setTextColor(0xFF1E7BD6.toInt()); setPadding(dp(16), 0, dp(8), 0)
         setOnClickListener {
             deleteExpense(this@showSavedSnack, id)            // apaga SÓ o registo deste aviso
+            refreshInfoRow()
             if (lastExpenseId == id) lastExpenseId = -1L
             if (snackView === bar) { contentBox.removeView(bar); snackView = null }
         }

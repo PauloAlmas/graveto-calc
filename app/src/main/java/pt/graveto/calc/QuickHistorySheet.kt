@@ -28,7 +28,8 @@ internal fun MainActivity.showQuickHistory() {
 
     var filtro: String? = null
     val listBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-    val chipsCats = categories.take(4)   // 4 primeiras do MODELO — acompanha edições/reordenação
+    val chipsCats = topLevelCats(categories).take(4)   // 4 primeiras PRINCIPAIS do perfil ativo — acompanha edições/reordenação
+    val defsAll = allCategoryDefs(this)
     val iconViews = HashMap<String, CatGlyphView>()
 
     fun renderLista() {
@@ -42,7 +43,7 @@ internal fun MainActivity.showQuickHistory() {
             return
         }
         rows.forEach { r ->
-            val cor = categories.firstOrNull { it.nome == r.categoria }?.cor ?: 0xFF9AA1AB.toInt()
+            val cor = defsAll[r.categoria]?.cor ?: 0xFF9AA1AB.toInt()
             val line = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, dp(6), 0, dp(6))
