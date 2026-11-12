@@ -1,8 +1,8 @@
 GRAVETO CALC - PACOTE PARA REVISAO EXTERNA
-Versao: 0.1.47 (versionCode 78, nome interno vc78)
+Versao: 0.1.48 (versionCode 79, nome interno vc79)
 Data: 2026-11-08
 
->>> ESTA VERSAO (vc76) NAO FOI COMPILADA no ambiente onde foi escrita. Ler CHANGELOG-0.1.45.txt, 0.1.46 e 0.1.47. <<<
+>>> ESTA VERSAO (vc76) NAO FOI COMPILADA no ambiente onde foi escrita. Ler CHANGELOG-0.1.45.txt ... 0.1.48 (esquema da base mudou para v5). <<<
 O texto abaixo descreve a base anterior (vc75).
 
 COMO LER OS COMMITS (nao confundir):

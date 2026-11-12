@@ -109,8 +109,9 @@ internal fun MainActivity.fillEditorGrid(gridHolder: LinearLayout) {
         override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {}
         override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
             super.clearView(recyclerView, viewHolder)
-            saveCategories()         // grava a nova ordem na base AO LARGAR
+            saveCategories()         // grava a nova ordem na base AO LARGAR (já agrupa subs sob o pai)
             refreshActionBar()
+            recyclerView.post { adapter.notifyDataSetChanged() }   // a lista foi reagrupada
         }
         override fun isLongPressDragEnabled() = true   // long press nativo inicia o arrasto
     }).attachToRecyclerView(rv)
@@ -143,13 +144,16 @@ private class CatGridAdapter(
         holder.cell.removeAllViews()
         val cat = act.categories.getOrNull(position)
         if (cat != null) {
+            val isSub = cat.parent != null                 // subcategoria: bola menor e «↳ nome»
+            val d = if (isSub) 42 else 52
             holder.cell.addView(CatGlyphView(ctx).apply {
                 background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(cat.cor) }
                 icon = cat.icon
                 glyphColor = 0xFF1B1E24.toInt(); glyphScale = 0.6f
-            }, LinearLayout.LayoutParams(act.dp(52), act.dp(52)))
+                if (isSub) alpha = 0.9f
+            }, LinearLayout.LayoutParams(act.dp(d), act.dp(d)).apply { topMargin = if (isSub) act.dp(5) else 0 })
             holder.cell.addView(TextView(ctx).apply {
-                text = cat.nome; textSize = 11f; setTextColor(0xB3FFFFFF.toInt())
+                text = (if (isSub) "↳ " else "") + cat.nome; textSize = 11f; setTextColor(0xB3FFFFFF.toInt())
                 gravity = Gravity.CENTER; setSingleLine(); maxWidth = cellW - act.dp(6)
                 setPadding(0, act.dp(4), 0, 0)
             })
@@ -192,19 +196,22 @@ internal fun MainActivity.dialogSheet(title: String, buildBody: (LinearLayout) -
 }
 
 /**
- * Formulário comum de categoria (Nova / Editar): pré-visualização viva + nome, cores
- * (fixas, deslizam na horizontal), grelha de ícones (desliza na vertical) e botões
- * fixos no fundo. O ÚLTIMO filho do painel é a linha [Cancelar][Guardar].
- * [onSave] recebe (nome já aparado, ícone, cor) e faz as validações/gravação.
+ * Formulário comum de categoria (Nova / Editar): pré-visualização viva + nome, «Pertence a» (torna-a
+ * SUBCATEGORIA de uma principal), cores (paletas + seletor HSV), ícones POR TEMA (Finanças,
+ * Transporte, Compras, Comida, Casa, Saúde, Lazer, Outros) e botões fixos no fundo. O ÚLTIMO filho
+ * do painel é a linha [Cancelar][Guardar]. [onSave] recebe (nome aparado, ícone, cor, pai) e faz as
+ * validações/gravação. [onDelete] (só ao editar) mostra «Apagar categoria».
  */
 private fun MainActivity.categoryForm(
-    title: String, initialName: String, initialIcon: Int, initialCor: Int,
-    onSave: (String, Int, Int) -> Unit
+    title: String, initialName: String, initialIcon: Int, initialCor: Int, initialParent: String?,
+    editingName: String?, onDelete: (() -> Unit)?,
+    onSave: (String, Int, Int, String?) -> Unit
 ) {
     if (sheet != null) return
     var newIcon = initialIcon
     var newCor = initialCor
-    val h = uiSheetHeight(0.70f)   // 70%: cabe também o seletor de cor HSV aberto
+    var newParent = initialParent
+    val h = uiSheetHeight(0.76f)   // 76%: cabe o «Pertence a», o seletor HSV aberto e os temas
     val s = uiSheetShell(title) { closeSheet() }
     val panel = s.panel
 
@@ -223,6 +230,36 @@ private fun MainActivity.categoryForm(
     nameRow.addView(preview, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(12) })
     nameRow.addView(nameInput, LinearLayout.LayoutParams(0, dp(48), 1f))
     panel.addView(nameRow, LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(20), 0, dp(20), dp(4)) })
+
+    // ---- «Pertence a»: só aparece se houver outra principal e esta não tem subcategorias (1 nível)
+    val candidates = topLevelCats(categories).filter { it.nome != editingName }
+    val canHaveParent = candidates.isNotEmpty() && (editingName == null || childrenOf(categories, editingName).isEmpty())
+    if (canHaveParent) {
+        val chips = ArrayList<Pair<String?, TextView>>()
+        val chipRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        fun paintChips() {
+            chips.forEach { (value, tv) -> tv.background = uiRounded(if (value == newParent) UI_ACCENT else UI_SURFACE_HI, 14) }
+        }
+        fun addChip(label: String, value: String?) {
+            val tv = TextView(this).apply {
+                text = label; textSize = 13f; setTextColor(Color.WHITE)
+                setPadding(dp(12), dp(6), dp(12), dp(6)); setSingleLine()
+                setOnClickListener { newParent = value; paintChips() }
+            }
+            chips.add(value to tv)
+            chipRow.addView(tv, LinearLayout.LayoutParams(WC, WC).apply { marginEnd = dp(6) })
+        }
+        addChip(t(R.string.cat_parent_none), null)
+        candidates.forEach { addChip(it.nome, it.nome) }
+        paintChips()
+        panel.addView(TextView(this).apply {
+            text = t(R.string.cat_parent_label); textSize = 12f; setTextColor(UI_TEXT_FAINT)
+        }, LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(22), dp(6), dp(20), 0) })
+        panel.addView(HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(chipRow, LinearLayout.LayoutParams(WC, WC))
+        }, LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(20), dp(4), dp(20), 0) })
+    }
 
     // ---- Cor: paletas (swatches) + seletor HSV («arco-íris»). O anel branco marca a escolhida.
     val corViews = ArrayList<View>()
@@ -275,7 +312,7 @@ private fun MainActivity.categoryForm(
 
     val corRow = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-        setPadding(0, dp(10), 0, dp(4))
+        setPadding(0, dp(8), 0, dp(4))
     }
     // Cor personalizada: a bolinha arco-íris (1.ª) abre/fecha os sliders H/S/V
     val rainbow = View(this).apply {
@@ -315,41 +352,71 @@ private fun MainActivity.categoryForm(
     panel.addView(HorizontalScrollView(this).apply {
         isHorizontalScrollBarEnabled = false
         addView(corRow, LinearLayout.LayoutParams(WC, WC))   // WC: com MATCH_PARENT a paleta ficaria cortada
-    }, LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(20), dp(4), dp(20), 0) })
+    }, LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(20), dp(2), dp(20), 0) })
     panel.addView(customPanel, LinearLayout.LayoutParams(MP, WC))
 
-    // Grelha de ícones (desliza)
-    val iconGrid = GridLayout(this).apply { columnCount = 5; setPadding(0, dp(10), 0, dp(8)) }
+    // ---- Ícones POR TEMA: chips dos temas + grelha só do tema escolhido (vector em código, sem imagens)
+    val themes = iconThemes()
+    var themeIdx = themeIndexOf(initialIcon)
+    val themeChips = ArrayList<TextView>()
+    val iconGrid = GridLayout(this).apply { columnCount = 5; setPadding(0, dp(8), 0, dp(8)) }
     val iconViews = ArrayList<CatGlyphView>()
-    CAT_ICONS.forEach { ic ->
-        val tile = CatGlyphView(this).apply {
-            icon = ic
-            glyphColor = 0xFFE8E8EC.toInt(); glyphScale = 0.56f
-            background = GradientDrawable().apply {
-                setColor(UI_SURFACE); cornerRadius = dp(12).toFloat()
-                if (ic == newIcon) setStroke(dp(2), UI_ACCENT)
+    fun fillIcons() {
+        iconGrid.removeAllViews(); iconViews.clear()
+        themes[themeIdx].icons.forEach { ic ->
+            val tile = CatGlyphView(this).apply {
+                icon = ic
+                glyphColor = 0xFFE8E8EC.toInt(); glyphScale = 0.56f
+                background = GradientDrawable().apply {
+                    setColor(UI_SURFACE); cornerRadius = dp(12).toFloat()
+                    if (ic == newIcon) setStroke(dp(2), UI_ACCENT)
+                }
+                setOnClickListener {
+                    newIcon = ic
+                    preview.icon = ic
+                    iconViews.forEach { v -> (v.background as GradientDrawable).setStroke(0, Color.TRANSPARENT) }
+                    (it.background as GradientDrawable).setStroke(dp(2), UI_ACCENT)
+                }
             }
-            setOnClickListener {
-                newIcon = ic
-                preview.icon = ic
-                iconViews.forEach { v -> (v.background as GradientDrawable).setStroke(0, Color.TRANSPARENT) }
-                (it.background as GradientDrawable).setStroke(dp(2), UI_ACCENT)
-            }
+            iconViews.add(tile)
+            iconGrid.addView(tile, GridLayout.LayoutParams().apply {
+                width = dp(52); height = dp(52); setMargins(dp(3), dp(3), dp(3), dp(3))
+            })
         }
-        iconViews.add(tile)
-        iconGrid.addView(tile, GridLayout.LayoutParams().apply {
-            width = dp(52); height = dp(52); setMargins(dp(3), dp(3), dp(3), dp(3))
-        })
+        themeChips.forEachIndexed { k, tv -> tv.background = uiRounded(if (k == themeIdx) UI_ACCENT else UI_SURFACE_HI, 14) }
     }
+    val themeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+    themes.forEachIndexed { k, th ->
+        val tv = TextView(this).apply {
+            text = t(th.titleRes); textSize = 13f; setTextColor(Color.WHITE)
+            setPadding(dp(12), dp(6), dp(12), dp(6)); setSingleLine()
+            setOnClickListener { themeIdx = k; fillIcons() }
+        }
+        themeChips.add(tv)
+        themeRow.addView(tv, LinearLayout.LayoutParams(WC, WC).apply { marginEnd = dp(6) })
+    }
+    fillIcons()
+    panel.addView(HorizontalScrollView(this).apply {
+        isHorizontalScrollBarEnabled = false
+        addView(themeRow, LinearLayout.LayoutParams(WC, WC))
+    }, LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(20), dp(6), dp(20), 0) })
     val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), 0, dp(14), 0) }
     wrap.addView(iconGrid, LinearLayout.LayoutParams(WC, WC).apply { gravity = Gravity.CENTER_HORIZONTAL })
     panel.addView(ScrollView(this).apply { addView(wrap, LinearLayout.LayoutParams(MP, WC)) },
         LinearLayout.LayoutParams(MP, 0, 1f))
 
+    // «Apagar categoria» (só ao editar)
+    if (onDelete != null) panel.addView(TextView(this).apply {
+        text = t(R.string.cat_delete); textSize = 14f; setTextColor(UI_DANGER)
+        setTypeface(typeface, android.graphics.Typeface.BOLD); gravity = Gravity.CENTER
+        setPadding(0, dp(10), 0, dp(2))
+        setOnClickListener { onDelete() }
+    }, LinearLayout.LayoutParams(MP, WC))
+
     // Botões fixos no fundo: ÚLTIMO filho do painel; [0] = Cancelar, [1] = Guardar
     val cancel = uiBtn(t(R.string.ui_006), UI_NEUTRAL).apply { setOnClickListener { closeSheet() } }
     val save = uiBtn(t(R.string.ui_007), UI_OK).apply {
-        setOnClickListener { onSave(nameInput.text.toString().trim(), newIcon, newCor) }
+        setOnClickListener { onSave(nameInput.text.toString().trim(), newIcon, newCor, newParent) }
     }
     panel.addView(uiBtnRow(cancel, save), LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(20), 0, dp(20), 0) })
 
@@ -362,22 +429,32 @@ private fun MainActivity.categoryForm(
     }
 }
 
-/** Folha «Editar categoria»: nome, cor e ícone. Renomear migra TAMBÉM o histórico
- * (categoria + registos na MESMA transação; valores/datas/notas intactos). */
+/** Folha «Editar categoria»: nome, cor, ícone e «Pertence a». Renomear migra TAMBÉM o histórico do
+ * PERFIL ATIVO (categoria + registos na MESMA transação; valores/datas/notas intactos) e as
+ * subcategorias passam a apontar para o novo nome. */
 internal fun MainActivity.showEditCategoryDialog(idx: Int, gridHolder: LinearLayout? = null) {
     if (sheet != null) return
     val cat = categories[idx]
-    categoryForm(t(R.string.ui_083), cat.nome, cat.icon, cat.cor) { nome, newIcon, newCor ->
+    categoryForm(t(R.string.ui_083), cat.nome, cat.icon, cat.cor, cat.parent, cat.nome,
+        onDelete = { closeSheet(); askRemoveCategory(cat.nome) }
+    ) { nome, newIcon, newCor, newParent ->
         when {
             nome.isBlank() -> toast(t(R.string.ui_012))
             categories.indices.any { i -> i != idx && categories[i].nome.equals(nome, true) } -> toast(t(R.string.ui_013))
             else -> {
                 val db = Expenses.get(this).writableDatabase
+                val profile = activeProfileId(this)
                 db.beginTransaction()
                 try {
-                    renameExpensesCategory(db, cat.nome, nome)
-                    categories[idx] = cat.copy(nome = nome, icon = newIcon, cor = newCor)
-                    persistCategories(db, categories)
+                    renameExpensesCategoryInProfile(db, cat.nome, nome, profile)
+                    categories = normalizeCats(categories.mapIndexed { i, c ->
+                        when {
+                            i == idx -> c.copy(nome = nome, icon = newIcon, cor = newCor, parent = newParent)
+                            c.parent == cat.nome -> c.copy(parent = nome)
+                            else -> c
+                        }
+                    })
+                    persistCategories(db, categories, profile)
                     db.setTransactionSuccessful()
                 } finally { db.endTransaction() }
                 refreshActionBar()
@@ -392,12 +469,12 @@ internal fun MainActivity.showEditCategoryDialog(idx: Int, gridHolder: LinearLay
 /** Folha «Nova categoria» (abre pelo «+» da barra e pela célula verde do editor). */
 internal fun MainActivity.openNewCategorySheet() {
     if (sheet != null) return
-    categoryForm(t(R.string.ui_002), "", CAT_ICONS[0], PALETTE_VIBRANT[0]) { nome, newIcon, newCor ->
+    categoryForm(t(R.string.ui_002), "", CAT_ICONS[0], PALETTE_VIBRANT[0], null, null, null) { nome, newIcon, newCor, newParent ->
         when {
             nome.isBlank() -> toast(t(R.string.ui_012))
             categories.any { it.nome.equals(nome, true) } -> toast(t(R.string.ui_013))
             else -> {
-                categories.add(CatDef(nome, newIcon, newCor))
+                categories.add(CatDef(nome, newIcon, newCor, newParent))
                 saveCategories(); refreshActionBar()
                 editorGridBox?.let { fillEditorGrid(it) }   // editor aberto: grelha atualiza
                 closeSheet()

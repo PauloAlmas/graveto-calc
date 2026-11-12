@@ -161,6 +161,7 @@ internal fun MainActivity.buildUi() {
     // vc36: geometria SÓ INTERIOR ao calcArea por regras escritas de Paulo 15:11
     // (barra dp45 com ícones dp37, grelha 4×5 no KeypadComponent).
     val calcArea = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    calcArea.addView(buildInfoRow(), LinearLayout.LayoutParams(MP, dp(22)))   // perfil ativo + «Hoje: x EUR»
     calcArea.addView(buildActionBar(), LinearLayout.LayoutParams(MP, dp(45)))
     calcArea.addView(buildKeypad(), LinearLayout.LayoutParams(MP, 0, 1f))
     convView.addView(calcArea, LinearLayout.LayoutParams(MP, 0, 45f))

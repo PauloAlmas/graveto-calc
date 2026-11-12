@@ -32,15 +32,23 @@ class CatGlyphsTest {
     }
 
     @Test
-    fun existemCinquentaECincoIcones() {
-        assertEquals(55, CatGlyphs.allSpecsForTest().size)
+    fun existemSessentaEDoisIcones() {
+        assertEquals(62, CatGlyphs.allSpecsForTest().size)
+    }
+
+    @Test
+    fun todosOsIconesDoSeletorTemUmTemaEUmSoTema() {
+        val vistos = HashMap<Int, Int>()
+        for (th in iconThemes()) for (ic in th.icons) vistos[ic] = (vistos[ic] ?: 0) + 1
+        for (ic in CAT_ICONS) assertEquals("ícone $ic sem tema (ou em 2 temas)", 1, vistos[ic] ?: 0)
+        assertEquals(CAT_ICONS.size, vistos.size)
     }
 
     @Test
     fun iconesNovosNaoColidemComIdsDeRecursos() {
         // ids de recursos Android são >= 0x7f000000; as chaves novas ficam muito abaixo
         for (k in listOf(CatGlyphs.CAR, CatGlyphs.SCOOTER, CatGlyphs.BOAT, CatGlyphs.FUEL,
-            CatGlyphs.GIFT, CatGlyphs.PHONE, CatGlyphs.BED, CatGlyphs.BEER, CatGlyphs.TRASH, CatGlyphs.WIFI))
+            CatGlyphs.GIFT, CatGlyphs.PHONE, CatGlyphs.BED, CatGlyphs.BEER, CatGlyphs.TRASH, CatGlyphs.WIFI, CatGlyphs.PIZZA))
             assertTrue(k < 0x7f000000)
     }
 }

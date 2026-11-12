@@ -1,5 +1,6 @@
 package pt.graveto.calc
 
+import android.animation.ValueAnimator
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -23,6 +24,8 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import org.json.JSONArray
@@ -48,6 +51,9 @@ class OverlayService : Service() {
         /** O arranque automático ao abrir a app já foi tentado neste processo (evita avisos em ciclo). */
         @Volatile var autoTried = false
         const val ACTION_STOP = "pt.graveto.calc.action.STOP_OVERLAY"
+        /** «Expandir»: valor (número com ponto decimal) e moeda entregues à app principal. */
+        const val EXTRA_AMOUNT = "pt.graveto.calc.extra.AMOUNT"
+        const val EXTRA_CODE = "pt.graveto.calc.extra.CODE"
         private const val CHANNEL = "quick_add"
         private const val NOTIF_ID = 4101
 
@@ -79,6 +85,10 @@ class OverlayService : Service() {
     private val rowBoxes = ArrayList<LinearLayout>()
     private var statusView: TextView? = null
     private var lastSaveAt = 0L
+    private var sizeIdx = 1                          // 0 = Pequeno · 1 = Médio · 2 = Grande
+    private val keyViews = ArrayList<TextView>()     // teclas e linhas: a animação de tamanho altera-lhes a altura
+    private var sizeButton: TextView? = null
+    private var sizeAnim: ValueAnimator? = null
 
     // ------------------------------------------------------------ ciclo de vida
     override fun onBind(intent: Intent?): IBinder? = null
@@ -88,9 +98,10 @@ class OverlayService : Service() {
         wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         startAsForeground()                          // 1.º: obrigatório poucos segundos após startForegroundService
         try { loadData() } catch (e: Exception) { Log.e("OverlayService", "loadData falhou", e) }   // nunca fechar a app por dados em mau estado
-        panelLp = newParams(dp(300))
-        bubbleLp = newParams(WindowManager.LayoutParams.WRAP_CONTENT)
         val prefs = getSharedPreferences("graveto", Context.MODE_PRIVATE)
+        sizeIdx = prefs.getInt("overlaySize", 1).coerceIn(0, 2)
+        panelLp = newParams(widthFor(sizeIdx))
+        bubbleLp = newParams(WindowManager.LayoutParams.WRAP_CONTENT)
         panelLp.x = prefs.getInt("overlayX", dp(16)); panelLp.y = prefs.getInt("overlayY", dp(140))
         bubbleLp.x = panelLp.x; bubbleLp.y = panelLp.y
         showPanel()
@@ -107,6 +118,7 @@ class OverlayService : Service() {
     override fun onDestroy() {
         running = false
         ui.removeCallbacksAndMessages(null)
+        sizeAnim?.cancel()
         removeQuietly(panel); removeQuietly(bubble)
         panel = null; bubble = null
         super.onDestroy()
@@ -167,12 +179,15 @@ class OverlayService : Service() {
             val normal = prefs.getString("sel", "THB,EUR,BRL,CNY,LAK")!!.split(",").filter { it.isNotBlank() }
             codes = arrayOf(normal.firstOrNull { it != "EUR" } ?: "USD", "EUR")
         }
-        // 4 categorias mais usadas; se houver menos de 4 com registos, completa pela ordem da barra.
-        val all = loadCategoriesFromDb(this)
-        val top = ArrayList<CatDef>()
-        topCategoryNames(this, 4).forEach { nome -> all.firstOrNull { it.nome == nome }?.let { top.add(it) } }
-        for (c in all) if (top.size < 4 && top.none { it.nome == c.nome }) top.add(c)
-        cats = top
+        // Categorias PRINCIPAIS do perfil ativo: as mais usadas primeiro, depois as restantes (a barra desliza).
+        val tops = topLevelCats(loadCategoriesFromDb(this))
+        val ordered = ArrayList<CatDef>()
+        topCategoryNames(this, 80).forEach { nome ->
+            val c = tops.firstOrNull { it.nome == nome }
+            if (c != null && ordered.none { it.nome == c.nome }) ordered.add(c)
+        }
+        for (c in tops) if (ordered.none { it.nome == c.nome }) ordered.add(c)
+        cats = ordered
     }
 
     private fun conv(v: Double, from: String, to: String): Double? {
@@ -285,6 +300,69 @@ class OverlayService : Service() {
         }
     }
 
+    // ------------------------------------------------------------ tamanhos (Pequeno · Médio · Grande)
+    private fun widthFor(i: Int): Int = dp(intArrayOf(236, 300, 344)[i.coerceIn(0, 2)])
+    private fun keyHeightFor(i: Int): Int = dp(intArrayOf(30, 38, 48)[i.coerceIn(0, 2)])
+    private fun rowHeightFor(i: Int): Int = dp(intArrayOf(36, 44, 52)[i.coerceIn(0, 2)])
+
+    private fun sizeLetter(i: Int): String = getString(intArrayOf(R.string.overlay_size_s, R.string.overlay_size_m, R.string.overlay_size_l)[i.coerceIn(0, 2)])
+
+    private fun sizeName(i: Int): String = getString(intArrayOf(R.string.overlay_size_small, R.string.overlay_size_medium, R.string.overlay_size_large)[i.coerceIn(0, 2)])
+
+    /** Alterna entre os 3 tamanhos com animação suave: largura da janela (WindowManager.LayoutParams)
+     * e altura das teclas/linhas interpoladas ao mesmo tempo; o tamanho fica guardado. */
+    private fun cycleSize() {
+        val target = (sizeIdx + 1) % 3
+        val w0 = panelLp.width; val w1 = widthFor(target)
+        val k0 = keyHeightFor(sizeIdx); val k1 = keyHeightFor(target)
+        val r0 = rowHeightFor(sizeIdx); val r1 = rowHeightFor(target)
+        sizeIdx = target
+        getSharedPreferences("graveto", Context.MODE_PRIVATE).edit().putInt("overlaySize", target).apply()
+        sizeButton?.text = sizeLetter(target)
+        flash(getString(R.string.overlay_size_fmt, sizeName(target)), true)
+        sizeAnim?.cancel()
+        sizeAnim = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 220
+            addUpdateListener { a ->
+                val f = a.animatedValue as Float
+                panelLp.width = (w0 + (w1 - w0) * f).toInt()
+                val kh = (k0 + (k1 - k0) * f).toInt()
+                val rh = (r0 + (r1 - r0) * f).toInt()
+                for (v in keyViews) {
+                    val lp = v.layoutParams
+                    lp.height = kh
+                    v.layoutParams = lp
+                }
+                for (row in rowBoxes) {
+                    val lp = row.layoutParams
+                    lp.height = rh
+                    row.layoutParams = lp
+                }
+                val p = panel
+                if (p != null) { try { wm.updateViewLayout(p, panelLp) } catch (e: Exception) { /* janela já removida */ } }
+            }
+            start()
+        }
+    }
+
+    // ------------------------------------------------------------ saídas para a app principal
+    /** Traz a app principal para a frente (opcionalmente com o valor da calculadora). Chamado ENQUANTO
+     * a janela flutuante ainda está visível: é isso que permite ao Android abrir a atividade a partir
+     * de um serviço (exceção da permissão «Sobrepor a outras apps»). */
+    private fun openMainApp(amount: String?, code: String?) {
+        val i = Intent(this, MainActivity::class.java).addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        if (amount != null && code != null) { i.putExtra(EXTRA_AMOUNT, amount); i.putExtra(EXTRA_CODE, code) }
+        try { startActivity(i) } catch (e: Exception) { Log.e("OverlayService", "abrir a app falhou", e) }
+    }
+
+    /** ✕ (sem valor) ou ↗ «Expandir» (com o valor): fecha a janela e abre a app principal. */
+    private fun closeToApp(withValue: Boolean) {
+        val v = amount()
+        if (withValue && v != null && v > 0.0) openMainApp(v.toString(), codes[active]) else openMainApp(null, null)
+        stopByUser()
+    }
+
     private fun headButton(label: String, onClick: () -> Unit): TextView = TextView(this).apply {
         text = label; textSize = 16f; setTextColor(0xB3FFFFFF.toInt()); gravity = Gravity.CENTER
         setOnClickListener { onClick() }
@@ -297,7 +375,8 @@ class OverlayService : Service() {
             setPadding(dp(10), dp(4), dp(10), dp(10))
             elevation = dp(10).toFloat()
         }
-        // Cabeçalho: arrastar + recolher + fechar
+        keyViews.clear()
+        // Cabeçalho: arrastar · [tamanho P/M/G] · [↗ expandir] · [– recolher] · [✕ fechar]
         val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val status = TextView(this).apply {
             text = getString(R.string.overlay_title); textSize = 12f; setTextColor(0xB3FFFFFF.toInt())
@@ -305,8 +384,17 @@ class OverlayService : Service() {
         }
         statusView = status
         head.addView(status, LinearLayout.LayoutParams(0, dp(34), 1f))
-        head.addView(headButton("–") { showBubble() }, LinearLayout.LayoutParams(dp(36), dp(34)))
-        head.addView(headButton("✕") { stopByUser() }, LinearLayout.LayoutParams(dp(36), dp(34)))
+        val sizeBtn = headButton(sizeLetter(sizeIdx)) { cycleSize() }.apply {
+            textSize = 13f; setTypeface(typeface, Typeface.BOLD)
+            contentDescription = getString(R.string.overlay_resize)
+        }
+        sizeButton = sizeBtn
+        head.addView(sizeBtn, LinearLayout.LayoutParams(dp(34), dp(34)))
+        head.addView(headButton("↗") { closeToApp(true) }.apply { contentDescription = getString(R.string.overlay_expand) },
+            LinearLayout.LayoutParams(dp(34), dp(34)))
+        head.addView(headButton("–") { showBubble() }, LinearLayout.LayoutParams(dp(34), dp(34)))
+        head.addView(headButton("✕") { closeToApp(false) }.apply { contentDescription = getString(R.string.overlay_close) },
+            LinearLayout.LayoutParams(dp(34), dp(34)))
         box.addView(head, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(34)))
         attachDrag(status, box, panelLp, null)
 
@@ -329,7 +417,7 @@ class OverlayService : Service() {
             }
             row.addView(amt, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
             amountViews.add(amt); rowBoxes.add(row)
-            box.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)).apply { topMargin = dp(4) })
+            box.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, rowHeightFor(sizeIdx)).apply { topMargin = dp(4) })
         }
 
         // Teclado numérico compacto 3x4
@@ -344,14 +432,15 @@ class OverlayService : Service() {
                     setOnClickListener { onKey(label) }
                     if (label == "⌫") setOnLongClickListener { buf = ""; refresh(); true }
                 }
-                line.addView(key, LinearLayout.LayoutParams(0, dp(38), 1f).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) })
+                keyViews.add(key)
+                line.addView(key, LinearLayout.LayoutParams(0, keyHeightFor(sizeIdx), 1f).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) })
             }
             box.addView(line, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = if (r == 0) dp(6) else 0
             })
         }
 
-        // 4 categorias mais usadas
+        // Categorias principais do perfil ativo: barra com SCROLL HORIZONTAL (mais usadas primeiro)
         val catRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         for (cat in cats) {
             val cell = LinearLayout(this).apply {
@@ -368,9 +457,14 @@ class OverlayService : Service() {
                 text = cat.nome; textSize = 10f; setTextColor(0xFFDDDDDD.toInt()); gravity = Gravity.CENTER
                 setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-            catRow.addView(cell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            catRow.addView(cell, LinearLayout.LayoutParams(dp(60), LinearLayout.LayoutParams.WRAP_CONTENT))
         }
-        box.addView(catRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+        val catScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(catRow, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+        }
+        box.addView(catScroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(6)
         })
         return box

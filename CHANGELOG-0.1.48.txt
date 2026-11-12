@@ -1,0 +1,44 @@
+GRAVETO CALC 0.1.48 (vc79) - 2026-11-09
+=======================================
+NAO COMPILADA (sem Gradle/SDK no ambiente): verificada por leitura e scripts (chavetas, textos PT/EN,
+nomes duplicados, sintaxe dos icones, cobertura dos temas). Muda o ESQUEMA da base (v4 -> v5): fazer
+copia de seguranca antes de instalar por cima, e testar primeiro com os dados atuais.
+
+ADAPTACAO AO PEDIDO (a app nao usa Room, Compose nem BottomSheetDialogFragment)
+- Base: SQLite (ExpenseDb) com migracao aditiva - Room obrigaria a reescrever toda a persistencia.
+- UI: Views em codigo; as folhas ja partilham a mesma "pega", cantos e fundo escuro (Ui.kt). Fragments
+  de dialogo mudariam o comportamento (teclado, ecra, testes) sem ganho visivel.
+- Icones: SEM bitmaps e SEM material-icons-extended (e Compose; qualquer biblioteca nova desloca os ids
+  de R.drawable guardados na base). Biblioteca propria desenhada em codigo (CatGlyphs): 58 icones.
+- Nenhuma dependencia nova no build.gradle.
+
+1. PERFIS E HIERARQUIA (ProfilesModel.kt, CategoriesModel.kt, DatabaseModule.kt)
+   - Tabela profiles(id, nome, is_default); categories(id, profile_id, parent_id, nome, icon, cor, pos,
+     UNIQUE(profile_id, nome)); expenses.profile_id (perfil ativo no momento do registo).
+   - Semente: "Dia a Dia" (as categorias atuais), "Fim de Semana" e "Viagem". Migracao v4->v5 NAO
+     destrutiva: categorias e registos existentes passam para "Dia a Dia".
+   - CatDef ganha `parent` (nome da principal; 1 nivel). Normalizacao agrupa subs sob o pai.
+2. ICONES POR TEMA (EditCategoriesScreen.kt, CatGlyphs.kt): Financas, Transporte, Compras, Comida,
+   Casa, Saude, Lazer, Outros (+7 icones novos; seletor com chips de tema).
+3. UI (ActionBarComponent.kt, ProfilesUi.kt)
+   - Barra de categorias com SCROLL HORIZONTAL (fim normal); as 3 acoes ficam fixas a direita.
+   - Linha por cima da barra: "Dia a Dia v" (seletor de perfis) e "Hoje: 18,54 EUR".
+4. MODO VIAGEM <-> PERFIL (TravelMode.kt): ligar o aviao muda para "Viagem"; desligar volta ao anterior.
+   Gestao de perfis: ativar, editar nome, duplicar (copia categorias e subs), apagar (so personalizados).
+5. JANELA FLUTUANTE (OverlayService.kt, OverlayControl.kt, MainActivity.kt)
+   - Ao ligar a partir da app: moveTaskToBack (a app vai para segundo plano).
+   - Botoes: X fecha e traz a app de volta; seta NE "Expandir" fecha e passa o valor+moeda (Intent
+     extras, tratados em onCreate/onNewIntent); "P/M/G" alterna 3 tamanhos com animacao
+     (WindowManager.LayoutParams + altura das teclas); "-" recolhe em bolha.
+   - Barra de categorias da janela com HorizontalScrollView (principais do perfil ativo, mais usadas primeiro).
+6. EDICAO / ARRASTAR (ActionBarComponent.kt, EditCategoriesScreen.kt)
+   - Modo organizar: arrastar move (guarda a ordem), arrastar para CIMA da barra = caixote (remove,
+     com confirmacao), tocar edita. Formulario com "Pertence a" (subcategoria) e "Apagar categoria".
+   - Categoria com subcategorias: pontinho + popup rapido ao tocar (a principal e as subs).
+   - O Historico mostra o icone certo de qualquer perfil.
+
+LIMITES CONHECIDOS
+- Na janela flutuante, tocar numa principal grava a principal (o popup de subs so existe na app).
+- O CSV nao mudou (nao inclui o perfil) para nao quebrar o formato esperado.
+- Renomear categoria so renomeia os registos do PERFIL ativo.
+- Testes novos fora do CI: HierarchyTest (puro) e ProfilesTest (Robolectric); CatGlyphsTest atualizado.

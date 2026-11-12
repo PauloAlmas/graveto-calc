@@ -55,6 +55,13 @@ internal fun MainActivity.setTravelMode(on: Boolean) {
         expr = if (v == 0.0) "" else AmountEditing.editDisplay(nv)
     }
     saveState()
+    // Perfis (08-11): ligar o ✈ muda sozinho para o perfil «Viagem»; desligar volta ao anterior.
+    if (on) {
+        prefs.edit().putLong("profileBeforeTravel", activeProfileId(this)).apply()
+        switchProfile(PROFILE_TRAVEL_ID)
+    } else {
+        switchProfile(prefs.getLong("profileBeforeTravel", PROFILE_DEFAULT_ID))
+    }
     renderConverter()
     refreshTravelIcon()
     toast(if (on) t(R.string.travel_on, selected[0], selected[1]) else t(R.string.travel_off))
