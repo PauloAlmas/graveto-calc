@@ -1,0 +1,32 @@
+GRAVETO CALC 0.1.49 (vc80) - 2026-11-14
+=======================================
+NAO COMPILADA (sem Gradle/SDK no ambiente): verificada por leitura e scripts (chavetas, textos PT/EN,
+nomes duplicados, "%" soltos). Nao ha alteracao ao esquema da base (continua v5).
+
+1. CSV COMPLETO (CsvExport.kt, HistorySheet.kt, DatabaseModule.kt)
+   - Novo cabecalho: Data;Hora;Perfil;Categoria;Subcategoria;Moeda;Valor;Valor EUR;Nota
+     (o formato antigo foi abandonado, como pedido).
+   - Perfil = perfil ativo no momento do registo; registos antigos = "Dia a Dia"; perfil entretanto
+     apagado = "Perfil apagado".
+   - Categoria = a PRINCIPAL; Subcategoria = a sub (vazio se o registo e da principal). A despesa guarda
+     so o nome usado; a hierarquia e lida da base ao exportar (CsvLookup). Categoria apagada depois fica
+     na coluna Categoria, sem subcategoria.
+   - ExpenseRow ganhou profileId (com valor por defeito, o resto do codigo nao muda).
+   - CsvExportTest (CI) atualizado ao novo formato + 2 testes novos (perfil apagado; hierarquia da base).
+2. SUBCATEGORIAS NA JANELA FLUTUANTE (OverlayService.kt)
+   - Categoria COM subcategorias: em vez de gravar, abre um popup (2.a janela flutuante, por baixo da
+     janela ou por cima se nao couber) com [Gravar Geral] e a lista das subs (desliza se forem muitas).
+     Escolher grava e fecha; tocar fora, arrastar, mudar de tamanho ou recolher tambem fecham.
+   - Categoria sem subcategorias grava logo, como antes.
+3. BACKUP E RESTAURO (Backup.kt, NavDrawer.kt, MainActivity.kt)
+   - Definicoes > "Fazer backup da base de dados": o utilizador escolhe onde guardar um .json
+     (Storage Access Framework, sem permissoes). Formato versionado, com chave estavel nos icones.
+   - Definicoes > "Restaurar backup": le e VALIDA o ficheiro por inteiro, pede confirmacao e SUBSTITUI
+     perfis, categorias e despesas numa unica transacao (se falhar, a base fica como estava).
+   - Escolhi .json (e nao copiar o ficheiro .db): e independente da versao do SQLite/da app, nao depende
+     do modo WAL e valida-se antes de tocar nos dados.
+   - O backup NAO inclui preferencias (ordem das 5 moedas, favoritas, taxas personalizadas, idioma).
+
+TESTES
+- CsvExportTest atualizado (CI). Novos, fora do CI: BackupTest (Robolectric: ida-e-volta, ficheiros
+  invalidos, restauro atomico). Ja existentes fora do CI: HierarchyTest, ProfilesTest.

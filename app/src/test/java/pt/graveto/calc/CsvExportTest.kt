@@ -12,8 +12,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 
-/** Prova da exportação CSV (Paulo 17:34:41): formato PT, neutralização de
- * fórmulas, UTF-8+BOM, ficheiro real na cache e partilha pelo provider. */
+/** Prova da exportação CSV (Paulo 17:34:41): formato PT, neutralização de fórmulas, UTF-8 sem BOM,
+ * colunas Perfil e Subcategoria (v0.1.49), ficheiro real na cache e partilha pelo provider. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "pt")
 class CsvExportTest {
@@ -40,20 +40,46 @@ class CsvExportTest {
     @Test
     fun csv_formatoPTeNeutralizacao() {
         // 01/01/2024 13:05 UTC = 1704114300000
+        val lookup = CsvLookup(mapOf(1L to "Dia a Dia", 3L to "Viagem"), mapOf("3|Restaurante" to "Comida"))
         val rows = listOf(
-            ExpenseRow(1704114300000L, 1234.5, "EUR", "Supermercado", 1704114300000L, "pão; \"integral\"", 1234.5),
-            ExpenseRow(1704114360000L, 8.0, "USD", "=HYPERLINK(\"x\")", 1704114360000L, "+cmd", null))
-        val csv = buildCsv(rows)
+            ExpenseRow(1704114300000L, 1234.5, "EUR", "Supermercado", 1704114300000L, "pão; \"integral\"", 1234.5, 1L),
+            ExpenseRow(1704114360000L, 8.0, "USD", "=HYPERLINK(\"x\")", 1704114360000L, "+cmd", null),
+            ExpenseRow(1704114420000L, 20.0, "THB", "Restaurante", 1704114420000L, "", 0.5, 3L))
+        val csv = buildCsv(rows, lookup)
         val lines = csv.lines().filter { it.isNotEmpty() }
-        assertFalse("sem BOM (Paulo 07-11)", csv.startsWith("﻿"))
-        assertEquals("Data;Hora;Categoria;Moeda;Valor;Valor EUR;Nota", lines[0])
+        assertFalse("sem BOM (Paulo 07-11)", csv.startsWith("\uFEFF"))
+        assertEquals("Data;Hora;Perfil;Categoria;Subcategoria;Moeda;Valor;Valor EUR;Nota", lines[0])
         assertTrue("decimais PT: ${lines[1]}", lines[1].contains("1234,5"))
+        assertTrue("perfil + categoria sem sub: ${lines[1]}", lines[1].contains(";Dia a Dia;Supermercado;;EUR;"))
         assertTrue("nota citada: ${lines[1]}", lines[1].contains("\"pão; \"\"integral\"\"\""))
         assertTrue("categoria = neutralizada: ${lines[2]}", lines[2].contains("'=HYPERLINK"))
         assertTrue("nota + neutralizada: ${lines[2]}", lines[2].endsWith("'+cmd"))
         assertTrue("EUR ausente fica vazio: ${lines[2]}", lines[2].contains("8;;"))
+        assertTrue("sem perfil gravado = Dia a Dia: ${lines[2]}", lines[2].contains(";Dia a Dia;"))
+        assertTrue("subcategoria: principal + sub: ${lines[3]}", lines[3].contains(";Viagem;Comida;Restaurante;THB;20;0,5;"))
         // dados NA BASE não foram alterados pela neutralização (só o ficheiro)
         assertEquals("=HYPERLINK(\"x\")", rows[1].categoria)
+    }
+
+    @Test
+    fun csv_perfilApagadoEPerfilSemRegistoAntigo() {
+        val lookup = CsvLookup(mapOf(1L to "Dia a Dia"), emptyMap())
+        val csv = buildCsv(listOf(ExpenseRow(1704114300000L, 5.0, "EUR", "X", 1704114300000L, "", 5.0, 99L)), lookup)
+        assertTrue(csv.lines()[1].contains(";$CSV_PROFILE_DELETED;X;;EUR;"))
+    }
+
+    @Test
+    fun csv_hierarquiaLidaDaBase() {
+        val db = Expenses.get(ctx).writableDatabase
+        persistCategories(db, listOf(CatDef("Comida", CAT_ICONS[0], 1), CatDef("Restaurante", CAT_ICONS[1], 2, "Comida")))
+        val cv = ContentValues().apply {
+            put("id", 1704114300000L); put("valor", 12.0); put("moeda", "EUR")
+            put("categoria", "Restaurante"); put("data_hora", 1704114300000L); put("nota", "")
+            putNull("valor_eur"); put("profile_id", PROFILE_DEFAULT_ID)
+        }
+        db.insertOrThrow("expenses", null, cv)
+        val csv = buildCsv(listExpenses(ctx), csvLookup(ctx))
+        assertTrue(csv.lines()[1].contains(";Dia a Dia;Comida;Restaurante;EUR;12;"))
     }
 
     @Test
@@ -72,6 +98,8 @@ class CsvExportTest {
         assertNotNull("export falhou", f)
         assertTrue(f!!.name.matches(Regex("graveto-despesas-[0-9]{8}-[0-9]{6}[.]csv")))
         val txt = f.readText(Charsets.UTF_8)
+        assertEquals(CSV_HEADER, txt.lines()[0])
+        assertTrue("registo sem perfil gravado = Dia a Dia", txt.contains(";Dia a Dia;Transporte;;BRL;"))
         assertTrue(txt.contains("Transporte"))
         assertTrue(txt.contains("42,25"))
         assertTrue(txt.contains("8,1"))

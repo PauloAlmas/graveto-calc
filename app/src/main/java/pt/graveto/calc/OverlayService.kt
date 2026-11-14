@@ -80,7 +80,9 @@ class OverlayService : Service() {
     private var codes = arrayOf("THB", "EUR")        // [moeda do país, a nossa]
     private var active = 0                           // linha onde se escreve
     private var buf = ""                             // «12,5»
-    private var cats: List<CatDef> = emptyList()
+    private var cats: List<CatDef> = emptyList()        // categorias PRINCIPAIS (a barra da janela)
+    private var allCats: List<CatDef> = emptyList()     // todas (principais + subcategorias) do perfil ativo
+    private var subPopup: View? = null                  // popup das subcategorias (2.ª janela flutuante)
     private val amountViews = ArrayList<TextView>()
     private val rowBoxes = ArrayList<LinearLayout>()
     private var statusView: TextView? = null
@@ -119,6 +121,7 @@ class OverlayService : Service() {
         running = false
         ui.removeCallbacksAndMessages(null)
         sizeAnim?.cancel()
+        dismissSubPopup()
         removeQuietly(panel); removeQuietly(bubble)
         panel = null; bubble = null
         super.onDestroy()
@@ -126,6 +129,7 @@ class OverlayService : Service() {
 
     /** Fecho pedido pelo utilizador (✕ ou «Fechar» na notificação): também desliga o «quero a janela». */
     private fun stopByUser() {
+        dismissSubPopup()
         getSharedPreferences("graveto", Context.MODE_PRIVATE).edit().putBoolean("overlayWanted", false).apply()
         stopSelf()
     }
@@ -180,7 +184,8 @@ class OverlayService : Service() {
             codes = arrayOf(normal.firstOrNull { it != "EUR" } ?: "USD", "EUR")
         }
         // Categorias PRINCIPAIS do perfil ativo: as mais usadas primeiro, depois as restantes (a barra desliza).
-        val tops = topLevelCats(loadCategoriesFromDb(this))
+        allCats = loadCategoriesFromDb(this)
+        val tops = topLevelCats(allCats)
         val ordered = ArrayList<CatDef>()
         topCategoryNames(this, 80).forEach { nome ->
             val c = tops.firstOrNull { it.nome == nome }
@@ -249,6 +254,7 @@ class OverlayService : Service() {
                     val dx = (ev.rawX - downX).toInt(); val dy = (ev.rawY - downY).toInt()
                     if (!moved && (Math.abs(dx) > dp(4) || Math.abs(dy) > dp(4))) moved = true
                     if (moved) {
+                        dismissSubPopup()                      // o popup não acompanha a janela: fecha ao arrastar
                         lp.x = startX + dx; lp.y = startY + dy
                         try { wm.updateViewLayout(target, lp) } catch (e: Exception) { /* janela já removida */ }
                     }
@@ -280,6 +286,7 @@ class OverlayService : Service() {
     }
 
     private fun showBubble() {
+        dismissSubPopup()
         removeQuietly(panel); panel = null
         bubbleLp.x = panelLp.x; bubbleLp.y = panelLp.y
         val b = TextView(this).apply {
@@ -312,6 +319,7 @@ class OverlayService : Service() {
     /** Alterna entre os 3 tamanhos com animação suave: largura da janela (WindowManager.LayoutParams)
      * e altura das teclas/linhas interpoladas ao mesmo tempo; o tamanho fica guardado. */
     private fun cycleSize() {
+        dismissSubPopup()
         val target = (sizeIdx + 1) % 3
         val w0 = panelLp.width; val w1 = widthFor(target)
         val k0 = keyHeightFor(sizeIdx); val k1 = keyHeightFor(target)
@@ -446,7 +454,7 @@ class OverlayService : Service() {
             val cell = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
                 setPadding(0, dp(4), 0, 0)
-                setOnClickListener { save(cat) }
+                setOnClickListener { onCategoryTap(cat, it) }
             }
             cell.addView(CatGlyphView(this).apply {
                 background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(cat.cor) }
@@ -468,6 +476,96 @@ class OverlayService : Service() {
             topMargin = dp(6)
         })
         return box
+    }
+
+    // ------------------------------------------------------------ subcategorias (popup)
+    /** Categoria SEM subcategorias grava logo; COM subcategorias abre o popup (como na app principal). */
+    private fun onCategoryTap(cat: CatDef, anchor: View) {
+        if (childrenOf(allCats, cat.nome).isEmpty()) { dismissSubPopup(); save(cat) } else showSubPopup(cat, anchor)
+    }
+
+    private fun dismissSubPopup() {
+        removeQuietly(subPopup)
+        subPopup = null
+    }
+
+    /**
+     * Popup (2.ª janela flutuante, por baixo da janela principal — ou por cima se não couber) com
+     * [Gravar Geral] (grava na categoria principal) e a lista das subcategorias. Escolher grava e
+     * fecha; tocar fora também fecha (FLAG_WATCH_OUTSIDE_TOUCH).
+     */
+    private fun showSubPopup(cat: CatDef, anchor: View) {
+        dismissSubPopup()
+        val subs = childrenOf(allCats, cat.nome)
+        val popupW = dp(224)
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(0xF2232328.toInt(), 16)
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            elevation = dp(12).toFloat()
+        }
+        box.addView(TextView(this).apply {
+            text = getString(R.string.overlay_sub_title, cat.nome)
+            textSize = 12f; setTextColor(0xB3FFFFFF.toInt()); setSingleLine()
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(dp(6), 0, dp(6), dp(6))
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        box.addView(TextView(this).apply {
+            text = getString(R.string.overlay_save_general)
+            textSize = 14f; setTextColor(Color.WHITE); setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER
+            background = rounded(0xFF34C759.toInt(), 18)
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            setOnClickListener { dismissSubPopup(); save(cat) }          // «Gravar Geral» = na principal
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        subs.forEach { sub ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(6), dp(4), dp(6), dp(4))
+                setOnClickListener { dismissSubPopup(); save(sub) }
+            }
+            row.addView(CatGlyphView(this).apply {
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(sub.cor) }
+                icon = sub.icon
+                glyphColor = 0xFF1B1E24.toInt(); glyphScale = 0.6f
+            }, LinearLayout.LayoutParams(dp(32), dp(32)))
+            row.addView(TextView(this).apply {
+                text = sub.nome; textSize = 14f; setTextColor(Color.WHITE); setSingleLine()
+                ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(dp(10), 0, 0, 0)
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            list.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)))
+        }
+        // lista rolável com altura máxima (≈ 4 subcategorias visíveis)
+        val listH = minOf(subs.size * dp(44), dp(176))
+        box.addView(android.widget.ScrollView(this).apply { addView(list) },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, listH).apply { topMargin = dp(6) })
+        box.setOnTouchListener { _, ev ->
+            if (ev.actionMasked == MotionEvent.ACTION_OUTSIDE) { dismissSubPopup(); true } else false
+        }
+
+        val lp = WindowManager.LayoutParams(
+            popupW, WindowManager.LayoutParams.WRAP_CONTENT, overlayType(),
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
+            PixelFormat.TRANSLUCENT)
+        lp.gravity = Gravity.TOP or Gravity.START
+        // posição: centrado sobre a janela principal; por baixo dela se couber, senão por cima
+        box.measure(View.MeasureSpec.makeMeasureSpec(popupW, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        val popupH = box.measuredHeight
+        val ph = panel?.height ?: dp(300)
+        val screenH = resources.displayMetrics.heightPixels
+        lp.x = (panelLp.x + (panelLp.width - popupW) / 2).coerceAtLeast(0)
+        var y = panelLp.y + ph + dp(6)
+        if (y + popupH > screenH - dp(48)) y = panelLp.y - popupH - dp(6)
+        lp.y = y.coerceAtLeast(0)
+        try {
+            wm.addView(box, lp)
+            subPopup = box
+        } catch (e: Exception) {
+            Log.e("OverlayService", "popup de subcategorias falhou", e)
+            save(cat)                                 // nunca perder o toque: grava na principal
+        }
     }
 
     // ------------------------------------------------------------ lógica

@@ -39,7 +39,9 @@ import kotlin.math.abs
 
 internal data class ExpenseRow(
     val id: Long, val valor: Double, val moeda: String, val categoria: String,
-    val dataHora: Long, val nota: String, val valorEur: Double?)
+    val dataHora: Long, val nota: String, val valorEur: Double?,
+    /** perfil ativo no momento do registo (v5); null = registo antigo = «Dia a Dia» */
+    val profileId: Long? = null)
 
 internal fun historyDateLabel(ctx: Context, ts: Long): String {
     val now = Calendar.getInstance()

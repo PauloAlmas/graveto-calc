@@ -152,7 +152,7 @@
   <string name="help_s4_t">Modo viagem ✈</string>
   <string name="help_s4_b">Toca no ✈ para ver só a moeda do país onde estás e a nossa, em linhas grandes, e para mudar para o perfil «Viagem» (ao desligar volta ao perfil anterior). Podes arrastar as duas linhas para trocar a ordem. Toque longo no ✈: escolher as duas moedas.</string>
   <string name="help_s5_t">Histórico</string>
-  <string name="help_s5_b">Desliza o ecrã principal para a esquerda (ou usa o menu ≡). Filtra por período e por categoria; desliza um registo para a esquerda para o apagar (pede confirmação). No menu, «Exportar CSV» envia tudo para o teu programa de finanças.</string>
+  <string name="help_s5_b">Desliza o ecrã principal para a esquerda (ou usa o menu ≡). Filtra por período e por categoria; desliza um registo para a esquerda para o apagar (pede confirmação). No menu, «Exportar CSV» envia tudo para o teu programa de finanças, com as colunas Perfil e Subcategoria. Em Definições: «Fazer backup» guarda um ficheiro .json com registos, categorias e perfis; «Restaurar backup» substitui os dados atuais por esse ficheiro.</string>
   <string name="help_s6_t">Categorias</string>
   <string name="help_s6_b">Segura numa categoria da barra para entrar em modo ORGANIZAR: arrasta para a mover (ou para cima para a remover) e toca para editar (nome, cor — incluindo cor personalizada —, ícone por temas e «Pertence a»). Toca em «Concluir» quando acabares. A barra desliza na horizontal. Segura no lápis, na grelha ou no + para abrir o editor completo e as paletas.</string>
   <string name="help_s7_t">Taxas</string>
@@ -222,4 +222,15 @@
   <string name="overlay_handoff">Da janela flutuante: %1$s %2$s</string>
   <string name="help_s9_t">Perfis e subcategorias</string>
   <string name="help_s9_b">Cada perfil («Dia a Dia», «Fim de Semana», «Viagem» ou os teus) tem as suas categorias. Toca em «Dia a Dia ▾», por cima da barra, para trocar ou gerir (duplicar, editar, apagar). Ligar o ✈ muda para «Viagem» e desligar volta ao anterior. Ao editar uma categoria podes torná-la subcategoria de outra («Pertence a»): na barra, a principal mostra um pontinho e abre um popup para escolheres. Na barra, em modo organizar, arrasta uma categoria para cima para a remover.</string>
+  <string name="overlay_sub_title">Subcategorias de %1$s</string>
+  <string name="overlay_save_general">Gravar Geral</string>
+  <string name="backup_make">Fazer backup da base de dados</string>
+  <string name="backup_restore">Restaurar backup</string>
+  <string name="backup_done">Backup guardado: %1$d registos, %2$d perfis</string>
+  <string name="backup_failed">Não foi possível concluir</string>
+  <string name="backup_invalid">Ficheiro inválido: não é um backup do Graveto Calc</string>
+  <string name="backup_restore_confirm">Substituir TODOS os dados atuais (registos, categorias e perfis) pelo backup de %1$s — %2$d registos e %3$d perfis? Não se pode desfazer: se tiveres dúvidas, faz primeiro um backup dos dados atuais.</string>
+  <string name="backup_restore_go">Substituir</string>
+  <string name="backup_restored">Backup restaurado: %1$d registos</string>
+  <string name="backup_no_picker">Não há nenhuma app para escolher ficheiros neste telemóvel</string>
 </resources>
