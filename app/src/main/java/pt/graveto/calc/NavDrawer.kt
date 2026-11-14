@@ -215,6 +215,8 @@ internal fun MainActivity.settingsDialog() {
             Triple(t(R.string.travel_mode), null as String?, { travelSettingsSheet() }),
             Triple(t(R.string.ui_025), null as String?, { customsDialog() }),
             Triple(t(R.string.ui_026), null as String?, { showQuickHistory() }),
+            Triple(t(R.string.backup_make), null as String?, { startBackupExport() }),
+            Triple(t(R.string.backup_restore), null as String?, { startBackupRestore() }),
             Triple(t(R.string.ui_029), "🇵🇹 🇬🇧" as String?, { languageDialog() }))
         rows.forEachIndexed { i, (label, detail, action) ->
             if (i > 0) wrap.addView(uiDivider(), LinearLayout.LayoutParams(MP, 1))

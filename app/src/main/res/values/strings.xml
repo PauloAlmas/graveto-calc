@@ -152,7 +152,7 @@
   <string name="help_s4_t">Travel mode ✈</string>
   <string name="help_s4_b">Tap ✈ to see only the currency of the country you are in and yours, in large rows, and to switch to the «Travel» profile (turning it off goes back to the previous profile). You can drag the two rows to swap them. Long-press ✈ to choose the two currencies.</string>
   <string name="help_s5_t">History</string>
-  <string name="help_s5_b">Swipe the main screen left (or use the ≡ menu). Filter by period and by category; swipe a record left to delete it (asks for confirmation). In the menu, «Export CSV» sends everything to your finance program.</string>
+  <string name="help_s5_b">Swipe the main screen left (or use the ≡ menu). Filter by period and by category; swipe a record left to delete it (asks for confirmation). In the menu, «Export CSV» sends everything to your finance program, with Profile and Subcategory columns. In Settings: «Back up» saves a .json file with records, categories and profiles; «Restore backup» replaces the current data with that file.</string>
   <string name="help_s6_t">Categories</string>
   <string name="help_s6_b">Hold a category in the bar to enter ORGANIZE mode: drag to move it (or drag it up to remove it) and tap to edit (name, colour — including a custom colour —, icon by theme and «Belongs to»). Tap «Done» when finished. The bar scrolls horizontally. Hold the pencil, the grid or the + to open the full editor and the palettes.</string>
   <string name="help_s7_t">Rates</string>
@@ -222,4 +222,15 @@
   <string name="overlay_handoff">From the floating window: %1$s %2$s</string>
   <string name="help_s9_t">Profiles and subcategories</string>
   <string name="help_s9_b">Each profile («Everyday», «Weekend», «Travel» or your own) has its own categories. Tap «Everyday ▾», above the bar, to switch or manage (duplicate, rename, delete). Turning ✈ on switches to «Travel» and turning it off goes back. When editing a category you can make it a subcategory of another («Belongs to»): in the bar, the main one shows a dot and opens a popup to choose. In organize mode, drag a category up to remove it.</string>
+  <string name="overlay_sub_title">Subcategories of %1$s</string>
+  <string name="overlay_save_general">Save General</string>
+  <string name="backup_make">Back up the database</string>
+  <string name="backup_restore">Restore backup</string>
+  <string name="backup_done">Backup saved: %1$d records, %2$d profiles</string>
+  <string name="backup_failed">Could not complete</string>
+  <string name="backup_invalid">Invalid file: not a Graveto Calc backup</string>
+  <string name="backup_restore_confirm">Replace ALL current data (records, categories and profiles) with the backup from %1$s — %2$d records and %3$d profiles? This cannot be undone: if in doubt, back up the current data first.</string>
+  <string name="backup_restore_go">Replace</string>
+  <string name="backup_restored">Backup restored: %1$d records</string>
+  <string name="backup_no_picker">There is no app to pick files on this phone</string>
 </resources>

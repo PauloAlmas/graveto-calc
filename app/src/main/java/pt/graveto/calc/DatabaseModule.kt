@@ -285,14 +285,16 @@ internal fun renameExpensesCategoryInProfile(db: SQLiteDatabase, oldNome: String
 internal fun listExpenses(ctx: android.content.Context): List<ExpenseRow> {
     val out = ArrayList<ExpenseRow>()
     val c = Expenses.get(ctx).readableDatabase.rawQuery(
-        "SELECT id, valor, moeda, categoria, data_hora, nota, valor_eur FROM expenses ORDER BY data_hora DESC", null)
+        "SELECT id, valor, moeda, categoria, data_hora, nota, valor_eur, profile_id FROM expenses ORDER BY data_hora DESC", null)
     c.use {
         val eurIdx = it.getColumnIndex("valor_eur")
+        val profIdx = it.getColumnIndex("profile_id")
         while (it.moveToNext()) {
             out.add(ExpenseRow(
                 it.getLong(0), it.getDouble(1), it.getString(2), it.getString(3),
                 it.getLong(4), it.getString(5) ?: "",
-                if (it.isNull(eurIdx)) null else it.getDouble(eurIdx)))
+                if (it.isNull(eurIdx)) null else it.getDouble(eurIdx),
+                if (it.isNull(profIdx)) null else it.getLong(profIdx)))
         }
     }
     return out

@@ -167,6 +167,13 @@ class MainActivity : Activity() {
         applyOverlayHandoff(intent)       // aberta pelo «Expandir» da janela flutuante?
     }
 
+    /** Resultado do seletor de ficheiros (Storage Access Framework): backup / restauro (Backup.kt). */
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        handleBackupResult(requestCode, resultCode, data)
+    }
+
     /** A app já estava aberta e a janela flutuante pediu-lhe o valor («Expandir»). */
     override fun onNewIntent(intent: android.content.Intent?) {
         super.onNewIntent(intent)
