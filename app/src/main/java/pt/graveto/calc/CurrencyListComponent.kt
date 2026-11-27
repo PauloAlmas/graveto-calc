@@ -99,10 +99,13 @@ internal fun MainActivity.refreshAmounts() {
 internal fun MainActivity.select(i: Int) {
     if (i == sel) return
     val v = currentValue() ?: 0.0
-    val nv = conv(v, selected[sel], selected[i]) ?: 0.0
+    val nv = conv(v, selected[sel], selected[i])
+    // Sem taxa E com valor digitado: NÃO troca de linha — o número nunca zera nem
+    // muda de moeda em silêncio (27-11). Com valor 0/vazio a troca é livre.
+    if (nv == null && v != 0.0) { toast(t(R.string.ui_080)); return }
     sel = i
-    retainedValue = nv
-    expr = if (v == 0.0) "" else AmountEditing.editDisplay(nv)
+    retainedValue = nv ?: 0.0
+    expr = if (v == 0.0) "" else AmountEditing.editDisplay(nv ?: 0.0)
     renderConverter(); saveState()
 }
 
