@@ -17,14 +17,14 @@ class ResultsProvider : ContentProvider() {
         return when {
             Regex("resultado-[0-9]+[.]png").matches(name) ->
                 File(context!!.cacheDir, "shared-results/$name")
-            // Exportação CSV (Paulo 17:34:41): ficheiros gerados pela opção «Exportar CSV».
-            Regex("graveto-despesas-[0-9]{8}-[0-9]{6}[.]csv").matches(name) ->
+            // Exportação Money Manager (Paulo 27-11-2026): .txt UTF-16 gerados pela opção «Exportar CSV».
+            Regex("graveto-despesas-[0-9]{8}-[0-9]{6}[.]txt").matches(name) ->
                 File(context!!.cacheDir, "exports/$name")
             else -> throw java.io.FileNotFoundException()
         }.also { if(!it.isFile) throw java.io.FileNotFoundException() }
     }
     override fun getType(uri: Uri) =
-        if (uri.lastPathSegment?.endsWith(".csv") == true) "text/csv" else "image/png"
+        if (uri.lastPathSegment?.endsWith(".txt") == true) "text/plain" else "image/png"
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         require(mode == "r")
         return ParcelFileDescriptor.open(result(uri), ParcelFileDescriptor.MODE_READ_ONLY)
