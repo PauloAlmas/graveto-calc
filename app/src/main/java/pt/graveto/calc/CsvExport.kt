@@ -9,40 +9,56 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Exportação CSV dos registos (Paulo 17:34:41, opção no menu «Mais»).
+ * Exportação dos registos no formato de importação do Money Manager (Realbyte,
+ * Android) — Paulo 27-11-2026: «export para vir no formato correcto», formato
+ * validado no telemóvel dele com 102 movimentos importados sem erros.
+ * (Formato anterior — .csv «;» UTF-8 para Excel — fica no histórico do git.)
  *
  * LOCAL: o ficheiro é escrito na cache da app e PARTILHADO pelo provider
  * próprio (ResultsProvider, authority já existente) — nunca vai para a cloud
  * nem para contactos por nossa iniciativa; o destino é escolha do utilizador
  * no painel de partilha do sistema.
  *
- * COLUNAS (v0.1.49): Data;Hora;Perfil;Categoria;Subcategoria;Moeda;Valor;Valor EUR;Nota.
- *  - Perfil = perfil ativo no momento do registo («Dia a Dia», «Viagem»…); registos antigos = «Dia a Dia».
- *  - Categoria = a categoria PRINCIPAL; Subcategoria = a sub (vazio se o registo é da principal).
- *    A despesa guarda só o nome da categoria usada; a hierarquia é lida da base ao exportar
- *    (CsvLookup). Categoria apagada depois → fica na coluna Categoria, sem subcategoria.
- * Formato PT: separador «;», decimais com vírgula, datas dd/MM/aaaa HH:mm,
- * UTF-8 SEM BOM (Paulo 07-11 13:12: com BOM o Excel mostrava «ï»¿Data» na 1.ª coluna).
- * Campos de texto com «;», aspas ou quebras são citados («"» duplicadas).
- * Neutralização de fórmulas: texto começado por = + - @ TAB CR ganha prefixo
- * «'» no FICHEIRO — os dados na base NUNCA são alterados.
+ * FORMATO VALIDADO (Money Manager → Mais → Backup → Import Excel File):
+ *  - ficheiro .txt em UTF-16 LE COM BOM (FF FE): a app não lê .txt em UTF-8
+ *    (0 linhas) e rejeita .csv à entrada («não é um arquivo Excel válido»);
+ *  - separador TAB, fins de linha CRLF;
+ *  - cabeçalho PT de 10 colunas (ver CSV_HEADER); datas dd/MM/aaaa SEM hora —
+ *    a app segue o formato de data do dispositivo (mm/dd/aaaa, aaaa.MM.dd e
+ *    aaaa-MM-dd ficam vermelhos); decimais com ponto (ex.: 70.0, 1.88).
+ *
+ * MAPEAMENTO (Graveto → Money Manager):
+ *  - Dia = data do registo; Conta = nome do perfil Graveto («Dia a Dia»,
+ *    «Viagem»…); Categoria/Subcategoria = principal/sub como antes; Nota = nota.
+ *  - Montante = valor na moeda do registo; Receita/Despesa = «Despesa»
+ *    (o Graveto Calc regista despesas); Detalhes = vazio.
+ *  - Montante Sub + Moeda = valor EUR, só quando existe e a moeda do registo
+ *    não é EUR (evita duplicar o montante quando o registo já é em EUR).
+ *  - A moeda do registo não tem coluna no formato do Money Manager: fica
+ *    implícita na conta (conta THB ⇒ montantes em THB), como no ficheiro
+ *    validado. Conta e categorias têm de existir no Money Manager com o MESMO
+ *    nome, senão a app pede a decisão linha a linha (requisito da própria app;
+ *    no ecrã de importação dá para criar o que falta com um toque).
+ * Campos de texto com TAB, aspas ou quebras são citados («"» duplicadas).
+ * Neutralização de fórmulas mantida: texto começado por = + - @ TAB CR ganha
+ * prefixo «'» no FICHEIRO — os dados na base NUNCA são alterados.
  */
 internal fun csvEscape(raw: String): String {
     var v = raw
     if (v.isNotEmpty() && v[0] in charArrayOf('=', '+', '-', '@', '\t', '\r')) v = "'" + v
-    return if (v.any { it == ';' || it == '"' || it == '\n' || it == '\r' })
+    return if (v.any { it == '\t' || it == '"' || it == '\n' || it == '\r' })
         "\"" + v.replace("\"", "\"\"") + "\"" else v
 }
 
 internal fun csvNum(v: Double): String {
-    // PT: vírgula decimal, sem separador de milhares, sem zeros supérfluos
-    var t = String.format(Locale.US, "%.2f", v).replace('.', ',').trimEnd('0').trimEnd(',')
-    if (t.endsWith(",")) t = t.dropLast(1)
+    // ponto decimal, sem separador de milhares, sem zeros supérfluos
+    var t = String.format(Locale.US, "%.2f", v).trimEnd('0')
+    if (t.endsWith(".")) t = t.dropLast(1)
     if (t.isEmpty() || t == "-0") t = "0"
     return t
 }
 
-internal const val CSV_HEADER = "Data;Hora;Perfil;Categoria;Subcategoria;Moeda;Valor;Valor EUR;Nota"
+internal const val CSV_HEADER = "Dia\tConta\tCategoria\tSubcategoria\tNota\tMontante\tReceita/Despesa\tDetalhes\tMontante Sub\tMoeda"
 internal const val CSV_PROFILE_DELETED = "Perfil apagado"
 
 /**
@@ -74,37 +90,44 @@ internal fun csvLookup(ctx: Context): CsvLookup {
     return CsvLookup(names, parents)
 }
 
+/** Sub-moeda única do formato: o Money Manager só tem UMA sub-moeda por linha
+ * e o Graveto guarda sempre o equivalente em EUR. */
+private const val SUB_EUR = "EUR"
+
 internal fun buildCsv(rows: List<ExpenseRow>, lookup: CsvLookup = CsvLookup(emptyMap(), emptyMap())): String {
     val df = SimpleDateFormat("dd/MM/yyyy", Locale("pt", "PT"))
-    val hf = SimpleDateFormat("HH:mm", Locale("pt", "PT"))
-    val sb = StringBuilder()   // SEM BOM (Paulo 07-11 13:12: Excel mostrava «ï»¿Data»)
-    sb.append(CSV_HEADER).append('\n')
+    val sb = StringBuilder()
+    sb.append(CSV_HEADER).append("\r\n")
     rows.forEach { r ->
         val d = Date(r.dataHora)
         val pai = lookup.parent(r.profileId, r.categoria)      // não nulo = o registo é de uma SUBCATEGORIA
-        sb.append(df.format(d)).append(';')
-        sb.append(hf.format(d)).append(';')
-        sb.append(csvEscape(lookup.perfil(r.profileId))).append(';')
-        sb.append(csvEscape(pai ?: r.categoria)).append(';')     // Categoria = principal
-        sb.append(csvEscape(if (pai != null) r.categoria else "")).append(';')   // Subcategoria
-        sb.append(csvEscape(r.moeda)).append(';')
-        sb.append(csvNum(r.valor)).append(';')
-        sb.append(r.valorEur?.let { csvNum(it) } ?: "").append(';')
-        sb.append(csvEscape(r.nota)).append("\n")
+        val subEur = r.valorEur?.takeIf { r.moeda != SUB_EUR }
+        sb.append(df.format(d)).append('\t')
+        sb.append(csvEscape(lookup.perfil(r.profileId))).append('\t')
+        sb.append(csvEscape(pai ?: r.categoria)).append('\t')     // Categoria = principal
+        sb.append(csvEscape(if (pai != null) r.categoria else "")).append('\t')   // Subcategoria
+        sb.append(csvEscape(r.nota)).append('\t')
+        sb.append(csvNum(r.valor)).append('\t')
+        sb.append("Despesa").append('\t')
+        sb.append('\t')                                           // Detalhes: vazio
+        sb.append(subEur?.let { csvNum(it) } ?: "").append('\t')
+        sb.append(if (subEur != null) SUB_EUR else "").append("\r\n")
     }
     return sb.toString()
 }
 
-/** Escreve o CSV na cache e devolve o ficheiro; null = sem registos OU erro
- * (nunca deixa ficheiro vazio/parcial: apaga e declara). */
+/** Escreve o .txt (UTF-16 LE + BOM, CRLF) na cache e devolve o ficheiro; null = sem
+ * registos OU erro (nunca deixa ficheiro vazio/parcial: apaga e declara). */
 internal fun MainActivity.exportCsvFile(): File? {
     val rows = listExpenses(this)
     if (rows.isEmpty()) { toast(t(R.string.ui_050)); return null }
     val dir = File(cacheDir, "exports").apply { mkdirs() }
-    val nome = "graveto-despesas-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ".csv"
+    val nome = "graveto-despesas-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ".txt"
     val f = File(dir, nome)
     return try {
-        f.writeText(buildCsv(rows, csvLookup(this)), Charsets.UTF_8)
+        // BOM FF FE + corpo em UTF-16 LE: é assim que o Money Manager lê o .txt
+        val corpo = buildCsv(rows, csvLookup(this)).toByteArray(Charsets.UTF_16LE)
+        f.writeBytes(byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + corpo)
         if (f.length() == 0L) throw java.io.IOException("ficheiro vazio")
         f
     } catch (e: Exception) {
@@ -118,10 +141,10 @@ internal fun MainActivity.exportCsvFile(): File? {
 internal fun MainActivity.shareCsv(f: File) {
     val uri = Uri.parse("content://" + packageName + ".results/" + f.name)
     val i = Intent(Intent.ACTION_SEND).apply {
-        type = "text/csv"
+        type = "text/plain"
         putExtra(Intent.EXTRA_STREAM, uri)
         putExtra(Intent.EXTRA_SUBJECT, "Graveto Calc — registos")
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    startActivity(Intent.createChooser(i, "Exportar registos (CSV)"))
+    startActivity(Intent.createChooser(i, "Exportar registos"))
 }
