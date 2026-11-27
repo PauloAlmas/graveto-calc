@@ -43,16 +43,20 @@ internal fun MainActivity.setTravelMode(on: Boolean) {
     if (on) ensureTravelPair()
     val oldCode = selected.getOrNull(sel) ?: base
     val v = currentValue() ?: 0.0
+    // Conversão calculada ANTES de mudar o estado: sem taxa E com valor digitado,
+    // aborta TUDO — o número nunca zera nem muda de moeda em silêncio (27-11).
+    val target = if (on) travelSelected else normalSelected
+    val keep = target.indexOf(oldCode)
+    val targetSel = if (keep >= 0) keep
+                    else (if (on) travelSel else normalSel).coerceIn(0, (target.size - 1).coerceAtLeast(0))
+    val nv = if (keep >= 0) null else conv(v, oldCode, target.getOrNull(targetSel) ?: base)
+    if (keep < 0 && nv == null && v != 0.0) { toast(t(R.string.ui_080)); return }
     if (travelMode) travelSel = sel else normalSel = sel      // guarda a seleção do modo que sai
     travelMode = on
-    val keep = selected.indexOf(oldCode)
-    if (keep >= 0) {
-        sel = keep                                            // a mesma moeda continua selecionada
-    } else {
-        sel = (if (on) travelSel else normalSel).coerceIn(0, (selected.size - 1).coerceAtLeast(0))
-        val nv = conv(v, oldCode, selected[sel]) ?: 0.0       // o valor converte-se para a nova linha
-        retainedValue = nv
-        expr = if (v == 0.0) "" else AmountEditing.editDisplay(nv)
+    sel = targetSel
+    if (keep < 0) {
+        retainedValue = nv ?: 0.0                             // o valor converte-se para a nova linha
+        expr = if (v == 0.0) "" else AmountEditing.editDisplay(nv ?: 0.0)
     }
     saveState()
     // Perfis (08-11): ligar o ✈ muda sozinho para o perfil «Viagem»; desligar volta ao anterior.
