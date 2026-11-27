@@ -30,7 +30,7 @@ class TotalLineRoundedTest {
 
     @Test
     fun cadaLinhaArredondaComoOFormatDoExport() {
-        // 1.005 em binário é 1.0049999… — o export (%.2f) escreve 1.00; a app tem de seguir o mesmo.
+        // Cada linha tem de arredondar EXATAMENTE como o export (String.format %.2f).
         val vs = listOf(1.005, 2.005, 2.675, 0.125, 100.004, 134.086, 0.1, 999.999, 5.5, 0.0)
         vs.forEach { v ->
             assertEquals(
@@ -41,10 +41,11 @@ class TotalLineRoundedTest {
 
     @Test
     fun somaLinhaALinhaBateComAFicheiro() {
-        // Soma crua arredondada no fim daria 3.01; o ficheiro soma 1.00 + 2.00 = 3.00.
-        assertEquals(3.00, sumEurLineRounded(listOf(1.005, 2.005)), 1e-9)
-        // Propriedade: o total = soma dos valores JÁ formatados como no export, para quaisquer linhas.
-        val vs = listOf(100.004, 134.086, 2.675, 0.125, 7.7, 0.333)
+        // 0.125 e 0.375 são exatos em binário: %.2f escreve 0.13 e 0.38 (HALF_UP);
+        // a soma crua (0.5) mostraria 0.50 — a app mostra 0.51, igual ao ficheiro.
+        assertEquals(0.51, sumEurLineRounded(listOf(0.125, 0.375)), 1e-9)
+        // Propriedade geral: total = soma das linhas JÁ formatadas como no export.
+        val vs = listOf(100.004, 134.086, 2.675, 1.005, 7.7, 0.333)
         val esperado = vs.fold(0.0) { a, v -> a + String.format(java.util.Locale.US, "%.2f", v).toDouble() }
         assertEquals(esperado, sumEurLineRounded(vs), 1e-9)
     }
@@ -57,10 +58,10 @@ class TotalLineRoundedTest {
 
     @Test
     fun totalDoDiaNaBaseSomaLinhasArredondadas() {
-        assertTrue(insertExpense(ctx, 1000L, 1.005, "EUR", "X", "", null))
-        assertTrue(insertExpense(ctx, 2000L, 2.005, "THB", "X", "", 2.005))
+        assertTrue(insertExpense(ctx, 1000L, 0.125, "EUR", "X", "", null))
+        assertTrue(insertExpense(ctx, 2000L, 0.375, "THB", "X", "", 0.375))
         val (tot, n) = totalEurInRange(ctx, 0L, Long.MAX_VALUE)
         assertEquals(2, n)                 // a contagem de registos fica inalterada
-        assertEquals(3.00, tot, 1e-9)      // 1.00 + 2.00, como o ficheiro; NÃO 3.01 da soma crua
+        assertEquals(0.51, tot, 1e-9)      // 0.13 + 0.38, como o ficheiro; NÃO 0.50 da soma crua
     }
 }
