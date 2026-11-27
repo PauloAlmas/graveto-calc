@@ -206,7 +206,8 @@ internal fun MainActivity.showHistorySheet() {
         }
 
         // Cartão de resumo: total EUR do filtro + pílulas por categoria (filtram ao tocar)
-        val total = rows.mapNotNull { histEur(it) }.sum()
+        // Soma linha a linha JÁ arredondada como o export (Paulo 27-11): bate certo com o ficheiro.
+        val total = sumEurLineRounded(rows.mapNotNull { histEur(it) })
         val incompletos = rows.count { histEur(it) == null }
         // ícone/cor de TODAS as categorias de TODOS os perfis (perfil ativo primeiro): um registo de
         // «Viagem» continua a mostrar o seu ícone com outro perfil ativo.
