@@ -356,14 +356,27 @@ internal fun deleteExpensesFiltered(ctx: android.content.Context, ini: Long, fim
     }
 }
 
+/** Arredonda a 2 casas EXATAMENTE como o export (String.format %.2f): a app e o
+ * ficheiro mostram sempre o mesmo valor por linha (Paulo 27-11). */
+internal fun round2Export(v: Double): Double = String.format(Locale.US, "%.2f", v).toDouble()
+
+/** Soma de valores EUR linha a linha JÁ arredondados como no export — o total na app
+ * bate certo com a soma do ficheiro (Paulo 27-11: 234,09 = 234,09, nunca 234,11). */
+internal fun sumEurLineRounded(values: List<Double>): Double = values.fold(0.0) { a, v -> a + round2Export(v) }
+
 /** Total em EUR e nº de registos num intervalo [ini, fim) — EUR em EUR = o valor;
- * outra moeda = só o valor_eur gravado no ato (sem taxa não soma). */
+ * outra moeda = só o valor_eur gravado no ato (sem taxa não soma).
+ * Soma linha a linha JÁ arredondada como o export (Paulo 27-11) — nunca a soma crua. */
 internal fun totalEurInRange(ctx: android.content.Context, ini: Long, fim: Long): Pair<Double, Int> {
     val c = Expenses.get(ctx).readableDatabase.rawQuery(
-        "SELECT COALESCE(SUM(CASE WHEN moeda = 'EUR' THEN valor ELSE COALESCE(valor_eur, 0) END), 0), COUNT(*) " +
+        "SELECT CASE WHEN moeda = 'EUR' THEN valor ELSE COALESCE(valor_eur, 0) END " +
             "FROM expenses WHERE data_hora >= ? AND data_hora < ?",
         arrayOf(ini.toString(), fim.toString()))
-    return c.use { cur -> if (cur.moveToFirst()) Pair(cur.getDouble(0), cur.getInt(1)) else Pair(0.0, 0) }
+    return c.use { cur ->
+        var total = 0.0
+        while (cur.moveToNext()) total += round2Export(cur.getDouble(0))
+        Pair(total, cur.count)
+    }
 }
 
 /** Formata o valor para o aviso: 2 casas com vírgula, zeros finais cortados (1,33 · 900,3 · 5). */
