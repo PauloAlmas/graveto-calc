@@ -30,13 +30,14 @@ import java.util.Locale
  * MAPEAMENTO (Graveto → Money Manager):
  *  - Dia = data do registo; Conta = nome do perfil Graveto («Dia a Dia»,
  *    «Viagem»…); Categoria/Subcategoria = principal/sub como antes; Nota = nota.
- *  - Montante = valor na moeda do registo; Receita/Despesa = «Despesa»
- *    (o Graveto Calc regista despesas); Detalhes = vazio.
- *  - Montante Sub + Moeda = valor EUR, só quando existe e a moeda do registo
- *    não é EUR (evita duplicar o montante quando o registo já é em EUR).
- *  - A moeda do registo não tem coluna no formato do Money Manager: fica
- *    implícita na conta (conta THB ⇒ montantes em THB), como no ficheiro
- *    validado. Conta e categorias têm de existir no Money Manager com o MESMO
+ *  - Montante = valor em EUR (moeda principal da app); Receita/Despesa =
+ *    «Despesa» (o Graveto Calc regista despesas); Detalhes = vazio.
+ *  - Montante Sub + Moeda = valor e moeda ORIGINAIS do registo, só quando a
+ *    moeda não é EUR e existe equivalente EUR (evita duplicar o montante
+ *    quando o registo já é em EUR). Mapeamento validado no telemóvel do Paulo
+ *    29-11-2026: o Money Manager grava euros, valor original e moeda originais
+ *    (o inverso — original no Montante com Moeda EUR — grava baht como euros).
+ * Conta e categorias têm de existir no Money Manager com o MESMO
  *    nome, senão a app pede a decisão linha a linha (requisito da própria app;
  *    no ecrã de importação dá para criar o que falta com um toque).
  * Campos de texto com TAB, aspas ou quebras são citados («"» duplicadas).
@@ -101,17 +102,18 @@ internal fun buildCsv(rows: List<ExpenseRow>, lookup: CsvLookup = CsvLookup(empt
     rows.forEach { r ->
         val d = Date(r.dataHora)
         val pai = lookup.parent(r.profileId, r.categoria)      // não nulo = o registo é de uma SUBCATEGORIA
-        val subEur = r.valorEur?.takeIf { r.moeda != SUB_EUR }
+        val eur = r.valorEur
+        val comSub = eur != null && r.moeda != SUB_EUR         // linha com moeda original + equivalente EUR
         sb.append(df.format(d)).append('\t')
         sb.append(csvEscape(lookup.perfil(r.profileId))).append('\t')
         sb.append(csvEscape(pai ?: r.categoria)).append('\t')     // Categoria = principal
         sb.append(csvEscape(if (pai != null) r.categoria else "")).append('\t')   // Subcategoria
         sb.append(csvEscape(r.nota)).append('\t')
-        sb.append(csvNum(r.valor)).append('\t')
+        sb.append(csvNum(if (comSub) eur!! else r.valor)).append('\t')   // Montante = EUR (moeda principal da app)
         sb.append("Despesa").append('\t')
         sb.append('\t')                                           // Detalhes: vazio
-        sb.append(subEur?.let { csvNum(it) } ?: "").append('\t')
-        sb.append(if (subEur != null) SUB_EUR else "").append("\r\n")
+        sb.append(if (comSub) csvNum(r.valor) else "").append('\t')      // Montante Sub = valor original
+        sb.append(if (comSub) r.moeda else "").append("\r\n")           // Moeda = moeda do registo
     }
     return sb.toString()
 }
