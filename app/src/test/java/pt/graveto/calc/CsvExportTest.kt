@@ -15,7 +15,10 @@ import org.robolectric.shadows.ShadowLooper
 /** Prova da exportação Money Manager (Paulo 27-11-2026): ficheiro .txt UTF-16 LE com BOM,
  * CRLF, separador TAB, cabeçalho PT de 10 colunas, datas dd/MM/aaaa sem hora, decimais com
  * ponto, neutralização de fórmulas, ficheiro real na cache e partilha pelo provider.
- * (Formato anterior .csv «;» UTF-8 para Excel: substituído após validação na app Android.) */
+ * (Formato anterior .csv «;» UTF-8 para Excel: substituído após validação na app Android.)
+ * Mapeamento monetário validado no telemóvel 29-11-2026: Montante = valor em EUR (moeda
+ * principal da app); Montante Sub + Moeda = valor e moeda ORIGINAIS do registo. O inverso
+ * (original no Montante, Moeda EUR) grava baht como euros — defeito corrigido 01-12-2026. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "pt")
 class CsvExportTest {
@@ -63,8 +66,8 @@ class CsvExportTest {
         assertTrue("nota + neutralizada: ${lines[2]}", lines[2].contains("\t'+cmd\t"))
         assertTrue("Sub/Moeda vazios sem valor EUR: ${lines[2]}", lines[2].endsWith("\t8\tDespesa\t\t\t"))
         assertTrue("sem perfil gravado = Dia a Dia: ${lines[2]}", lines[2].contains("\tDia a Dia\t"))
-        // linha THB: hierarquia principal/sub + Montante Sub em EUR
-        assertTrue("hierarquia + sub EUR: ${lines[3]}", lines[3].contains("\tViagem\tComida\tRestaurante\t\t20\tDespesa\t\t0.5\tEUR"))
+        // linha THB: hierarquia principal/sub; Montante em EUR; Sub + Moeda = valor e moeda originais
+        assertTrue("hierarquia + mapeamento validado: ${lines[3]}", lines[3].contains("\tViagem\tComida\tRestaurante\t\t0.5\tDespesa\t\t20\tTHB"))
         // dados NA BASE não foram alterados pela neutralização (só o ficheiro)
         assertEquals("=HYPERLINK(\"x\")", rows[1].categoria)
     }
@@ -114,8 +117,8 @@ class CsvExportTest {
         assertEquals(CSV_HEADER, txt.lines()[0])
         assertTrue("registo sem perfil gravado = Dia a Dia", txt.contains("\tDia a Dia\tTransporte\t\t"))
         assertTrue(txt.contains("Transporte"))
-        assertTrue("decimais com ponto", txt.contains("\t42.25\t"))
-        assertTrue("sub EUR para moeda não-EUR", txt.contains("\t8.1\tEUR"))
+        assertTrue("Montante em EUR, decimais com ponto", txt.contains("\t8.1\tDespesa\t"))
+        assertTrue("Sub + Moeda = valor e moeda originais", txt.contains("\tDespesa\t\t42.25\tBRL"))
         assertTrue("nota com «;» já não precisa de aspas (separador é TAB)", txt.contains("\tmetro à sé; teste\t"))
         assertEquals(1, txt.lines().filter { it.isNotEmpty() }.size - 1)  // 1 registo + cabeçalho
         // o provider serve o ficheiro gerado (caminho REAL da partilha)
