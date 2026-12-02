@@ -59,7 +59,7 @@ class CsvExportTest {
         lines.forEach { assertEquals("10 colunas: $it", 10, it.split('\t').size) }
         // linha EUR: decimais com ponto; sub EUR suprimida quando a moeda já é EUR
         assertTrue("decimais com ponto: ${lines[1]}", lines[1].contains("\t1234.5\tDespesa\t\t\t"))
-        assertTrue("perfil + categoria sem sub: ${lines[1]}", lines[1].contains("\tDia a Dia\tSupermercado\t\t"))
+        assertTrue("perfil + categoria sem sub: ${lines[1]}", lines[1].contains("\tDia a Dia\t\uD83C\uDF5C Comida\tSupermercado\t\t"))
         assertTrue("nota citada (aspas duplicadas): ${lines[1]}", lines[1].contains("\"pão; \"\"integral\"\"\""))
         // linha sem valor EUR: campos Sub e Moeda vazios; neutralização de fórmulas mantida
         assertTrue("categoria = neutralizada e citada: ${lines[2]}", lines[2].contains("\"'=HYPERLINK(\"\"x\"\")\""))
@@ -108,8 +108,8 @@ class CsvExportTest {
     fun migracaoV6_renomeiaCategoriasERegistosSemPerderNada() {
         val db = Expenses.get(ctx).writableDatabase
         val before = db.rawQuery("SELECT COUNT(*) FROM categories", null).use { it.moveToFirst(); it.getInt(0) }
-        insertExpense(1704114300000L, 5.0, "EUR", "Restaurantes", "", null)
-        insertExpense(1704114400000L, 7.0, "EUR", "Transporte", "", null)
+        insertExpense(ctx, 1704114300000L, 5.0, "EUR", "Restaurantes", "", null, 3L)
+        insertExpense(ctx, 1704114400000L, 7.0, "EUR", "Transporte", "", null, 2L)
         renameCategoriesToMoneyManager(db)
         val after = db.rawQuery("SELECT COUNT(*) FROM categories", null).use { it.moveToFirst(); it.getInt(0) }
         assertEquals("nenhuma categoria perdida", before, after)
