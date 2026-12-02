@@ -94,18 +94,31 @@ class CsvExportTest {
     }
 
     @Test
-    fun csv_nomesMoneyManagerDoPaulo() {
+    fun csv_subDoMoneyManagerSaiComAPrincipal() {
         val lookup = CsvLookup(mapOf(3L to "Viagem"), emptyMap())
         val rows = listOf(
-            ExpenseRow(1L, 200000.0, "LAK", "Voos", 1L, "", 8.17, 3L),
-            ExpenseRow(2L, 30000.0, "LAK", "Restaurantes", 2L, "", 1.23, 3L),
-            ExpenseRow(3L, 40000.0, "LAK", "Café", 3L, "", 1.63, 3L),
-            ExpenseRow(4L, 176000.0, "LAK", "Compras", 4L, "", 7.19, 3L))
+            ExpenseRow(1L, 30000.0, "LAK", "Restaurantes \uD83C\uDF7D\uFE0F", 1L, "", 1.23, 3L),
+            ExpenseRow(2L, 200000.0, "LAK", "\u2708\uFE0F Avi\u00E3o", 2L, "", 8.17, 3L))
         val l = buildCsv(rows, lookup).lines()
-        assertTrue(l[1], l[1].contains("\tLaos \uD83C\uDDF1\uD83C\uDDE6\t\uD83D\uDE96 Transport\t\uD83D\uDEFA Taxis\t\t8.17\tDespesa\t\t200000\tLAK"))
-        assertTrue(l[2], l[2].contains("\t\uD83C\uDF5C Comida\tRestaurantes \uD83C\uDF7D\uFE0F\t\t1.23\t"))
-        assertTrue(l[3], l[3].contains("\t\uD83C\uDF5C Comida\tBebidas \uD83C\uDF7E\t\t1.63\t"))
-        assertTrue(l[4], l[4].contains("\t\uD83C\uDF5C Comida\tComida \uD83C\uDF2E\t\t7.19\t"))
+        assertTrue(l[1], l[1].contains("\tLaos \uD83C\uDDF1\uD83C\uDDE6\t\uD83C\uDF5C Comida\tRestaurantes \uD83C\uDF7D\uFE0F\t\t1.23\tDespesa\t\t30000\tLAK"))
+        assertTrue(l[2], l[2].contains("\t\uD83D\uDE96 Transport\t\u2708\uFE0F Avi\u00E3o\t\t8.17\t"))
+    }
+
+    @Test
+    fun migracaoV6_renomeiaCategoriasERegistosSemPerderNada() {
+        val db = Expenses.get(ctx).writableDatabase
+        val before = db.rawQuery("SELECT COUNT(*) FROM categories", null).use { it.moveToFirst(); it.getInt(0) }
+        insertExpense(1704114300000L, 5.0, "EUR", "Restaurantes", "", null)
+        insertExpense(1704114400000L, 7.0, "EUR", "Transporte", "", null)
+        renameCategoriesToMoneyManager(db)
+        val after = db.rawQuery("SELECT COUNT(*) FROM categories", null).use { it.moveToFirst(); it.getInt(0) }
+        assertEquals("nenhuma categoria perdida", before, after)
+        val cats = listExpenses(ctx).map { it.categoria }
+        assertTrue(cats.toString(), cats.contains("Restaurantes \uD83C\uDF7D\uFE0F") && cats.contains("\uD83D\uDE96 Transport"))
+        assertEquals(2, cats.size)
+        val names = db.rawQuery("SELECT nome FROM categories", null).use { c -> generateSequence { if (c.moveToNext()) c.getString(0) else null }.toList() }
+        assertFalse(names.contains("Restaurantes")); assertTrue(names.contains("Restaurantes \uD83C\uDF7D\uFE0F"))
+        assertTrue("sem equivalente claro fica", names.contains("Compras"))
     }
 
     @Test

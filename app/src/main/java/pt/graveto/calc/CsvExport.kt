@@ -92,17 +92,18 @@ internal fun csvLookup(ctx: Context): CsvLookup {
 }
 
 /**
- * Nomes do Money Manager do Paulo (03-12-2026: «Categoria não existe» na importação).
- * Strings copiadas do export real dele (29-11). Só categorias principais SEM pai no
- * Graveto; regra dele (26-11): comida/bebida/roupa, em dúvida vai para Comida.
+ * Categorias do Graveto já com o NOME do Money Manager do Paulo (migração v6, 03-12-2026).
+ * No Money Manager a sub vai sempre com a principal; no Graveto a barra é plana, por isso
+ * a principal sai aqui pelo nome da sub (strings copiadas do xlsx dele).
  */
-internal fun mmCategoria(cat: String): Pair<String, String>? = when (cat) {
-    "Bebidas", "Café" -> "\uD83C\uDF5C Comida" to "Bebidas \uD83C\uDF7E"
-    "Restaurantes" -> "\uD83C\uDF5C Comida" to "Restaurantes \uD83C\uDF7D\uFE0F"
-    "Compras", "Turismo" -> "\uD83C\uDF5C Comida" to "Comida \uD83C\uDF2E"
-    "Voos" -> "\uD83D\uDE96 Transport" to "\uD83D\uDEFA Taxis"
-    else -> null
-}
+internal val MM_PARENT_OF_SUB: Map<String, String> = mapOf(
+    "Comida \uD83C\uDF2E" to "\uD83C\uDF5C Comida",
+    "Bebidas \uD83C\uDF7E" to "\uD83C\uDF5C Comida",
+    "Restaurantes \uD83C\uDF7D\uFE0F" to "\uD83C\uDF5C Comida",
+    "Supermercado" to "\uD83C\uDF5C Comida",
+    "Higiene \uD83E\uDEA5" to "\uD83E\uDDF4 Higiene, Cuidados pessoais e Beleza",
+    "Roupa" to "\uD83E\uDDE5 Vestu\u00E1rio e Cal\u00E7ado",
+    "\u2708\uFE0F Avi\u00E3o" to "\uD83D\uDE96 Transport")
 
 /** Conta do Money Manager por país: só no perfil «Viagem», pela moeda do registo. */
 internal fun mmConta(perfil: String, moeda: String): String {
@@ -128,10 +129,10 @@ internal fun buildCsv(rows: List<ExpenseRow>, lookup: CsvLookup = CsvLookup(empt
         val eur = r.valorEur
         val comSub = eur != null && r.moeda != SUB_EUR         // linha com moeda original + equivalente EUR
         sb.append(df.format(d)).append('\t')
-        val mm = if (pai == null) mmCategoria(r.categoria) else null
+        val mmPai = if (pai == null) MM_PARENT_OF_SUB[r.categoria] else null
         sb.append(csvEscape(mmConta(lookup.perfil(r.profileId), r.moeda))).append('\t')
-        sb.append(csvEscape(mm?.first ?: pai ?: r.categoria)).append('\t')     // Categoria = principal
-        sb.append(csvEscape(mm?.second ?: if (pai != null) r.categoria else "")).append('\t')   // Subcategoria
+        sb.append(csvEscape(mmPai ?: pai ?: r.categoria)).append('\t')     // Categoria = principal
+        sb.append(csvEscape(if (mmPai != null || pai != null) r.categoria else "")).append('\t')   // Subcategoria
         sb.append(csvEscape(r.nota)).append('\t')
         sb.append(csvNum(if (comSub) eur!! else r.valor)).append('\t')   // Montante = EUR (moeda principal da app)
         sb.append("Despesa").append('\t')
