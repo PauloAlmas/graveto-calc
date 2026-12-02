@@ -152,7 +152,7 @@ internal fun MainActivity.refresh() {
  * Singleton simples: abre na primeira utilização e acompanha a vida da app.
  * NÃO toca nas SharedPreferences existentes (estado da app fica intacto).
  */
-internal class ExpenseDb(private val appCtx: Context) : SQLiteOpenHelper(appCtx, "graveto.db", null, 5) {
+internal class ExpenseDb(private val appCtx: Context) : SQLiteOpenHelper(appCtx, "graveto.db", null, 6) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE expenses (" +
@@ -189,6 +189,8 @@ internal class ExpenseDb(private val appCtx: Context) : SQLiteOpenHelper(appCtx,
             seedTravelCategories(db)
         }
         if (oldV < 5) seedProfileCategories(db)   // «Fim de Semana» e «Viagem» (se vazios)
+        // v6 (Paulo 03-12-2026): nomes iguais aos do Money Manager. Só em bases já na v5 (a dele).
+        if (oldV == 5) renameCategoriesToMoneyManager(db)
     }
 }
 
@@ -434,4 +436,33 @@ internal fun MainActivity.showSavedSnack(id: Long, v: Double, moeda: String, cat
                 .withEndAction { contentBox.removeView(bar) }.start()
         }
     }, 5000)
+}
+
+/** Graveto → nome exacto no Money Manager do Paulo (strings do xlsx dele). Sem equivalente
+ * claro, ficam como estão: Café, Compras, Turismo, Atividades, Entretenimento, Geral,
+ * Taxas e Impostos, Lavandaria, Taxas de Câmbio. */
+internal val MM_RENAMES: List<Pair<String, String>> = listOf(
+    "Comida de Rua" to "Comida \uD83C\uDF2E",
+    "Restaurantes" to "Restaurantes \uD83C\uDF7D\uFE0F",
+    "Bebidas" to "Bebidas \uD83C\uDF7E",
+    "Higiene" to "Higiene \uD83E\uDEA5",
+    "Saúde" to "\uD83E\uDDD8\uD83C\uDFFC Sa\u00FAde",
+    "Roupa" to "Roupa",
+    "Alojamento" to "\uD83D\uDECC Alojamento",
+    "Transporte" to "\uD83D\uDE96 Transport",
+    "Voos" to "\u2708\uFE0F Avi\u00E3o")
+
+/** Renomeia, em CADA perfil, categorias e registos. Não apaga nada: se o nome novo já existir
+ * no perfil, a categoria antiga fica como está (o UNIQUE perfil+nome não se viola). */
+internal fun renameCategoriesToMoneyManager(db: SQLiteDatabase) {
+    val profiles = ArrayList<Long>()
+    db.rawQuery("SELECT DISTINCT profile_id FROM categories", null).use { while (it.moveToNext()) profiles.add(it.getLong(0)) }
+    for (p in profiles) for ((old, new) in MM_RENAMES) {
+        if (old == new) continue
+        val has = db.rawQuery("SELECT 1 FROM categories WHERE profile_id = ? AND nome = ?", arrayOf(p.toString(), old)).use { it.moveToFirst() }
+        val clash = db.rawQuery("SELECT 1 FROM categories WHERE profile_id = ? AND nome = ?", arrayOf(p.toString(), new)).use { it.moveToFirst() }
+        if (!has || clash) continue
+        db.execSQL("UPDATE categories SET nome = ? WHERE profile_id = ? AND nome = ?", arrayOf(new, p, old))
+        renameExpensesCategoryInProfile(db, old, new, p)
+    }
 }
