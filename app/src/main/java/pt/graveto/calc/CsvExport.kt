@@ -91,6 +91,29 @@ internal fun csvLookup(ctx: Context): CsvLookup {
     return CsvLookup(names, parents)
 }
 
+/**
+ * Nomes do Money Manager do Paulo (03-12-2026: «Categoria não existe» na importação).
+ * Strings copiadas do export real dele (29-11). Só categorias principais SEM pai no
+ * Graveto; regra dele (26-11): comida/bebida/roupa, em dúvida vai para Comida.
+ */
+internal fun mmCategoria(cat: String): Pair<String, String>? = when (cat) {
+    "Bebidas", "Café" -> "\uD83C\uDF5C Comida" to "Bebidas \uD83C\uDF7E"
+    "Restaurantes" -> "\uD83C\uDF5C Comida" to "Restaurantes \uD83C\uDF7D\uFE0F"
+    "Compras", "Turismo" -> "\uD83C\uDF5C Comida" to "Comida \uD83C\uDF2E"
+    "Voos" -> "\uD83D\uDE96 Transport" to "\uD83D\uDEFA Taxis"
+    else -> null
+}
+
+/** Conta do Money Manager por país: só no perfil «Viagem», pela moeda do registo. */
+internal fun mmConta(perfil: String, moeda: String): String {
+    if (perfil != "Viagem") return perfil
+    return when (moeda) {
+        "THB" -> "Tail\u00E2ndia \uD83C\uDDF9\uD83C\uDDED"
+        "MYR" -> "Mal\u00E1sia \uD83C\uDDF2\uD83C\uDDFE"
+        else -> "Laos \uD83C\uDDF1\uD83C\uDDE6"   // LAK e EUR/outras: país atual da viagem
+    }
+}
+
 /** Sub-moeda única do formato: o Money Manager só tem UMA sub-moeda por linha
  * e o Graveto guarda sempre o equivalente em EUR. */
 private const val SUB_EUR = "EUR"
@@ -105,9 +128,10 @@ internal fun buildCsv(rows: List<ExpenseRow>, lookup: CsvLookup = CsvLookup(empt
         val eur = r.valorEur
         val comSub = eur != null && r.moeda != SUB_EUR         // linha com moeda original + equivalente EUR
         sb.append(df.format(d)).append('\t')
-        sb.append(csvEscape(lookup.perfil(r.profileId))).append('\t')
-        sb.append(csvEscape(pai ?: r.categoria)).append('\t')     // Categoria = principal
-        sb.append(csvEscape(if (pai != null) r.categoria else "")).append('\t')   // Subcategoria
+        val mm = if (pai == null) mmCategoria(r.categoria) else null
+        sb.append(csvEscape(mmConta(lookup.perfil(r.profileId), r.moeda))).append('\t')
+        sb.append(csvEscape(mm?.first ?: pai ?: r.categoria)).append('\t')     // Categoria = principal
+        sb.append(csvEscape(mm?.second ?: if (pai != null) r.categoria else "")).append('\t')   // Subcategoria
         sb.append(csvEscape(r.nota)).append('\t')
         sb.append(csvNum(if (comSub) eur!! else r.valor)).append('\t')   // Montante = EUR (moeda principal da app)
         sb.append("Despesa").append('\t')

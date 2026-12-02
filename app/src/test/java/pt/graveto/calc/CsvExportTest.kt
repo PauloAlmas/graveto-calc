@@ -67,7 +67,7 @@ class CsvExportTest {
         assertTrue("Sub/Moeda vazios sem valor EUR: ${lines[2]}", lines[2].endsWith("\t8\tDespesa\t\t\t"))
         assertTrue("sem perfil gravado = Dia a Dia: ${lines[2]}", lines[2].contains("\tDia a Dia\t"))
         // linha THB: hierarquia principal/sub; Montante em EUR; Sub + Moeda = valor e moeda originais
-        assertTrue("hierarquia + mapeamento validado: ${lines[3]}", lines[3].contains("\tViagem\tComida\tRestaurante\t\t0.5\tDespesa\t\t20\tTHB"))
+        assertTrue("hierarquia + mapeamento validado: ${lines[3]}", lines[3].contains("\tTail\u00E2ndia \uD83C\uDDF9\uD83C\uDDED\tComida\tRestaurante\t\t0.5\tDespesa\t\t20\tTHB"))
         // dados NA BASE não foram alterados pela neutralização (só o ficheiro)
         assertEquals("=HYPERLINK(\"x\")", rows[1].categoria)
     }
@@ -91,6 +91,21 @@ class CsvExportTest {
         db.insertOrThrow("expenses", null, cv)
         val csv = buildCsv(listExpenses(ctx), csvLookup(ctx))
         assertTrue(csv.lines()[1].contains("\tDia a Dia\tComida\tRestaurante\t\t12\tDespesa"))
+    }
+
+    @Test
+    fun csv_nomesMoneyManagerDoPaulo() {
+        val lookup = CsvLookup(mapOf(3L to "Viagem"), emptyMap())
+        val rows = listOf(
+            ExpenseRow(1L, 200000.0, "LAK", "Voos", 1L, "", 8.17, 3L),
+            ExpenseRow(2L, 30000.0, "LAK", "Restaurantes", 2L, "", 1.23, 3L),
+            ExpenseRow(3L, 40000.0, "LAK", "Café", 3L, "", 1.63, 3L),
+            ExpenseRow(4L, 176000.0, "LAK", "Compras", 4L, "", 7.19, 3L))
+        val l = buildCsv(rows, lookup).lines()
+        assertTrue(l[1], l[1].contains("\tLaos \uD83C\uDDF1\uD83C\uDDE6\t\uD83D\uDE96 Transport\t\uD83D\uDEFA Taxis\t\t8.17\tDespesa\t\t200000\tLAK"))
+        assertTrue(l[2], l[2].contains("\t\uD83C\uDF5C Comida\tRestaurantes \uD83C\uDF7D\uFE0F\t\t1.23\t"))
+        assertTrue(l[3], l[3].contains("\t\uD83C\uDF5C Comida\tBebidas \uD83C\uDF7E\t\t1.63\t"))
+        assertTrue(l[4], l[4].contains("\t\uD83C\uDF5C Comida\tComida \uD83C\uDF2E\t\t7.19\t"))
     }
 
     @Test
