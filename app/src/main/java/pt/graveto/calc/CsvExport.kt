@@ -103,6 +103,9 @@ internal val MM_PARENT_OF_SUB: Map<String, String> = mapOf(
     "Supermercado" to "\uD83C\uDF5C Comida",
     "Higiene \uD83E\uDEA5" to "\uD83E\uDDF4 Higiene, Cuidados pessoais e Beleza",
     "Roupa" to "\uD83E\uDDE5 Vestu\u00E1rio e Cal\u00E7ado",
+    "Doces e Gelados \uD83C\uDF67" to "\uD83C\uDF5C Comida",
+    "Fruta e Vegetais \uD83E\uDD6D" to "\uD83C\uDF5C Comida",
+    "Carne \uD83C\uDF56 Peixe \uD83D\uDC1F" to "\uD83C\uDF5C Comida",
     "\u2708\uFE0F Avi\u00E3o" to "\uD83D\uDE96 Transport")
 
 /** Conta do Money Manager por país: só no perfil «Viagem», pela moeda do registo. */

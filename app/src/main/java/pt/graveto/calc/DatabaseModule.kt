@@ -152,7 +152,7 @@ internal fun MainActivity.refresh() {
  * Singleton simples: abre na primeira utilização e acompanha a vida da app.
  * NÃO toca nas SharedPreferences existentes (estado da app fica intacto).
  */
-internal class ExpenseDb(private val appCtx: Context) : SQLiteOpenHelper(appCtx, "graveto.db", null, 6) {
+internal class ExpenseDb(private val appCtx: Context) : SQLiteOpenHelper(appCtx, "graveto.db", null, 7) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE expenses (" +
@@ -191,6 +191,8 @@ internal class ExpenseDb(private val appCtx: Context) : SQLiteOpenHelper(appCtx,
         if (oldV < 5) seedProfileCategories(db)   // «Fim de Semana» e «Viagem» (se vazios)
         // v6 (Paulo 03-12-2026): nomes iguais aos do Money Manager. Só em bases já na v5 (a dele).
         if (oldV == 5) renameCategoriesToMoneyManager(db)
+        // v7 (Paulo 03-12-2026): ordem da entrada rápida pela frequência do export do Money Manager.
+        if (oldV in 5..6) reorderQuickEntryMM(db)
     }
 }
 
@@ -464,5 +466,44 @@ internal fun renameCategoriesToMoneyManager(db: SQLiteDatabase) {
         if (!has || clash) continue
         db.execSQL("UPDATE categories SET nome = ? WHERE profile_id = ? AND nome = ?", arrayOf(new, p, old))
         renameExpensesCategoryInProfile(db, old, new, p)
+    }
+}
+
+/** Entrada rápida (barra e «+»), por esta ordem e com os nomes originais do Money Manager
+ * (Paulo, WhatsApp 03-12-2026 20:44). Strings copiadas do export dele. */
+internal val MM_QUICK_ORDER: List<CatDef> = listOf(
+    CatDef("Comida \uD83C\uDF2E", R.drawable.ic_cat_food, 0xFFE53935.toInt()),
+    CatDef("Bebidas \uD83C\uDF7E", R.drawable.ic_cat_zdrink, 0xFF8E24AA.toInt()),
+    CatDef("Supermercado", R.drawable.ic_cat_cart, 0xFF1E88E5.toInt()),
+    CatDef("Restaurantes \uD83C\uDF7D\uFE0F", R.drawable.ic_cat_zplate, 0xFFFB8C00.toInt()),
+    CatDef("Doces e Gelados \uD83C\uDF67", R.drawable.ic_cat_zcoffee, 0xFFEC407A.toInt()),
+    CatDef("Fruta e Vegetais \uD83E\uDD6D", R.drawable.ic_cat_zbag, 0xFF43A047.toInt()),
+    CatDef("Carne \uD83C\uDF56 Peixe \uD83D\uDC1F", R.drawable.ic_cat_ztag, 0xFF6D4C41.toInt()),
+    CatDef("\uD83E\uDDE5 Vestu\u00E1rio e Cal\u00E7ado", R.drawable.ic_cat_shirt, 0xFF3949AB.toInt()),
+    CatDef("\uD83D\uDE96 Transport", R.drawable.ic_cat_bus, 0xFF00897B.toInt()))
+
+/** Põe as 9 do Money Manager no início da lista de CADA perfil (cria as que faltam; «Roupa» passa a
+ * «Vestuário e Calçado», com os registos). Não apaga nem renomeia mais nada; as outras ficam a seguir, pela ordem atual. */
+internal fun reorderQuickEntryMM(db: SQLiteDatabase) {
+    val vest = MM_QUICK_ORDER[7].nome
+    val profiles = ArrayList<Long>()
+    db.rawQuery("SELECT DISTINCT profile_id FROM categories", null).use { while (it.moveToNext()) profiles.add(it.getLong(0)) }
+    for (p in profiles) {
+        fun exists(n: String) = db.rawQuery("SELECT 1 FROM categories WHERE profile_id = ? AND nome = ?", arrayOf(p.toString(), n)).use { it.moveToFirst() }
+        if (exists("Roupa") && !exists(vest)) {
+            db.execSQL("UPDATE categories SET nome = ? WHERE profile_id = ? AND nome = ?", arrayOf(vest, p, "Roupa"))
+            renameExpensesCategoryInProfile(db, "Roupa", vest, p)
+        }
+        MM_QUICK_ORDER.forEach { c ->
+            if (!exists(c.nome)) db.execSQL(
+                "INSERT OR IGNORE INTO categories (profile_id, nome, icon, cor, pos) VALUES (?, ?, ?, ?, 100000)",
+                arrayOf(p, c.nome, c.icon, c.cor))
+        }
+        val all = ArrayList<String>()
+        db.rawQuery("SELECT nome FROM categories WHERE profile_id = ? ORDER BY pos, id", arrayOf(p.toString())).use { while (it.moveToNext()) all.add(it.getString(0)) }
+        val first = MM_QUICK_ORDER.map { it.nome }
+        (first + all.filter { it !in first }).forEachIndexed { i, n ->
+            db.execSQL("UPDATE categories SET pos = ? WHERE profile_id = ? AND nome = ?", arrayOf(i, p, n))
+        }
     }
 }

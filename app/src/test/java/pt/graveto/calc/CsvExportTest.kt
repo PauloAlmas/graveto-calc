@@ -122,6 +122,22 @@ class CsvExportTest {
     }
 
     @Test
+    fun migracaoV7_ordemMoneyManagerNoInicioSemPerder() {
+        val db = Expenses.get(ctx).writableDatabase
+        db.execSQL("INSERT OR IGNORE INTO categories (profile_id, nome, icon, cor, pos) VALUES (3, 'Roupa', ${R.drawable.ic_cat_shirt}, 1, 50)")
+        insertExpense(ctx, 1704114300000L, 5.0, "EUR", "Roupa", "", null, 3L)
+        val before = db.rawQuery("SELECT COUNT(*) FROM categories WHERE profile_id = 3", null).use { it.moveToFirst(); it.getInt(0) }
+        reorderQuickEntryMM(db)
+        val names = db.rawQuery("SELECT nome FROM categories WHERE profile_id = 3 ORDER BY pos", null).use { c -> generateSequence { if (c.moveToNext()) c.getString(0) else null }.toList() }
+        assertEquals(MM_QUICK_ORDER.map { it.nome }, names.take(9))
+        assertEquals(before + 8, names.size)
+        assertTrue(names.contains("Compras"))
+        assertEquals("\uD83E\uDDE5 Vestu\u00E1rio e Cal\u00E7ado", listExpenses(ctx).first { it.dataHora == 1704114300000L }.categoria)
+        reorderQuickEntryMM(db)
+        assertEquals(names, db.rawQuery("SELECT nome FROM categories WHERE profile_id = 3 ORDER BY pos", null).use { c -> generateSequence { if (c.moveToNext()) c.getString(0) else null }.toList() })
+    }
+
+    @Test
     fun csv_datasPT() {
         val csv = buildCsv(listOf(ExpenseRow(1704114300000L, 1.0, "EUR", "Saúde", 1704114300000L, "", 1.0)))
         val line = csv.lines()[1]
