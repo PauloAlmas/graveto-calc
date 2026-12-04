@@ -20,7 +20,8 @@ import java.util.Locale
  *   { format:"graveto-backup", version:1, exportedAt, appVersion, activeProfile,
  *     profiles:[{id,nome,isDefault}],
  *     categories:[{profile,pos,nome,parent(nome|null),icon,iconKey,cor}],
- *     expenses:[{id,valor,moeda,categoria,dataHora,nota,valorEur|null,profileId|null}] }
+ *     expenses:[{id,valor,moeda,categoria,dataHora,nota,valorEur|null,profileId|null}],
+ *     phrases:{<idioma>:[{l,p}]}  (opcional: frases do Modo Mercado, só se personalizadas) }
  * O ícone leva também uma CHAVE estável («cart», «food»…): os ints de R.drawable podem mudar entre
  * compilações; ao restaurar a chave tem prioridade (os ícones novos usam ints estáveis 9001+).
  *
@@ -45,7 +46,9 @@ internal class BackupData(
     val exportedAt: Long, val appVersion: String, val activeProfile: Long,
     val profiles: List<CategoryProfile>,
     val categories: Map<Long, List<CatDef>>,
-    val expenses: List<BackupExpense>)
+    val expenses: List<BackupExpense>,
+    /** Frases do Modo Mercado (JSON do objeto «phrases»); null = o backup não as traz (versões antigas). */
+    val phrases: String? = null)
 
 // ------------------------------------------------------------ chaves estáveis dos ícones
 
@@ -103,6 +106,10 @@ internal fun buildBackupJson(ctx: Context, appVersion: String): String {
         }
     }
     root.put("expenses", exps)
+    // Frases do Modo Mercado (só se foram personalizadas): campo novo, aditivo, versão do formato igual
+    MarketPhrases.rawForBackup(ctx.getSharedPreferences("graveto", Context.MODE_PRIVATE))?.let {
+        try { root.put("phrases", JSONObject(it)) } catch (e: Exception) { }
+    }
     return root.toString(1)
 }
 
@@ -164,8 +171,9 @@ internal fun parseBackup(text: String): BackupData {
             if (o.isNull("valorEur")) null else o.getDouble("valorEur"),
             if (o.isNull("profileId")) null else o.getLong("profileId")))
     }
+    val phrasesJson = root.optJSONObject("phrases")?.toString()
     return BackupData(root.optLong("exportedAt", 0L), root.optString("appVersion", ""),
-        root.optLong("activeProfile", PROFILE_DEFAULT_ID), profiles, cats, expenses)
+        root.optLong("activeProfile", PROFILE_DEFAULT_ID), profiles, cats, expenses, phrasesJson)
 }
 
 // ------------------------------------------------------------ restaurar
@@ -196,6 +204,10 @@ internal fun restoreBackup(ctx: Context, data: BackupData) {
         }
         db.setTransactionSuccessful()
     } finally { db.endTransaction() }
+    // Frases do Modo Mercado: só se o backup as traz; um backup antigo não apaga as atuais
+    if (data.phrases != null) {
+        ctx.getSharedPreferences("graveto", Context.MODE_PRIVATE).edit().putString(MarketPhrases.PREF_KEY, data.phrases).apply()
+    }
 }
 
 // ------------------------------------------------------------ lado da Activity (Definições)

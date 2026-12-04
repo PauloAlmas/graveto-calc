@@ -233,4 +233,27 @@
   <string name="backup_restore_go">Replace</string>
   <string name="backup_restored">Backup restored: %1$d records</string>
   <string name="backup_no_picker">There is no app to pick files on this phone</string>
+  <string name="market_title">Market mode</string>
+  <string name="market_locked_hint">Locked. Tap the padlock to unlock.</string>
+  <string name="market_lock_on">Locked</string>
+  <string name="market_lock_off">Unlocked</string>
+  <string name="market_limit">Maximum 12 digits</string>
+  <string name="phrases_title">Market phrases</string>
+  <string name="phrases_language">Language:</string>
+  <string name="phrases_add">Add phrase</string>
+  <string name="phrases_translate">Translate via Google Translate (offline)</string>
+  <string name="phrases_translate_sub">(Opens the official app)</string>
+  <string name="phrases_translate_text_hint">Text to translate (Portuguese or English)</string>
+  <string name="phrases_translate_open">Open Translate</string>
+  <string name="phrases_translate_missing">Google Translate is not installed. Opening the website.</string>
+  <string name="phrases_translate_fail">Could not open a translator</string>
+  <string name="phrases_local_hint">Phrase in the local language</string>
+  <string name="phrases_meaning_hint">Meaning in Portuguese/English</string>
+  <string name="phrases_new_title">New phrase</string>
+  <string name="phrases_edit_title">Edit phrase</string>
+  <string name="phrases_save">Save</string>
+  <string name="phrases_need_local">Write the phrase in the local language</string>
+  <string name="phrases_delete_title">Delete phrase?</string>
+  <string name="phrases_delete_go">Delete</string>
+  <string name="phrases_empty">No phrases yet. Tap «Add phrase».</string>
 </resources>

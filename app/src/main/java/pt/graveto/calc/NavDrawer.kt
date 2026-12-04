@@ -6,6 +6,7 @@ import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
@@ -129,6 +130,8 @@ private fun MainActivity.buildNavPanel(): View {
         trailing = if (travelMode) t(R.string.on_label) else t(R.string.off_label)) {
         showTab(true); toggleTravelMode()
     }
+    addNavItem(box, DrawerIcon.Kind.STORE, t(R.string.market_title)) { openMarketMode() }
+    addNavItem(box, DrawerIcon.Kind.STORE, t(R.string.phrases_title)) { openPhrasesManager() }
     addNavItem(box, DrawerIcon.Kind.PERCENT, t(R.string.ui_033), active = !onConverter) { showTab(false) }
     // Janela flutuante: 1 toque no menu (antes só nas Definições). Pede a permissão se faltar.
     addNavItem(box, DrawerIcon.Kind.WINDOW, t(R.string.overlay_setting), active = OverlayService.running,
@@ -265,7 +268,7 @@ internal fun MainActivity.aboutDialog() {
  * moedas, download, engrenagem, info) — ZERO recursos novos em res/drawable,
  * na mesma linha da classe TopIcon. */
 internal class DrawerIcon(context: Context, private val kind: Kind) : View(context) {
-    enum class Kind { HOME, HISTORY, COINS, DOWNLOAD, SETTINGS, INFO, PLANE, PERCENT, WINDOW }
+    enum class Kind { HOME, HISTORY, COINS, DOWNLOAD, SETTINGS, INFO, PLANE, PERCENT, WINDOW, STORE }
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = Color.WHITE
     }
@@ -325,6 +328,15 @@ internal class DrawerIcon(context: Context, private val kind: Kind) : View(conte
             Kind.WINDOW -> {                     // janela flutuante: retângulo + barra de título
                 c.drawRoundRect(cx - h, cy - h * 0.78f, cx + h, cy + h * 0.78f, s / 9f, s / 9f, stroke)
                 c.drawLine(cx - h, cy - h * 0.3f, cx + h, cy - h * 0.3f, stroke)
+            }
+            Kind.STORE -> {                      // loja/balcão: toldo + corpo + porta
+                val roof = Path().apply {
+                    moveTo(cx - h, cy - h * 0.1f); lineTo(cx - h * 0.72f, cy - h * 0.9f)
+                    lineTo(cx + h * 0.72f, cy - h * 0.9f); lineTo(cx + h, cy - h * 0.1f); close()
+                }
+                c.drawPath(roof, stroke)
+                c.drawRect(cx - h * 0.8f, cy - h * 0.1f, cx + h * 0.8f, cy + h * 0.9f, stroke)
+                c.drawRect(cx - h * 0.25f, cy + h * 0.3f, cx + h * 0.25f, cy + h * 0.9f, stroke)
             }
             Kind.INFO -> {                       // círculo com «i»
                 c.drawCircle(cx, cy, h, stroke)

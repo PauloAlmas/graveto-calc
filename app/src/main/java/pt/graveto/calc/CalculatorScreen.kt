@@ -119,7 +119,7 @@ internal fun MainActivity.buildUi() {
         setTypeface(typeface, android.graphics.Typeface.BOLD); gravity = Gravity.CENTER; setSingleLine()
     }
     // 08-11: 4 ícones à direita (? ✈ partilhar %) de 38dp = 152dp + margem: o título centra-se no espaço livre
-    bar.addView(title, FrameLayout.LayoutParams(MP, MP).apply { setMargins(dp(52), 0, dp(160), 0) })
+    bar.addView(title, FrameLayout.LayoutParams(MP, MP).apply { setMargins(dp(52), 0, dp(198), 0) })
     val right = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     // 07-11: no Conversor este botão é o ✈ «Modo viagem» (toque = liga/desliga, toque
     // longo = definições); nas Taxas passa a ⇄ e volta ao Conversor (refreshTravelIcon).
@@ -140,13 +140,18 @@ internal fun MainActivity.buildUi() {
         contentDescription = t(R.string.ui_031)
         setOnClickListener { if (haptic) it.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); share() }
     }
+    // Modo Mercado (balcão): ícone de loja ao lado do ✈ — abre com a moeda selecionada (MarketMode.kt)
+    val marketButton = TopIcon(this, TopIcon.Kind.STORE).apply {
+        contentDescription = t(R.string.market_title)
+        setOnClickListener { if (haptic) it.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); openMarketMode() }
+    }
     // 08-11: «?» Ajuda — folha com a explicação das funções (HelpSheet.kt)
     val helpButton = TopIcon(this, TopIcon.Kind.HELP).apply {
         contentDescription = t(R.string.help_title)
         setOnClickListener { if (haptic) it.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); showHelpSheet() }
     }
     // alvo de toque 38x44dp nos quatro (06-11: 44dp; passou a 38 para caber o «?» sem apertar o título)
-    listOf<View>(helpButton, tabConv, shareButton, tabRates).forEach { right.addView(it, LinearLayout.LayoutParams(dp(38), dp(44))) }
+    listOf<View>(helpButton, tabConv, marketButton, shareButton, tabRates).forEach { right.addView(it, LinearLayout.LayoutParams(dp(38), dp(44))) }
     bar.addView(right, FrameLayout.LayoutParams(WC, WC, Gravity.END or Gravity.CENTER_VERTICAL).apply { marginEnd = dp(4) })
     root.addView(bar, LinearLayout.LayoutParams(MP, dp(56)))   // altura FIXA 56dp (Paulo 17:36:12)
 
@@ -459,7 +464,7 @@ internal fun MainActivity.gerirMoedasDialog() {
  * Limpeza (Paulo 02:04:08): sem sublinhado nem traço; ativo = VERDE app,
  * inativo = branco 60%. O estado ativo é usado apenas no ícone % (Taxas). */
 internal class TopIcon(context: Context, kind: Kind) : android.view.View(context) {
-    enum class Kind { MENU, SWAP, PERCENT, DOTS, SHARE, PLANE, HELP }
+    enum class Kind { MENU, SWAP, PERCENT, DOTS, SHARE, PLANE, HELP, STORE }
     /** O botão do Conversor muda de ✈ (modo viagem) para ⇄ (voltar) conforme o ecrã. */
     var kind: Kind = kind
         set(v) { field = v; invalidate() }
@@ -512,6 +517,15 @@ internal class TopIcon(context: Context, kind: Kind) : android.view.View(context
                 fill.typeface = android.graphics.Typeface.DEFAULT_BOLD
                 fill.textSize = s * 0.62f
                 c.drawText("?", cx, cy + s * 0.22f, fill)
+            }
+            Kind.STORE -> {                     // loja/balcão: toldo + corpo + porta
+                val roof = android.graphics.Path().apply {
+                    moveTo(cx - h, cy - h * 0.1f); lineTo(cx - h * 0.72f, cy - h * 0.9f)
+                    lineTo(cx + h * 0.72f, cy - h * 0.9f); lineTo(cx + h, cy - h * 0.1f); close()
+                }
+                c.drawPath(roof, stroke)
+                c.drawRect(cx - h * 0.8f, cy - h * 0.1f, cx + h * 0.8f, cy + h * 0.9f, stroke)
+                c.drawRect(cx - h * 0.25f, cy + h * 0.3f, cx + h * 0.25f, cy + h * 0.9f, stroke)
             }
             Kind.DOTS -> {                      // ⋮ menu «Mais» (Paulo 17:36:12 — a engrenagem parecia um sol)
                 val r = s / 9f

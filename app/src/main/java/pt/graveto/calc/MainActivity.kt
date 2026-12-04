@@ -51,6 +51,12 @@ class MainActivity : Activity() {
     internal val travelSelected = ArrayList<String>()
     internal val selected: ArrayList<String> get() = if (travelMode) travelSelected else normalSelected
     internal var travelMode = false
+    // Modo Mercado / Frases do Mercado (MarketMode.kt): ecrãs por cima de tudo, dentro de navFrame
+    internal var market: MarketSession? = null
+    internal var marketView: View? = null
+    internal var phrasesView: View? = null
+    internal var marketTts: android.speech.tts.TextToSpeech? = null
+    internal var marketTtsReady = false
     internal var normalSel = 0                  // linha selecionada do modo normal enquanto em viagem
     internal var travelSel = 0                  // linha selecionada do modo viagem enquanto em normal
     internal var travelHomeIdx = 1              // posição da «nossa moeda» no par de viagem (0/1): acompanha o arrasto
@@ -188,6 +194,8 @@ class MainActivity : Activity() {
         super.onPause()
     }
 
+    override fun onDestroy() { shutdownMarketTts(); super.onDestroy() }
+
     override fun onResume() {
         super.onResume()
         window.decorView.post { hideAmountKeyboard() }
@@ -238,6 +246,7 @@ class MainActivity : Activity() {
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         // Editor de categorias aberto / categoria a ser arrastada na barra: nada de gestos globais
+        if (market != null || phrasesView != null) return super.dispatchTouchEvent(ev)    // Modo Mercado: sem gestos globais por baixo
         if (editorSheet != null || barDragging || subPopup != null) return super.dispatchTouchEvent(ev)
         if (sheet != null) {
             val sh = sheet!!
@@ -380,6 +389,8 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Android")
     override fun onBackPressed() { when {
+        phrasesView != null -> closePhrasesManager()
+        market != null -> marketBack()
         navDrawer != null -> closeNavDrawer()
         subPopup != null -> dismissSubPopup()
         sheet != null -> closeSheet()                 // folha por cima do editor fecha primeiro
