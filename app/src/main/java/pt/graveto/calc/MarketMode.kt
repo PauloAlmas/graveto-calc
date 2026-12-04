@@ -413,7 +413,7 @@ internal fun MainActivity.openPhrasesManager(initialLang: String? = null) {
         btns.addView(TextView(this).apply {
             text = "+  " + t(R.string.phrases_add); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
             setTypeface(typeface, Typeface.BOLD)
-            background = GradientDrawable().apply { setColor(Color.TRANSPARENT); cornerRadius = dp(12).toFloat(); setStroke(dp(1), 0x88FFFFFF) }
+            background = GradientDrawable().apply { setColor(Color.TRANSPARENT); cornerRadius = dp(12).toFloat(); setStroke(dp(1), 0x88FFFFFF.toInt()) }
             addTapRipple()
             setOnClickListener { phraseDialog(langKey, null) { np -> persist(phrases + np) } }
         }, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginEnd = dp(6) })
@@ -421,7 +421,7 @@ internal fun MainActivity.openPhrasesManager(initialLang: String? = null) {
         tr.addView(TextView(this).apply {
             text = t(R.string.phrases_translate); textSize = 14f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
             setTypeface(typeface, Typeface.BOLD)
-            background = GradientDrawable().apply { setColor(Color.TRANSPARENT); cornerRadius = dp(12).toFloat(); setStroke(dp(1), 0x88FFFFFF) }
+            background = GradientDrawable().apply { setColor(Color.TRANSPARENT); cornerRadius = dp(12).toFloat(); setStroke(dp(1), 0x88FFFFFF.toInt()) }
             setPadding(dp(8), dp(6), dp(8), dp(6))
             addTapRipple()
             setOnClickListener { translateDialog(langKey) }
