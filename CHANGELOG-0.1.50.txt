@@ -1,0 +1,19 @@
+GRAVETO CALC 0.1.50 (vc81) - Modo Mercado + Frases do Mercado
+
+NOVO
+- Icone de loja (balcao) na barra azul, ao lado do aviao. Abre o Modo Mercado com a moeda selecionada.
+- Modo Mercado (ecra para o vendedor):
+  * cartao branco com a frase na lingua da moeda (LAK lao, THB tailandes, CNY chines, VND vietnamita, resto ingles)
+    e o significado em portugues; deslizar ou tocar troca de frase; lapis abre as Frases do Mercado;
+  * altifalante (voz do sistema, sem ML Kit) so aparece se o telemovel tiver voz para o idioma;
+  * valor gigante com o codigo da moeda e "aprox. x EUR" por baixo;
+  * teclado simples: 0-9, 000, C vermelho, apagar. Sem operadores. So numeros inteiros, ate 12 digitos;
+  * cadeado (topo esquerdo) bloqueia o X e o botao voltar; X (topo direito) sai.
+  * ao sair com valor > 0 o valor passa para o visor da calculadora, na mesma moeda, pronto para um toque na categoria.
+- Frases do Mercado: escolher idioma, adicionar, editar, apagar. Guardadas no telemovel e incluidas no backup JSON
+  (campo novo "phrases", formato do backup igual; backups antigos continuam a restaurar sem apagar as frases atuais).
+- Botao "Traduzir via Google Tradutor": abre a app Google Tradutor com o texto (Intent, sem SDK). Sem a app abre o site.
+- Menu lateral: Modo Mercado e Frases do Mercado.
+
+NAO MUDOU: Modo Viagem, multimoeda, barra de categorias, historico, backup/restauro, exportacao CSV.
+Sem bibliotecas novas. 100% offline (a traducao abre a app do Google).

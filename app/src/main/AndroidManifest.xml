@@ -7,6 +7,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- Android 13+: mostrar a notificação do serviço (pedida ao ligar a janela flutuante) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Modo Mercado: ver o motor de voz do sistema (TextToSpeech) e a app Google Tradutor (Android 11+) -->
+    <queries>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+        <package android:name="com.google.android.apps.translate" />
+    </queries>
     <application
         android:allowBackup="true"
         android:icon="@drawable/ic_launcher"

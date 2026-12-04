@@ -233,4 +233,27 @@
   <string name="backup_restore_go">Substituir</string>
   <string name="backup_restored">Backup restaurado: %1$d registos</string>
   <string name="backup_no_picker">Não há nenhuma app para escolher ficheiros neste telemóvel</string>
+  <string name="market_title">Modo Mercado</string>
+  <string name="market_locked_hint">Bloqueado. Toca no cadeado para desbloquear.</string>
+  <string name="market_lock_on">Bloqueado</string>
+  <string name="market_lock_off">Desbloqueado</string>
+  <string name="market_limit">Máximo 12 dígitos</string>
+  <string name="phrases_title">Frases do Mercado</string>
+  <string name="phrases_language">Idioma:</string>
+  <string name="phrases_add">Adicionar frase</string>
+  <string name="phrases_translate">Traduzir via Google Tradutor (offline)</string>
+  <string name="phrases_translate_sub">(Abre app oficial)</string>
+  <string name="phrases_translate_text_hint">Texto a traduzir (português ou inglês)</string>
+  <string name="phrases_translate_open">Abrir Tradutor</string>
+  <string name="phrases_translate_missing">O Google Tradutor não está instalado. A abrir o site.</string>
+  <string name="phrases_translate_fail">Não consegui abrir um tradutor</string>
+  <string name="phrases_local_hint">Frase na língua local</string>
+  <string name="phrases_meaning_hint">Significado em português/inglês</string>
+  <string name="phrases_new_title">Nova frase</string>
+  <string name="phrases_edit_title">Editar frase</string>
+  <string name="phrases_save">Guardar</string>
+  <string name="phrases_need_local">Escreve a frase na língua local</string>
+  <string name="phrases_delete_title">Apagar frase?</string>
+  <string name="phrases_delete_go">Apagar</string>
+  <string name="phrases_empty">Ainda sem frases. Toca em «Adicionar frase».</string>
 </resources>
