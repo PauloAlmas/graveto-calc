@@ -164,7 +164,7 @@ class CsvExportTest {
         assertTrue("registo sem perfil gravado = Dia a Dia", txt.contains("\tDia a Dia\tTransporte\t\t"))
         assertTrue(txt.contains("Transporte"))
         assertTrue("Montante em EUR, decimais com ponto", txt.contains("\t8.1\tDespesa\t"))
-        assertTrue("Sub + Moeda = valor e moeda originais", txt.contains("\tDespesa\t\t42.25\tBRL"))
+        assertTrue("Sub + Moeda = valor e moeda originais", Regex("\tDespesa\t\\d\\d:\\d\\d\t42\\.25\tBRL").containsMatchIn(txt))
         assertTrue("nota com «;» já não precisa de aspas (separador é TAB)", txt.contains("\tmetro à sé; teste\t"))
         assertEquals(1, txt.lines().filter { it.isNotEmpty() }.size - 1)  // 1 registo + cabeçalho
         // o provider serve o ficheiro gerado (caminho REAL da partilha)
