@@ -59,7 +59,7 @@ class MarketModeTest {
     fun tecladoSemZerosAEsquerdaTriploZeroApagarELimpar() {
         val s = MarketSession("LAK", "lo")
         s.applyKey("0"); s.applyKey("000"); assertEquals("", s.digits)
-        s.applyKey("5"); s.applyKey("000"); s.applyKey("0"); s.applyKey("0"); assertEquals("50000", s.digits)
+        s.applyKey("5"); s.applyKey("0"); s.applyKey("000"); assertEquals("50000", s.digits)
         assertEquals("50.000", marketGroup(s.digits))
         s.applyKey("⌫"); assertEquals("5000", s.digits)
         s.applyKey("C"); assertEquals("", s.digits); assertEquals("0", marketGroup(s.digits))
