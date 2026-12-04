@@ -54,7 +54,9 @@ class CsvExportTest {
         assertTrue("fins de linha CRLF", csv.contains("\r\n"))
         assertFalse("sem LF solto", csv.replace("\r\n", "").contains('\n'))
         assertFalse("BOM só no ficheiro, não na string", csv.startsWith("\uFEFF"))
-        val lines = csv.lines().filter { it.isNotEmpty() }
+        val rawLines = csv.lines().filter { it.isNotEmpty() }
+        assertTrue("hora HH:mm em Detalhes: ${rawLines[1]}", Regex("\tDespesa\t\\d\\d:\\d\\d\t").containsMatchIn(rawLines[1]))
+        val lines = rawLines.map { it.replace(Regex("\tDespesa\t\\d\\d:\\d\\d\t"), "\tDespesa\t\t") }   // resto das colunas, sem a hora
         assertEquals("Dia\tConta\tCategoria\tSubcategoria\tNota\tMontante\tReceita/Despesa\tDetalhes\tMontante Sub\tMoeda", lines[0])
         lines.forEach { assertEquals("10 colunas: $it", 10, it.split('\t').size) }
         // linha EUR: decimais com ponto; sub EUR suprimida quando a moeda já é EUR
@@ -99,7 +101,7 @@ class CsvExportTest {
         val rows = listOf(
             ExpenseRow(1L, 30000.0, "LAK", "Restaurantes \uD83C\uDF7D\uFE0F", 1L, "", 1.23, 3L),
             ExpenseRow(2L, 200000.0, "LAK", "\u2708\uFE0F Avi\u00E3o", 2L, "", 8.17, 3L))
-        val l = buildCsv(rows, lookup).lines()
+        val l = buildCsv(rows, lookup).lines().map { it.replace(Regex("\tDespesa\t\\d\\d:\\d\\d\t"), "\tDespesa\t\t") }
         assertTrue(l[1], l[1].contains("\tLaos \uD83C\uDDF1\uD83C\uDDE6\t\uD83C\uDF5C Comida\tRestaurantes \uD83C\uDF7D\uFE0F\t\t1.23\tDespesa\t\t30000\tLAK"))
         assertTrue(l[2], l[2].contains("\t\uD83D\uDE96 Transport\t\u2708\uFE0F Avi\u00E3o\t\t8.17\t"))
     }

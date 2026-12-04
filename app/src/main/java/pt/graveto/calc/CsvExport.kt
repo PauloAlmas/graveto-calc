@@ -31,7 +31,8 @@ import java.util.Locale
  *  - Dia = data do registo; Conta = nome do perfil Graveto («Dia a Dia»,
  *    «Viagem»…); Categoria/Subcategoria = principal/sub como antes; Nota = nota.
  *  - Montante = valor em EUR (moeda principal da app); Receita/Despesa =
- *    «Despesa» (o Graveto Calc regista despesas); Detalhes = vazio.
+ *    «Despesa» (o Graveto Calc regista despesas); Detalhes = hora do registo (HH:mm, v0.1.51:
+ *    o Money Manager não lê hora na coluna Dia; validado: Nota e Detalhes aterram nos campos certos).
  *  - Montante Sub + Moeda = valor e moeda ORIGINAIS do registo, só quando a
  *    moeda não é EUR e existe equivalente EUR (evita duplicar o montante
  *    quando o registo já é em EUR). Mapeamento validado no telemóvel do Paulo
@@ -124,6 +125,7 @@ private const val SUB_EUR = "EUR"
 
 internal fun buildCsv(rows: List<ExpenseRow>, lookup: CsvLookup = CsvLookup(emptyMap(), emptyMap())): String {
     val df = SimpleDateFormat("dd/MM/yyyy", Locale("pt", "PT"))
+    val tf = SimpleDateFormat("HH:mm", Locale("pt", "PT"))     // hora do registo -> coluna Detalhes (0.1.51)
     val sb = StringBuilder()
     sb.append(CSV_HEADER).append("\r\n")
     rows.forEach { r ->
@@ -139,7 +141,7 @@ internal fun buildCsv(rows: List<ExpenseRow>, lookup: CsvLookup = CsvLookup(empt
         sb.append(csvEscape(r.nota)).append('\t')
         sb.append(csvNum(if (comSub) eur!! else r.valor)).append('\t')   // Montante = EUR (moeda principal da app)
         sb.append("Despesa").append('\t')
-        sb.append('\t')                                           // Detalhes: vazio
+        sb.append(tf.format(d)).append('\t')                      // Detalhes = hora do registo (HH:mm)
         sb.append(if (comSub) csvNum(r.valor) else "").append('\t')      // Montante Sub = valor original
         sb.append(if (comSub) r.moeda else "").append("\r\n")           // Moeda = moeda do registo
     }

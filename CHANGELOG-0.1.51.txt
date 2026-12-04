@@ -1,0 +1,2 @@
+0.1.51 (vc82)
+- Exportar CSV (Money Manager): a hora do registo (HH:mm) vai na coluna Detalhes. Dia e Nota ficam como estavam.
