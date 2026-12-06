@@ -60,7 +60,7 @@ internal fun csvNum(v: Double): String {
     return t
 }
 
-internal const val CSV_HEADER = "Dia\tConta\tCategoria\tSubcategoria\tNota\tMontante\tReceita/Despesa\tDetalhes\tMontante Sub\tMoeda"
+internal const val CSV_HEADER = "Date\tAccount\tCategory\tSubcategory\tNote\tAmount\tIncome/Expense\tDescription\tAmount Sub\tCurrency"
 internal const val CSV_PROFILE_DELETED = "Perfil apagado"
 
 /**
@@ -69,7 +69,8 @@ internal const val CSV_PROFILE_DELETED = "Perfil apagado"
  */
 internal class CsvLookup(
     private val profileNames: Map<Long, String>,
-    private val parents: Map<String, String>
+    private val parents: Map<String, String>,
+    private val exportNames: Map<String, String> = emptyMap()
 ) {
     fun perfil(profileId: Long?): String {
         val id = profileId ?: PROFILE_DEFAULT_ID
@@ -77,6 +78,7 @@ internal class CsvLookup(
     }
     fun parent(profileId: Long?, categoria: String): String? =
         parents[(profileId ?: PROFILE_DEFAULT_ID).toString() + "|" + categoria]
+    fun exportName(categoria: String): String = exportNames[categoria] ?: categoria
 }
 
 /** Lê da base os perfis e as relações sub → principal. */
@@ -124,7 +126,7 @@ internal fun mmConta(perfil: String, moeda: String): String {
 private const val SUB_EUR = "EUR"
 
 internal fun buildCsv(rows: List<ExpenseRow>, lookup: CsvLookup = CsvLookup(emptyMap(), emptyMap())): String {
-    val df = SimpleDateFormat("dd/MM/yyyy", Locale("pt", "PT"))
+    val df = SimpleDateFormat("MM/dd/yyyy", Locale("pt", "PT"))
     val tf = SimpleDateFormat("HH:mm", Locale("pt", "PT"))     // hora do registo -> coluna Detalhes (0.1.51)
     val sb = StringBuilder()
     sb.append(CSV_HEADER).append("\r\n")
@@ -133,14 +135,16 @@ internal fun buildCsv(rows: List<ExpenseRow>, lookup: CsvLookup = CsvLookup(empt
         val pai = lookup.parent(r.profileId, r.categoria)      // não nulo = o registo é de uma SUBCATEGORIA
         val eur = r.valorEur
         val comSub = eur != null && r.moeda != SUB_EUR         // linha com moeda original + equivalente EUR
-        sb.append(df.format(d)).append('\t')
         val mmPai = if (pai == null) MM_PARENT_OF_SUB[r.categoria] else null
+        sb.append(df.format(d)).append('\t')
         sb.append(csvEscape(mmConta(lookup.perfil(r.profileId), r.moeda))).append('\t')
-        sb.append(csvEscape(mmPai ?: pai ?: r.categoria)).append('\t')     // Categoria = principal
+        // Categoria = exportName da categoria se definido, senão o nome principal mapeado
+        val catParaExport = lookup.exportName(r.categoria) ?: mmPai ?: pai ?: r.categoria
+        sb.append(csvEscape(catParaExport)).append('\t')
         sb.append(csvEscape(if (mmPai != null || pai != null) r.categoria else "")).append('\t')   // Subcategoria
         sb.append(csvEscape(r.nota)).append('\t')
         sb.append(csvNum(if (comSub) eur!! else r.valor)).append('\t')   // Montante = EUR (moeda principal da app)
-        sb.append("Despesa").append('\t')
+        sb.append("Expenses").append('\t')
         sb.append(tf.format(d)).append('\t')                      // Detalhes = hora do registo (HH:mm)
         sb.append(if (comSub) csvNum(r.valor) else "").append('\t')      // Montante Sub = valor original
         sb.append(if (comSub) r.moeda else "").append("\r\n")           // Moeda = moeda do registo

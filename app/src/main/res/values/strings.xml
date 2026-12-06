@@ -22,6 +22,10 @@
   <string name="ui_019">History</string>
   <string name="ui_020">Manage currencies</string>
   <string name="ui_021">Export CSV</string>
+  <string name="export_title">Exportar registos</string>
+  <string name="export_message">Escolha o formato de exportação:</string>
+  <string name="export_csv">CSV Padrão (Graveto Calc)</string>
+  <string name="export_tsv">Money Manager (.tsv)</string>
   <string name="ui_022">Settings</string>
   <string name="ui_023">About</string>
   <string name="ui_024">Refresh rates</string>
