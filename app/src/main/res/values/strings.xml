@@ -26,6 +26,8 @@
   <string name="export_message">Escolha o formato de exportação:</string>
   <string name="export_csv">CSV Padrão (Graveto Calc)</string>
   <string name="export_tsv">Money Manager (.tsv)</string>
+  <string name="export_settings">Exportar definições</string>
+  <string name="import_settings">Importar definições</string>
   <string name="ui_022">Settings</string>
   <string name="ui_023">About</string>
   <string name="ui_024">Refresh rates</string>
@@ -243,6 +245,12 @@
   <string name="backup_restore_go">Replace</string>
   <string name="backup_restored">Backup restored: %1$d records</string>
   <string name="backup_no_picker">There is no app to pick files on this phone</string>
+  <string name="import_settings_confirm_title">Importar definições</string>
+  <string name="import_settings_confirm_body">Deseja substituir todas as definições atuais (perfis, categorias e preferências) pelo ficheiro importado? Isso não afeta os registos de despesas existentes.</string>
+  <string name="import_settings_confirm_go">Importar</string>
+  <string name="import_settings_done">Definições importadas com sucesso</string>
+  <string name="import_settings_failed">Não foi possível importar as definições</string>
+  <string name="import_settings_preserved">%d registos de despesas preservados</string>
   <string name="market_title">Market mode</string>
   <string name="market_locked_hint">Locked. Tap the padlock to unlock.</string>
   <string name="market_lock_on">Locked</string>

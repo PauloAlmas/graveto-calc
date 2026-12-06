@@ -161,6 +161,9 @@ private fun MainActivity.buildNavPanel(): View {
     // ── DADOS ────────────────────────────────────────────────────────────
     addNavSection(box, t(R.string.nav_sec_dados))
     addNavItem(box, DrawerIcon.Kind.DOWNLOAD, t(R.string.ui_021)) { exportCsvFile()?.let { shareCsv(it) } }
+    // Itens de definições (exportar / importar)
+    addNavItem(box, DrawerIcon.Kind.SETTINGS, t(R.string.export_settings)) { exportSettingsFile() }
+    addNavItem(box, DrawerIcon.Kind.HELP, t(R.string.import_settings)) { importSettingsFile() }
 
     // ── SISTEMA (separado por divisor) ───────────────────────────────────
     box.addView(View(this).apply { setBackgroundColor(NAV_DIVIDER) },
