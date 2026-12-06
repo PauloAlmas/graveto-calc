@@ -26,6 +26,7 @@
   <string name="export_message">Escolha o formato de exportação:</string>
   <string name="export_csv">CSV Padrão (Graveto Calc)</string>
   <string name="export_tsv">Money Manager (.tsv)</string>
+  <string name="mm_expense_type">Expenses</string>
   <string name="export_settings">Exportar definições</string>
   <string name="import_settings">Importar definições</string>
   <string name="ui_022">Settings</string>
