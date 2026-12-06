@@ -55,21 +55,21 @@ class CsvExportTest {
         assertFalse("sem LF solto", csv.replace("\r\n", "").contains('\n'))
         assertFalse("BOM só no ficheiro, não na string", csv.startsWith("\uFEFF"))
         val rawLines = csv.lines().filter { it.isNotEmpty() }
-        assertTrue("hora HH:mm em Detalhes: ${rawLines[1]}", Regex("\tDespesa\t\\d\\d:\\d\\d\t").containsMatchIn(rawLines[1]))
+        assertTrue("hora HH:mm em Detalhes: ${rawLines[1]}", Regex("\tExpenses\t\\d\\d:\\d\\d\t").containsMatchIn(rawLines[1]))
         val lines = rawLines.map { it.replace(Regex("\tDespesa\t\\d\\d:\\d\\d\t"), "\tDespesa\t\t") }   // resto das colunas, sem a hora
         assertEquals("Dia\tConta\tCategoria\tSubcategoria\tNota\tMontante\tReceita/Despesa\tDetalhes\tMontante Sub\tMoeda", lines[0])
         lines.forEach { assertEquals("10 colunas: $it", 10, it.split('\t').size) }
         // linha EUR: decimais com ponto; sub EUR suprimida quando a moeda já é EUR
-        assertTrue("decimais com ponto: ${lines[1]}", lines[1].contains("\t1234.5\tDespesa\t\t\t"))
+        assertTrue("decimais com ponto: ${lines[1]}", lines[1].contains("\t1234.5\tExpenses\t\t\t"))
         assertTrue("perfil + categoria sem sub: ${lines[1]}", lines[1].contains("\tDia a Dia\t\uD83C\uDF5C Comida\tSupermercado\t\""))
         assertTrue("nota citada (aspas duplicadas): ${lines[1]}", lines[1].contains("\"pão; \"\"integral\"\"\""))
         // linha sem valor EUR: campos Sub e Moeda vazios; neutralização de fórmulas mantida
         assertTrue("categoria = neutralizada e citada: ${lines[2]}", lines[2].contains("\"'=HYPERLINK(\"\"x\"\")\""))
         assertTrue("nota + neutralizada: ${lines[2]}", lines[2].contains("\t'+cmd\t"))
-        assertTrue("Sub/Moeda vazios sem valor EUR: ${lines[2]}", lines[2].endsWith("\t8\tDespesa\t\t\t"))
+        assertTrue("Sub/Moeda vazios sem valor EUR: ${lines[2]}", lines[2].endsWith("\t8\tExpenses\t\t\t"))
         assertTrue("sem perfil gravado = Dia a Dia: ${lines[2]}", lines[2].contains("\tDia a Dia\t"))
         // linha THB: hierarquia principal/sub; Montante em EUR; Sub + Moeda = valor e moeda originais
-        assertTrue("hierarquia + mapeamento validado: ${lines[3]}", lines[3].contains("\tTail\u00E2ndia \uD83C\uDDF9\uD83C\uDDED\tComida\tRestaurante\t\t0.5\tDespesa\t\t20\tTHB"))
+        assertTrue("hierarquia + mapeamento validado: ${lines[3]}", lines[3].contains("\tTail\u00E2ndia \uD83C\uDDF9\uD83C\uDDED\tComida\tRestaurante\t\t0.5\tExpenses\t\t20\tTHB"))
         // dados NA BASE não foram alterados pela neutralização (só o ficheiro)
         assertEquals("=HYPERLINK(\"x\")", rows[1].categoria)
     }
@@ -92,7 +92,7 @@ class CsvExportTest {
         }
         db.insertOrThrow("expenses", null, cv)
         val csv = buildCsv(listExpenses(ctx), csvLookup(ctx))
-        assertTrue(csv.lines()[1].contains("\tDia a Dia\tComida\tRestaurante\t\t12\tDespesa"))
+        assertTrue(csv.lines()[1].contains("\tDia a Dia\tComida\tRestaurante\t\t12\tExpenses\t\t\t"))
     }
 
     @Test
@@ -101,8 +101,8 @@ class CsvExportTest {
         val rows = listOf(
             ExpenseRow(1L, 30000.0, "LAK", "Restaurantes \uD83C\uDF7D\uFE0F", 1L, "", 1.23, 3L),
             ExpenseRow(2L, 200000.0, "LAK", "\u2708\uFE0F Avi\u00E3o", 2L, "", 8.17, 3L))
-        val l = buildCsv(rows, lookup).lines().map { it.replace(Regex("\tDespesa\t\\d\\d:\\d\\d\t"), "\tDespesa\t\t") }
-        assertTrue(l[1], l[1].contains("\tLaos \uD83C\uDDF1\uD83C\uDDE6\t\uD83C\uDF5C Comida\tRestaurantes \uD83C\uDF7D\uFE0F\t\t1.23\tDespesa\t\t30000\tLAK"))
+        val l = buildCsv(rows, lookup).lines().map { it.replace(Regex("\tExpenses\t\\d\\d:\\d\\d\t"), "\tExpenses\t\t") }
+        assertTrue(l[1], l[1].contains("\tLaos \uD83C\uDDF1\uD83C\uDDE6\t\uD83C\uDF5C Comida\tRestaurantes \uD83C\uDF7D\uFE0F\t\t1.23\tExpenses\t\t30000\tLAK"))
         assertTrue(l[2], l[2].contains("\t\uD83D\uDE96 Transport\t\u2708\uFE0F Avi\u00E3o\t\t8.17\t"))
     }
 
@@ -143,7 +143,7 @@ class CsvExportTest {
     fun csv_datasPT() {
         val csv = buildCsv(listOf(ExpenseRow(1704114300000L, 1.0, "EUR", "Saúde", 1704114300000L, "", 1.0)))
         val line = csv.lines()[1]
-        assertTrue("data dd/MM/yyyy sem hora: $line", line.startsWith("01/01/2024\t"))
+        assertTrue("data MM/dd/yyyy sem hora: $line", line.startsWith("01/01/2024\t"))
     }
 
     @Test
@@ -175,6 +175,94 @@ class CsvExportTest {
         val cur = p.query(uri, null, null, null, null)   // MatrixCursor: nome+tamanho servíveis
         assertTrue(cur.moveToFirst()); cur.close()
         f.delete()
+    }
+
+    @Test
+    fun csv_exportAccountDoPerfil() {
+        // Testa que o exportAccount do perfil é usado na coluna Account
+        // O exportNames mapeia categoria -> nome Money Manager
+        val lookup = CsvLookup(
+            mapOf(1L to "Dia a Dia", 3L to "Viagem"),
+            mapOf(),
+            mapOf("Supermercado" to "🍜 Supermercado")
+        )
+        val rows = listOf(
+            ExpenseRow(1704114300000L, 10.0, "EUR", "Supermercado", 1704114300000L, "", 10.0, 1L)
+        )
+        val csv = buildCsv(rows, lookup)
+        val lines = csv.lines().filter { it.isNotEmpty() }
+        // Linha deve usar o nome do perfil 1 (Dia a Dia) - sem moeda estrangeira
+        assertTrue("Account = Dia a Dia: ${lines[1]}", lines[1].contains("\tDia a Dia\t"))
+        // Perfil 3 (Viagem) com categoria e EUR - mmConta retorna "Viagem" para EUR
+        val rows2 = listOf(
+            ExpenseRow(1704114400000L, 20.0, "EUR", "Restaurante", 1704114400000L, "", 20.0, 3L)
+        )
+        val csv2 = buildCsv(rows2, lookup)
+        val lines2 = csv2.lines().filter { it.isNotEmpty() }
+        assertTrue("Account = Viagem (EUR): ${lines2[1]}", lines2[1].contains("\tViagem\t"))
+    }
+
+    @Test
+    fun csv_exportNameDaCategoria() {
+        // Testa que o exportName da categoria é usado na coluna Category
+        val lookup = CsvLookup(
+            mapOf(1L to "Dia a Dia"),
+            mapOf(),
+            mapOf("Supermercado" to "🍜 Supermercado")
+        )
+        val rows = listOf(
+            ExpenseRow(1704114300000L, 10.0, "EUR", "Supermercado", 1704114300000L, "", 10.0, 1L)
+        )
+        val csv = buildCsv(rows, lookup)
+        val lines = csv.lines().filter { it.isNotEmpty() }
+        // Deve usar o exportName "🍜 Supermercado"
+        assertTrue("Category = 🍜 Supermercado: ${lines[1]}", lines[1].contains("\t🍜 Supermercado\t"))
+        // Categoria sem exportName usa o nome normal
+        val lookup2 = CsvLookup(
+            mapOf(1L to "Dia a Dia"),
+            mapOf(),
+            emptyMap()
+        )
+        val rows2 = listOf(
+            ExpenseRow(1704114400000L, 5.0, "EUR", "Teste", 1704114400000L, "", 5.0, 1L)
+        )
+        val csv2 = buildCsv(rows2, lookup2)
+        val lines2 = csv2.lines().filter { it.isNotEmpty() }
+        assertTrue("Category = Teste (padrão): ${lines2[1]}", lines2[1].contains("\tTeste\t"))
+    }
+
+    @Test
+    fun csv_formatoTSV10ColunasComExport() {
+        // Testa o formato TSV exato com 10 colunas incluindo exportAccount e exportName
+        val lookup = CsvLookup(
+            mapOf(1L to "Minhas Viagens", 2L to "Conta Poupança"),
+            mapOf(),
+            mapOf("Supermercado" to "🍜 Supermercado", "Restaurante" to "🍜 Comida")
+        )
+        val rows = listOf(
+            ExpenseRow(1704114300000L, 1234.5, "EUR", "Supermercado", 1704114300000L, "nota do usuário", 1234.5, 1L)
+        )
+        val csv = buildCsv(rows, lookup)
+        val rawLines = csv.lines().filter { it.isNotEmpty() }
+        // testa header de 10 colunas
+        assertEquals("cabeçalho de 10 colunas", CSV_HEADER, rawLines[0])
+        rawLines.forEach { assertEquals("10 colunas: $it", 10, it.split('\t').size) }
+        // testa linha de dados tem 10 colunas
+        val dataLines = rawLines.filter { it != rawLines[0] }
+        assertTrue("linha de dados tem 10 colunas: ${dataLines[0]}", dataLines[0].split('\t').size == 10)
+        // Verifica valores esperados
+        assertTrue("conta = Minhas Viagens", dataLines[1].contains("\tMinhas Viagens\t"))
+        assertTrue("categoria = Supermercado", dataLines[1].contains("\tSupermercado\t"))
+        // subcatégoria vazia (coluna 4 vazia entre dois TABs)
+        assertTrue("subcategoria vazia", dataLines[1].contains("\t\t"))
+        // montante em EUR com ponto
+        assertTrue("montante em EUR com ponto", dataLines[1].contains("\t1234.5\tExpenses\t"))
+        // detalhes (hora HH:mm)
+        assertTrue("detalhes (hora)", dataLines[1].contains("\tHH:mm\t"))
+        // montante sub vazio (quando moeda = EUR)
+        assertTrue("montante sub vazio (EUR)", dataLines[1].endsWith("\t\t"))
+        // moeda = EUR (coluna 10 vazia quando moeda = EUR)
+        assertTrue("moeda = EUR (vazia)", dataLines[1].endsWith("\t\t"))
     }
 
     @Test

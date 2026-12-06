@@ -39,6 +39,7 @@ internal fun createCategoriesTable(db: SQLiteDatabase) {
             "icon INTEGER NOT NULL, " +
             "cor INTEGER NOT NULL, " +
             "pos INTEGER NOT NULL, " +
+            "export_name TEXT, " +
             "UNIQUE (profile_id, nome))"
     )
 }
@@ -48,15 +49,16 @@ internal fun createProfilesTable(db: SQLiteDatabase) {
         "CREATE TABLE IF NOT EXISTS profiles (" +
             "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
             "nome TEXT NOT NULL, " +
-            "is_default INTEGER NOT NULL DEFAULT 0)"
+            "is_default INTEGER NOT NULL DEFAULT 0, " +
+            "export_account TEXT)"
     )
 }
 
 /** Os 3 perfis base (INSERT OR IGNORE: nunca duplica nem sobrepõe nomes editados). */
 internal fun seedBuiltinProfiles(db: SQLiteDatabase) {
-    db.execSQL("INSERT OR IGNORE INTO profiles (id, nome, is_default) VALUES (1, 'Dia a Dia', 1)")
-    db.execSQL("INSERT OR IGNORE INTO profiles (id, nome, is_default) VALUES (2, 'Fim de Semana', 0)")
-    db.execSQL("INSERT OR IGNORE INTO profiles (id, nome, is_default) VALUES (3, 'Viagem', 0)")
+    db.execSQL("INSERT OR IGNORE INTO profiles (id, nome, is_default, export_account) VALUES (1, 'Dia a Dia', 1, '')")
+    db.execSQL("INSERT OR IGNORE INTO profiles (id, nome, is_default, export_account) VALUES (2, 'Fim de Semana', 0, '')")
+    db.execSQL("INSERT OR IGNORE INTO profiles (id, nome, is_default, export_account) VALUES (3, 'Viagem', 0, '')")
 }
 
 /** Categorias iniciais de «Fim de Semana» e «Viagem» (só se o perfil ainda não tem nenhuma).
@@ -87,8 +89,8 @@ internal fun migrateToProfiles(db: SQLiteDatabase, hadCategories: Boolean) {
     if (hadCategories) db.execSQL("ALTER TABLE categories RENAME TO categories_old")
     createCategoriesTable(db)
     if (hadCategories) {
-        db.execSQL("INSERT INTO categories (profile_id, nome, icon, cor, pos) " +
-            "SELECT 1, nome, icon, cor, pos FROM categories_old")
+        db.execSQL("INSERT INTO categories (profile_id, nome, icon, cor, pos, export_name) " +
+            "SELECT 1, nome, icon, cor, pos, '' FROM categories_old")
         db.execSQL("DROP TABLE categories_old")
     }
     db.execSQL("ALTER TABLE expenses ADD COLUMN profile_id INTEGER")

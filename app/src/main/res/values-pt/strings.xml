@@ -22,6 +22,10 @@
   <string name="ui_019">Histórico</string>
   <string name="ui_020">Gerir Moedas</string>
   <string name="ui_021">Exportar CSV</string>
+  <string name="export_title">Exportar registos</string>
+  <string name="export_message">Escolha o formato de exportação:</string>
+  <string name="export_csv">CSV Padrão (Graveto Calc)</string>
+  <string name="export_tsv">Money Manager (.tsv)</string>
   <string name="ui_022">Definições</string>
   <string name="ui_023">Acerca</string>
   <string name="ui_024">Atualizar taxas</string>
