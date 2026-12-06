@@ -15,7 +15,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
-import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadow.api.Shadow
 import java.io.FileOutputStream
 
@@ -110,12 +109,26 @@ class DrawerTest {
         itemRow(act, "Definições").performClick()
         ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
         assertNull(act.navDrawer)
-        // «Definições» é uma folha inferior com as opções do antigo menu «Mais»
-        val sh = act.sheet
-        assertNotNull(sh)
-        val texts = allViews(sh!!).filterIsInstance<TextView>().map { it.text.toString() }
-        for (lit in listOf("Atualizar taxas", "Taxas personalizadas", "Visão Rápida"))
-            assertTrue("falta «$lit» nas Definições", texts.any { it.contains(lit) })
+        // 06-11: «Definições» é folha inferior (não janela central) — MESMAS funções
+        val sheet = act.sheet ?: error("folha Definições não abriu")
+        val views = allViews(sheet)
+        val texts = views.filterIsInstance<TextView>().map { it.text.toString() }
+        // as 4 funções antigas do menu «Mais», preservadas:
+        assertTrue("falta Atualizar taxas", texts.contains("Atualizar taxas"))
+        assertTrue("falta Taxas personalizadas", texts.contains("Taxas personalizadas"))
+        assertTrue("falta Visão Rápida", texts.contains("Visão Rápida"))
+        val checks = views.filterIsInstance<android.widget.CheckBox>()
+        val vibr = checks.firstOrNull { it.text.toString() == "Vibração das teclas" }
+        assertNotNull("falta Vibração das teclas", vibr)
+        // opções aprovadas acrescentadas na folha:
+        assertTrue("falta Limpar valor após guardar",
+            checks.any { it.text.toString() == "Limpar valor após guardar" })
+        assertTrue("falta Idioma", texts.any { it.startsWith("Idioma") })
+        // a vibração continua funcional e persiste o toggle
+        val antes = act.haptic
+        vibr!!.performClick()
+        ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
+        assertEquals(!antes, act.haptic)
     }
 
     @Test
@@ -146,9 +159,10 @@ class DrawerTest {
         act.navDrawer!!.translationX = 0f; act.navScrim!!.alpha = 0.6f
         val bmp = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888)
         act.navFrame.draw(android.graphics.Canvas(bmp))
-        FileOutputStream("/downloads/vc59-drawer.png").use {
+        val outDir = java.io.File("build/outputs/test-shots").apply { mkdirs() }   // CI nao tem /downloads
+        FileOutputStream(java.io.File(outDir, "vc59-drawer.png")).use {
             bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        assertTrue(java.io.File("/downloads/vc59-drawer.png").length() > 0)
+        assertTrue(java.io.File(outDir, "vc59-drawer.png").length() > 0)
     }
 
     @Test
@@ -160,8 +174,9 @@ class DrawerTest {
         val bmp = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888)
         act.navFrame.draw(android.graphics.Canvas(bmp))
         val top = Bitmap.createBitmap(bmp, 0, 0, 1080, 168)   // 56dp × 3 (xxhdpi)
-        FileOutputStream("/downloads/vc59-topbar-principal.png").use {
+        val outDir = java.io.File("build/outputs/test-shots").apply { mkdirs() }   // CI nao tem /downloads
+        FileOutputStream(java.io.File(outDir, "vc59-topbar-principal.png")).use {
             top.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        assertTrue(java.io.File("/downloads/vc59-topbar-principal.png").length() > 0)
+        assertTrue(java.io.File(outDir, "vc59-topbar-principal.png").length() > 0)
     }
 }

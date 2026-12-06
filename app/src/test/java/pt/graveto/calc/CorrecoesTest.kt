@@ -4,6 +4,7 @@ import android.content.Context
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.TextView
 import org.junit.Assert.*
@@ -54,16 +55,19 @@ class CorrecoesTest {
         medir(root)
         ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
         val bar = act.actionBar as ViewGroup
+        // 0.1.51: as categorias vivem dentro do catRow (HorizontalScrollView)
+        val catRow = (bar.getChildAt(0) as HorizontalScrollView).getChildAt(0) as ViewGroup
         fun circulo(slot: Int): ImageView =
-            (0 until (bar.getChildAt(slot) as ViewGroup).childCount)
-                .map { (bar.getChildAt(slot) as ViewGroup).getChildAt(it) }
+            (0 until (catRow.getChildAt(slot) as ViewGroup).childCount)
+                .map { (catRow.getChildAt(slot) as ViewGroup).getChildAt(it) }
                 .filterIsInstance<ImageView>().first()
         fun treeX(stop: View, v: View): Float {
             var t = 0f; var c: View? = v
             while (c != null && c != stop) { val u: View = c!!; t += u.left + u.translationX; c = u.parent as? View }
             return t
         }
-        for (slot in 0 until bar.childCount - 2) {   // todas as categorias
+        for (slot in 0 until minOf(7, catRow.childCount)) {   // primeiras categorias (cabeçalho visível)
+            act.expr = "1103.43"; act.refreshAmounts()   // clearAfterSave limpa a cada gravação — repõe
             circulo(slot).performClick()
             val tip = act.catTooltip ?: error("sem tooltip slot $slot")
             medir(root)
@@ -97,7 +101,11 @@ class CorrecoesTest {
         assertEquals("—", textos[4])      // LAK sem taxa
         // gravação continua a guardar valor_eur=NULL para moeda sem taxa
         val bIdx = act.selected.indexOf("BRL")
+        // select() recusa trocar para moeda sem taxa com valor ≠ 0 (proteção 27-11):
+        // limpa o valor para a troca ser livre e depois repõe os 10 para gravar.
+        act.expr = ""; act.refreshAmounts()
         act.select(bIdx)
+        assertEquals("BRL", act.selected[act.sel])
         act.expr = "10"; act.refreshAmounts()
         assertTrue(act.saveExpense("Supermercado"))
         val c = Expenses.get(ctx).readableDatabase.rawQuery(
