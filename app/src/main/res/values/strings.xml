@@ -18,7 +18,7 @@
   <string name="ui_015">Monochrome</string>
   <string name="ui_016">Pastel</string>
   <string name="ui_017">Vibrant</string>
-  <string name="ui_018">Home / Calculator</string>
+  <string name="ui_018">Calculator</string>
   <string name="ui_019">History</string>
   <string name="ui_020">Manage currencies</string>
   <string name="ui_021">Export CSV</string>
@@ -140,6 +140,12 @@
   <string name="today_none">Today: no records</string>
   <string name="version_label">Version %1$s</string>
   <string name="settings_more">MORE</string>
+  <string name="nav_sec_registro">RECORDS</string>
+  <string name="nav_sec_modos">MODES</string>
+  <string name="nav_sec_moedas">CURRENCIES &amp; RATES</string>
+  <string name="nav_sec_dados">DATA</string>
+  <string name="nav_sec_sistema">SYSTEM</string>
+  <string name="nav_overlay">Quick conversion</string>
   <string name="bar_drag_hint">Organize: drag to move · tap to edit</string>
   <string name="custom_color">Custom colour</string>
   <string name="help_title">Help</string>

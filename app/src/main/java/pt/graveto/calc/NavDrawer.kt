@@ -39,8 +39,17 @@ import android.widget.TextView
  * Vibração das teclas e Visão Rápida ficam em «Definições»; «Sobre» passa a
  * «Acerca» (texto intacto, versão atualizada). NENHUMA função perdida.
  * Decisão minha a validar: o destaque verde assinala o ecrã ATUAL
- * («Home / Calculadora» quando o Conversor está visível; na vista Taxas
- * nenhum item fica ativo, porque Taxas não é item do menu). */
+ * («Calculadora» quando o Conversor está visível; na vista Taxas
+ * nenhum item fica ativo, porque Taxas não é item do menu).
+ *
+ * 06-12 (reorganização a pedido): SECÇÕES com títulos discretos (REGISTO,
+ * MODOS, MOEDAS E TAXAS, DADOS, SISTEMA — SISTEMA atrás de divisor);
+ * interruptores REAIS (android.widget.Switch) no «Modo viagem» e na
+ * «Conversão rápida», em vez de pílulas LIGADO/DESLIGADO; ícones sem
+ * repetição (balão de fala para Frases, «?» para Ajuda); «Ajuda» ligada ao
+ * mesmo guia do «?» da topbar; rodapé com BuildConfig.VERSION_NAME.
+ * O listener do interruptor é a única fonte da ação (fecha o menu e executa-a);
+ * tocar na linha apenas alterna o interruptor. */
 
 private const val NAV_BG = 0xFF1E1E1E.toInt()          // fundo do painel (maquete)
 private const val NAV_ACTIVE = 0xFF2E7D32.toInt()      // destaque verde do item ativo (maquete)
@@ -124,38 +133,53 @@ private fun MainActivity.buildNavPanel(): View {
     box.addView(header, LinearLayout.LayoutParams(MP, WC))
 
     box.addView(View(this), LinearLayout.LayoutParams(MP, dp(8)))
+    // ── REGISTO ─────────────────────────────────────────────────────────
     // Cada seleção fecha o menu E executa a navegação/ação.
+    addNavSection(box, t(R.string.nav_sec_registro))
     addNavItem(box, DrawerIcon.Kind.HOME, t(R.string.ui_018), active = onConverter) { showTab(true) }
-    addNavItem(box, DrawerIcon.Kind.PLANE, t(R.string.travel_mode), active = travelMode,
-        trailing = if (travelMode) t(R.string.on_label) else t(R.string.off_label)) {
+    addNavItem(box, DrawerIcon.Kind.HISTORY, t(R.string.ui_019)) { showHistorySheet() }
+
+    // ── MODOS ────────────────────────────────────────────────────────────
+    addNavSection(box, t(R.string.nav_sec_modos))
+    // Interruptor REAL: o switch reflete o estado e é ele que dispara a ação.
+    addNavSwitchRow(box, DrawerIcon.Kind.PLANE, t(R.string.travel_mode), travelMode) {
         showTab(true); toggleTravelMode()
     }
     addNavItem(box, DrawerIcon.Kind.STORE, t(R.string.market_title)) { openMarketMode() }
-    addNavItem(box, DrawerIcon.Kind.STORE, t(R.string.phrases_title)) { openPhrasesManager() }
+    addNavItem(box, DrawerIcon.Kind.SPEECH, t(R.string.phrases_title)) { openPhrasesManager() }
+
+    // ── MOEDAS E TAXAS ───────────────────────────────────────────────────
+    addNavSection(box, t(R.string.nav_sec_moedas))
+    addNavItem(box, DrawerIcon.Kind.COINS, t(R.string.ui_020)) { gerirMoedasDialog() }
     addNavItem(box, DrawerIcon.Kind.PERCENT, t(R.string.ui_033), active = !onConverter) { showTab(false) }
-    // Janela flutuante: 1 toque no menu (antes só nas Definições). Pede a permissão se faltar.
-    addNavItem(box, DrawerIcon.Kind.WINDOW, t(R.string.overlay_setting), active = OverlayService.running,
-        trailing = if (OverlayService.running) t(R.string.on_label) else t(R.string.off_label)) {
+    // Janela flutuante → «Conversão rápida»: 1 toque no menu (antes só nas
+    // Definições). Pede a permissão se faltar.
+    addNavSwitchRow(box, DrawerIcon.Kind.WINDOW, t(R.string.nav_overlay), OverlayService.running) {
         toggleOverlay(!OverlayService.running)
     }
-    addNavItem(box, DrawerIcon.Kind.HISTORY, t(R.string.ui_019)) { showHistorySheet() }
-    addNavItem(box, DrawerIcon.Kind.COINS, t(R.string.ui_020)) { gerirMoedasDialog() }
+
+    // ── DADOS ────────────────────────────────────────────────────────────
+    addNavSection(box, t(R.string.nav_sec_dados))
     addNavItem(box, DrawerIcon.Kind.DOWNLOAD, t(R.string.ui_021)) { exportCsvFile()?.let { shareCsv(it) } }
+
+    // ── SISTEMA (separado por divisor) ───────────────────────────────────
     box.addView(View(this).apply { setBackgroundColor(NAV_DIVIDER) },
         LinearLayout.LayoutParams(MP, dp(1)).apply { setMargins(dp(16), dp(8), dp(16), dp(8)) })
+    addNavSection(box, t(R.string.nav_sec_sistema))
     addNavItem(box, DrawerIcon.Kind.SETTINGS, t(R.string.ui_022)) { settingsDialog() }
+    addNavItem(box, DrawerIcon.Kind.HELP, t(R.string.help_title)) { showHelpSheet() }
     addNavItem(box, DrawerIcon.Kind.INFO, t(R.string.ui_023)) { aboutDialog() }
 
-    // Rodapé: versão (empurrado para o fundo)
+    // Rodapé: versão via BuildConfig (empurrado para o fundo)
     box.addView(View(this), LinearLayout.LayoutParams(MP, 0, 1f))
-    val ver = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (e: Exception) { "" }
     box.addView(TextView(this).apply {
-        text = t(R.string.version_label, ver); textSize = 12f; setTextColor(UI_TEXT_FAINT)
+        text = t(R.string.version_label, BuildConfig.VERSION_NAME)
+        textSize = 12f; setTextColor(UI_TEXT_FAINT)
         gravity = Gravity.CENTER
         setPadding(0, dp(8), 0, dp(14))
     }, LinearLayout.LayoutParams(MP, WC))
-    // Com 11 itens o menu pode não caber em ecrãs curtos: ScrollView (fillViewport mantém o
-    // rodapé no fundo quando cabe tudo).
+    // Com secções e interruptores o menu pode não caber em ecrãs curtos: ScrollView
+    // (fillViewport mantém o rodapé no fundo quando cabe tudo).
     return android.widget.ScrollView(this).apply {
         isFillViewport = true; isVerticalScrollBarEnabled = false
         setBackgroundColor(NAV_BG); elevation = dp(8).toFloat()
@@ -163,15 +187,26 @@ private fun MainActivity.buildNavPanel(): View {
     }
 }
 
+/** Título de secção do menu: 11sp, maiúsculas, cor secundária (discreto). */
+private fun MainActivity.addNavSection(box: LinearLayout, title: String) {
+    box.addView(TextView(this).apply {
+        text = title; textSize = 11f; setTextColor(UI_TEXT_FAINT)
+        setTypeface(typeface, android.graphics.Typeface.BOLD)
+        setPadding(dp(24), dp(16), dp(24), dp(6))
+    }, LinearLayout.LayoutParams(MP, WC))
+}
+
+/** Linha de navegação: ícone + rótulo, mín. 48dp, SEM pílula de texto.
+ * O destaque verde (pílula) continua a assinalar o ecrã ATUAL. */
 private fun MainActivity.addNavItem(box: LinearLayout, kind: DrawerIcon.Kind, label: String,
-                                    active: Boolean = false, trailing: String? = null,
-                                    action: () -> Unit) {
+                                    active: Boolean = false, action: () -> Unit) {
     val row = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = dp(48)
         setPadding(dp(16), 0, dp(16), 0)
         if (active) background = GradientDrawable().apply {
-            setColor(NAV_ACTIVE); cornerRadius = dp(24).toFloat()   // pílula verde = ecrã/modo atual
+            setColor(NAV_ACTIVE); cornerRadius = dp(24).toFloat()   // pílula verde = ecrã atual
         } else addTapRipple()
         contentDescription = label
         setOnClickListener {
@@ -184,13 +219,36 @@ private fun MainActivity.addNavItem(box: LinearLayout, kind: DrawerIcon.Kind, la
     row.addView(TextView(this).apply {
         text = label; textSize = 16f; setTextColor(Color.WHITE); setPadding(dp(16), 0, 0, 0)
     }, LinearLayout.LayoutParams(0, WC, 1f))
-    if (trailing != null) row.addView(TextView(this).apply {
-        text = trailing; textSize = 12f; setTextColor(Color.WHITE)
-        setTypeface(typeface, android.graphics.Typeface.BOLD)
-        background = uiRounded(if (active) 0x33000000 else 0x33FFFFFF, 10)
-        setPadding(dp(8), dp(2), dp(8), dp(2))
-    })
-    box.addView(row, LinearLayout.LayoutParams(MP, dp(46)).apply { setMargins(dp(10), dp(1), dp(10), dp(1)) })
+    box.addView(row, LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(10), dp(1), dp(10), dp(1)) })
+}
+
+/** Linha com interruptor REAL (android.widget.Switch) à direita — «Modo viagem»
+ * e «Conversão rápida». O listener do switch é a ÚNICA fonte da ação: fecha o
+ * menu e executa-a; tocar na linha apenas alterna o interruptor (mesma folga
+ * das Definições). Substitui as pílulas LIGADO/DESLIGADO. */
+private fun MainActivity.addNavSwitchRow(box: LinearLayout, kind: DrawerIcon.Kind, label: String,
+                                         checked: Boolean, action: () -> Unit) {
+    val sw = android.widget.Switch(this).apply { isChecked = checked }   // antes do listener
+    val row = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = dp(48)
+        setPadding(dp(16), 0, dp(16), 0)
+        addTapRipple()
+        contentDescription = label
+        setOnClickListener { sw.toggle() }
+    }
+    sw.setOnCheckedChangeListener { _, _ ->
+        if (haptic) row.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+        closeNavDrawer()                                               // selecionar fecha SEMPRE
+        action()
+    }
+    row.addView(DrawerIcon(this, kind), LinearLayout.LayoutParams(dp(24), dp(24)))
+    row.addView(TextView(this).apply {
+        text = label; textSize = 16f; setTextColor(Color.WHITE); setPadding(dp(16), 0, 0, 0)
+    }, LinearLayout.LayoutParams(0, WC, 1f))
+    row.addView(sw, LinearLayout.LayoutParams(WC, WC))
+    box.addView(row, LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(10), dp(1), dp(10), dp(1)) })
 }
 
 /** «Definições»: interruptores + atalhos (nenhuma função perdida na migração do «Mais»). */
@@ -268,7 +326,7 @@ internal fun MainActivity.aboutDialog() {
  * moedas, download, engrenagem, info) — ZERO recursos novos em res/drawable,
  * na mesma linha da classe TopIcon. */
 internal class DrawerIcon(context: Context, private val kind: Kind) : View(context) {
-    enum class Kind { HOME, HISTORY, COINS, DOWNLOAD, SETTINGS, INFO, PLANE, PERCENT, WINDOW, STORE }
+    enum class Kind { HOME, HISTORY, COINS, DOWNLOAD, SETTINGS, INFO, PLANE, PERCENT, WINDOW, STORE, SPEECH, HELP }
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = Color.WHITE
     }
@@ -337,6 +395,22 @@ internal class DrawerIcon(context: Context, private val kind: Kind) : View(conte
                 c.drawPath(roof, stroke)
                 c.drawRect(cx - h * 0.8f, cy - h * 0.1f, cx + h * 0.8f, cy + h * 0.9f, stroke)
                 c.drawRect(cx - h * 0.25f, cy + h * 0.3f, cx + h * 0.25f, cy + h * 0.9f, stroke)
+            }
+            Kind.SPEECH -> {                     // balão de fala (Frases do Mercado): corpo + rabo + 2 linhas
+                c.drawRoundRect(cx - h, cy - h * 0.9f, cx + h, cy + h * 0.5f, s / 7f, s / 7f, stroke)
+                c.drawLine(cx - h * 0.5f, cy - h * 0.35f, cx + h * 0.5f, cy - h * 0.35f, stroke)
+                c.drawLine(cx - h * 0.5f, cy + h * 0.05f, cx + h * 0.15f, cy + h * 0.05f, stroke)
+                c.drawLine(cx - h * 0.45f, cy + h * 0.5f, cx - h * 0.45f, cy + h * 0.95f, stroke)
+                c.drawLine(cx - h * 0.45f, cy + h * 0.95f, cx - h * 0.05f, cy + h * 0.5f, stroke)
+            }
+            Kind.HELP -> {                       // «?» em círculo (Ajuda — o guia do «?» do topo)
+                c.drawCircle(cx, cy, h, stroke)
+                val r = h * 0.42f
+                c.drawArc(android.graphics.RectF(cx - r, cy - r, cx + r, cy + r),
+                          170f, 250f, false, stroke)          // gancho do ?: aberto em baixo
+                c.drawLine(cx + r * 0.5f, cy + r * 0.87f, cx, cy, stroke)   // fim do gancho → centro
+                c.drawLine(cx, cy, cx, cy + h * 0.34f, stroke)              // haste
+                c.drawCircle(cx, cy + h * 0.66f, s / 15f, fill)             // ponto
             }
             Kind.INFO -> {                       // círculo com «i»
                 c.drawCircle(cx, cy, h, stroke)

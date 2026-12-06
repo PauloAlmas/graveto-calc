@@ -278,7 +278,10 @@ class UiFlowTest {
     }
 
     @org.robolectric.annotation.Config(qualifiers = "pt-xxhdpi")   // densidade de telemóvel real
-    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)  // raster real (legacy só regista)
+    // 06-12: LEGACY em vez de NATIVE — o Robolectric 4.11.1 não distribui runtime
+    // nativo p/ Windows (nativeruntime-dist-compat 1.0.2 só traz linux/mac);
+    // NATIVE rebenta em qualquer PC Windows (dll em falta). Asserções intactas.
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.LEGACY)  // raster sem nativo Windows
     @Test
     fun topBar_renderHonestoParaRevisao() {
         // Projeção HONESTA: Canvas software do Robolectric (sem fontes/métricas

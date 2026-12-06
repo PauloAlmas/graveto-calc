@@ -20,10 +20,14 @@ import java.io.FileOutputStream
 
 /** Prova executável do Navigation Drawer (Pedido 05-11-2026 21:30:30, maquete
  * aprovada): estrutura literal, abrir pelo ≡, fechar no toque fora e ao
- * selecionar, topbar sem «Mais», funções migradas preservadas. */
+ * selecionar, topbar sem «Mais», funções migradas preservadas.
+ * 06-12: secções (REGISTO/MODOS/MOEDAS E TAXAS/DADOS/SISTEMA), interruptores
+ * reais no Modo viagem e na Conversão rápida, «Ajuda» = guia do «?». */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "pt-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
+// LEGACY: o Robolectric 4.11.1 não distribui runtime nativo para Windows
+// (nativeruntime-dist-compat 1.0.2 só linux/mac) — raster via shadow.
+@GraphicsMode(GraphicsMode.Mode.LEGACY)
 class DrawerTest {
 
     private val ctx: Context get() = RuntimeEnvironment.getApplication()
@@ -57,8 +61,21 @@ class DrawerTest {
     private fun itemRow(act: MainActivity, label: String): View =
         allViews(act.navDrawer!!).first { it.contentDescription == label }
 
+    /** Interruptor (android.widget.Switch) da linha cujo rótulo é [label] —
+     * a folha de Definições usa uiSwitchRow = TextView + Switch (não CheckBox). */
+    private fun interruptorDaLinha(root: View, label: String): android.widget.Switch? {
+        for (v in allViews(root)) {
+            if (v is TextView && v.text.toString() == label) {
+                val linha = v.parent as? ViewGroup ?: continue
+                val sw = allViews(linha).filterIsInstance<android.widget.Switch>().firstOrNull()
+                if (sw != null) return sw
+            }
+        }
+        return null
+    }
+
     @Test
-    fun topbar_semMais_hambAbreDrawerComEstruturaDaMaquete() {
+    fun topbar_semMais_hambAbreDrawerComSecoesESwitches() {
         val act = novaMain()
         // ⋮ «Mais» saiu da TopBar (pedido); ≡, título, ⇄ e % ficam
         assertNull(allViews(act.window.decorView).firstOrNull { it.contentDescription == "Mais" })
@@ -66,19 +83,39 @@ class DrawerTest {
         assertNotNull(allViews(act.window.decorView).firstOrNull { it.contentDescription == "Taxas" })
         abreDrawer(act)
         assertNotNull(act.navDrawer)
-        val texts = allViews(act.navDrawer!!).filterIsInstance<TextView>().map { it.text.toString() }
-        for (lit in listOf("Graveto Calc", "Recolha rápida de despesas", "Home / Calculadora",
-                           "Histórico", "Gerir Moedas", "Exportar CSV", "Definições", "Acerca"))
+        val drawer = act.navDrawer!!
+        val texts = allViews(drawer).filterIsInstance<TextView>().map { it.text.toString() }
+        // cabeçalho + 5 secções + 12 itens + rodapé (BuildConfig.VERSION_NAME)
+        for (lit in listOf("Graveto Calc", "Recolha rápida de despesas",
+                           "REGISTO", "MODOS", "MOEDAS E TAXAS", "DADOS", "SISTEMA",
+                           "Calculadora", "Histórico", "Modo viagem", "Modo Mercado",
+                           "Frases do Mercado", "Gerir Moedas", "Taxas", "Conversão rápida",
+                           "Exportar CSV", "Definições", "Ajuda", "Acerca",
+                           ctx.getString(R.string.version_label, BuildConfig.VERSION_NAME)))
             assertTrue("falta «$lit» no drawer", texts.contains(lit))
-        // ordem: divisor implícito — Definições/Acerca depois de Exportar CSV
+        // ordem: cada item depois do seu título de secção; SISTEMA no fim
+        assertTrue(texts.indexOf("Calculadora") > texts.indexOf("REGISTO"))
+        assertTrue(texts.indexOf("Modo viagem") > texts.indexOf("MODOS"))
+        assertTrue(texts.indexOf("Gerir Moedas") > texts.indexOf("MOEDAS E TAXAS"))
+        assertTrue(texts.indexOf("Exportar CSV") > texts.indexOf("DADOS"))
+        assertTrue(texts.indexOf("Definições") > texts.indexOf("SISTEMA"))
         assertTrue(texts.indexOf("Definições") > texts.indexOf("Exportar CSV"))
+        assertTrue(texts.indexOf("Ajuda") > texts.indexOf("Definições"))
         // largura ~78% do ecrã (máx. 340dp)
         val base = if (act.navFrame.width > 0) act.navFrame.width else act.resources.displayMetrics.widthPixels
         assertEquals(minOf((base * 0.78f).toInt(), act.dp(340)), act.navDrawer!!.layoutParams.width)
         // fundo escuro #1E1E1E e destaque verde no item ativo (Conversor visível)
-        val home = itemRow(act, "Home / Calculadora")
-        assertNotNull("item ativo sem pill verde", home.background)
+        val home = itemRow(act, "Calculadora")
+        assertNotNull("item ativo sem pílula verde", home.background)
         assertNull(itemRow(act, "Histórico").background)
+        // 2 interruptores REAIS (Modo viagem + Conversão rápida), sem pílulas de texto
+        assertEquals("2 interruptores no drawer", 2, allViews(drawer).filterIsInstance<android.widget.Switch>().count())
+        val swViagem = interruptorDaLinha(drawer, "Modo viagem") ?: error("sem interruptor Modo viagem")
+        val swConv = interruptorDaLinha(drawer, "Conversão rápida") ?: error("sem interruptor Conversão rápida")
+        assertFalse("Modo viagem devia começar desligado", swViagem.isChecked)
+        assertFalse("Conversão rápida devia começar desligada", swConv.isChecked)
+        assertTrue("pílulas antigas LIGADO/DESLIGADO proibidas",
+            texts.none { it == "LIGADO" || it == "DESLIGADO" || it == "ON" || it == "OFF" })
     }
 
     @Test
@@ -117,12 +154,12 @@ class DrawerTest {
         assertTrue("falta Atualizar taxas", texts.contains("Atualizar taxas"))
         assertTrue("falta Taxas personalizadas", texts.contains("Taxas personalizadas"))
         assertTrue("falta Visão Rápida", texts.contains("Visão Rápida"))
-        val checks = views.filterIsInstance<android.widget.CheckBox>()
-        val vibr = checks.firstOrNull { it.text.toString() == "Vibração das teclas" }
+        // a folha usa uiSwitchRow = TextView + android.widget.Switch (não CheckBox)
+        val vibr = interruptorDaLinha(sheet, "Vibração das teclas")
         assertNotNull("falta Vibração das teclas", vibr)
         // opções aprovadas acrescentadas na folha:
-        assertTrue("falta Limpar valor após guardar",
-            checks.any { it.text.toString() == "Limpar valor após guardar" })
+        assertNotNull("falta Limpar valor após guardar",
+            interruptorDaLinha(sheet, "Limpar valor após guardar"))
         assertTrue("falta Idioma", texts.any { it.startsWith("Idioma") })
         // a vibração continua funcional e persiste o toggle
         val antes = act.haptic
@@ -136,11 +173,64 @@ class DrawerTest {
         val act = novaMain()
         act.showTab(false)            // vista Taxas
         abreDrawer(act)
-        assertNull("em Taxas nenhum item ativo", itemRow(act, "Home / Calculadora").background)
-        itemRow(act, "Home / Calculadora").performClick()
+        assertNull("em Taxas nenhum item ativo", itemRow(act, "Calculadora").background)
+        itemRow(act, "Calculadora").performClick()
         ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
         assertNull(act.navDrawer)
         assertTrue(act.onConverter)
+    }
+
+    @Test
+    fun interruptorModoViagem_alternaUmaVezEFecha() {
+        val act = novaMain()
+        assertFalse(act.travelMode)
+        abreDrawer(act)
+        val linha = itemRow(act, "Modo viagem")
+        val sw = interruptorDaLinha(act.navDrawer!!, "Modo viagem") ?: error("sem interruptor")
+        assertFalse(sw.isChecked)
+        linha.performClick()                       // toque na linha → sw.toggle() → listener
+        ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
+        assertNull("drawer devia fechar ao ligar", act.navDrawer)
+        assertTrue("modo viagem devia ligar UMA vez", act.travelMode)
+        assertTrue("modo viagem mostra o Conversor", act.onConverter)
+        // reabre: o interruptor reflete o estado ligado; tocar desliga outra vez
+        abreDrawer(act)
+        val sw2 = interruptorDaLinha(act.navDrawer!!, "Modo viagem") ?: error("sem interruptor")
+        assertTrue("interruptor devia refletir ligado", sw2.isChecked)
+        itemRow(act, "Modo viagem").performClick()
+        ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
+        assertNull("drawer devia fechar ao desligar", act.navDrawer)
+        assertFalse("modo viagem devia desligar", act.travelMode)
+    }
+
+    @Test
+    fun ajuda_abreOMesmoGuiaDoTopBar() {
+        val act = novaMain()
+        val titulo = ctx.getString(R.string.help_title)          // «Ajuda»
+        // o «?» da barra superior abre o guia…
+        val helpTopo = allViews(act.window.decorView)
+            .firstOrNull { it.contentDescription == titulo }
+        assertNotNull("falta o «?» da topbar", helpTopo)
+        helpTopo!!.performClick()
+        ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
+        val guiaTopo = act.sheet ?: error("o «?» do topo não abriu o guia")
+        val textosTopo = allViews(guiaTopo).filterIsInstance<TextView>().map { it.text.toString() }
+        assertTrue("guia do topo sem primeira secção",
+            textosTopo.contains(ctx.getString(R.string.help_s1_t)))
+        act.closeSheet()
+        ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
+        // …e o item «Ajuda» do menu abre EXATAMENTE o mesmo guia
+        abreDrawer(act)
+        itemRow(act, titulo).performClick()
+        ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
+        assertNull("drawer devia fechar ao selecionar", act.navDrawer)
+        val guia = act.sheet ?: error("folha Ajuda não abriu")
+        val textos = allViews(guia).filterIsInstance<TextView>().map { it.text.toString() }
+        assertTrue("Ajuda sem primeira secção do guia",
+            textos.contains(ctx.getString(R.string.help_s1_t)))
+        assertEquals("conteúdo diferente do guia do «?»",
+            textosTopo.filter { it.isNotBlank() }.toSet(),
+            textos.filter { it.isNotBlank() }.toSet())
     }
 
     @Test

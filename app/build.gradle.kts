@@ -56,6 +56,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+
+    buildFeatures { buildConfig = true }   // BuildConfig.VERSION_NAME (rodapé do menu lateral)
 }
 
 dependencies {
