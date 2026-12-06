@@ -26,6 +26,8 @@
   <string name="export_message">Escolha o formato de exportação:</string>
   <string name="export_csv">CSV Padrão (Graveto Calc)</string>
   <string name="export_tsv">Money Manager (.tsv)</string>
+  <string name="export_settings">Exportar definições</string>
+  <string name="import_settings">Importar definições</string>
   <string name="ui_022">Definições</string>
   <string name="ui_023">Acerca</string>
   <string name="ui_024">Atualizar taxas</string>
@@ -243,6 +245,12 @@
   <string name="backup_restore_go">Substituir</string>
   <string name="backup_restored">Backup restaurado: %1$d registos</string>
   <string name="backup_no_picker">Não há nenhuma app para escolher ficheiros neste telemóvel</string>
+  <string name="import_settings_confirm_title">Importar definições</string>
+  <string name="import_settings_confirm_body">Deseja substituir todas as definições atuais (perfis, categorias e preferências) pelo ficheiro importado? Isso não afeta os registos de despesas existentes.</string>
+  <string name="import_settings_confirm_go">Importar</string>
+  <string name="import_settings_done">Definições importadas com sucesso</string>
+  <string name="import_settings_failed">Não foi possível importar as definições</string>
+  <string name="import_settings_preserved">%d registos de despesas preservados</string>
   <string name="market_title">Modo Mercado</string>
   <string name="market_locked_hint">Bloqueado. Toca no cadeado para desbloquear.</string>
   <string name="market_lock_on">Bloqueado</string>
