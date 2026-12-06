@@ -145,7 +145,7 @@ internal fun buildCsv(rows: List<ExpenseRow>, lookup: CsvLookup = CsvLookup(empt
         sb.append(csvEscape(if (mmPai != null || pai != null) r.categoria else "")).append('\t')   // Subcategoria
         sb.append(csvEscape(r.nota)).append('\t')
         sb.append(csvNum(if (comSub) eur!! else r.valor)).append('\t')   // Montante = EUR (moeda principal da app)
-        sb.append("Expenses").append('\t')
+        sb.append("Despesa").append('\t')
         sb.append(tf.format(d)).append('\t')                      // Detalhes = hora do registo (HH:mm)
         sb.append(if (comSub) csvNum(r.valor) else "").append('\t')      // Montante Sub = valor original
         sb.append(if (comSub) r.moeda else "").append("\r\n")           // Moeda = moeda do registo
@@ -163,9 +163,8 @@ internal fun MainActivity.exportCsvFile(): File? {
     val f = File(dir, nome)
     return try {
         // BOM FF FE + corpo em UTF-16 LE: é assim que o Money Manager lê o .txt
-        // Usa string locale-aware: "Despesa" em PT, "Expenses" em EN
-        val expenseType = resources.getString(R.string.mm_expense_type)
-        val corpo = buildCsv(rows, csvLookup(this)).replace("Expenses", expenseType).toByteArray(Charsets.UTF_16LE)
+        // Coluna Income/Expense escrita diretamente como "Despesa" (validada no ecrã do Paulo)
+        val corpo = buildCsv(rows, csvLookup(this)).toByteArray(Charsets.UTF_16LE)
         f.writeBytes(byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + corpo)
         if (f.length() == 0L) throw java.io.IOException("ficheiro vazio")
         f
