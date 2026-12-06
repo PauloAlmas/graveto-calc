@@ -18,7 +18,7 @@
   <string name="ui_015">Monochrome</string>
   <string name="ui_016">Pastel</string>
   <string name="ui_017">Vibrant</string>
-  <string name="ui_018">Home / Calculadora</string>
+  <string name="ui_018">Calculadora</string>
   <string name="ui_019">Histórico</string>
   <string name="ui_020">Gerir Moedas</string>
   <string name="ui_021">Exportar CSV</string>
@@ -140,6 +140,12 @@
   <string name="today_none">Hoje: sem registos</string>
   <string name="version_label">Versão %1$s</string>
   <string name="settings_more">MAIS</string>
+  <string name="nav_sec_registro">REGISTO</string>
+  <string name="nav_sec_modos">MODOS</string>
+  <string name="nav_sec_moedas">MOEDAS E TAXAS</string>
+  <string name="nav_sec_dados">DADOS</string>
+  <string name="nav_sec_sistema">SISTEMA</string>
+  <string name="nav_overlay">Conversão rápida</string>
   <string name="bar_drag_hint">Organizar: arrasta para mover · toca para editar</string>
   <string name="custom_color">Cor personalizada</string>
   <string name="help_title">Ajuda</string>
