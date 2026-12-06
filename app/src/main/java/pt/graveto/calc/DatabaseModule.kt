@@ -309,6 +309,16 @@ internal fun deleteExpense(ctx: android.content.Context, id: Long) {
     Expenses.get(ctx).writableDatabase.delete("expenses", "id = ?", arrayOf(id.toString()))
 }
 
+/** Atualiza a nota de UM registo por id (swipe direito / edição rápida do Histórico). */
+internal fun updateExpenseNote(ctx: android.content.Context, id: Long, nota: String): Boolean {
+    val cv = ContentValues().apply {
+        put("nota", nota)
+    }
+    return try {
+        Expenses.get(ctx).writableDatabase.update("expenses", cv, "id = ?", arrayOf(id.toString())) > 0
+    } catch (e: Exception) { false }
+}
+
 /** Apaga TODOS os registos — só via «Limpar Tudo» com confirmação. */
 internal fun deleteAllExpenses(ctx: android.content.Context) {
     Expenses.get(ctx).writableDatabase.delete("expenses", null, null)

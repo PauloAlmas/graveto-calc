@@ -55,6 +55,25 @@ class DbE2ETest {
     }
 
     @Test
+    fun updateExpenseNote_atualizaELimpaNota() {
+        insertExpense(15.0, "EUR", "Supermercado", 5000L, "Nota antiga", 15.0)
+        assertEquals("Nota antiga", listExpenses(ctx).single().nota)
+
+        // Atualizar para nova nota
+        val okUpdate = updateExpenseNote(ctx, 5000L, "Almoço com equipa")
+        assertTrue(okUpdate)
+        assertEquals("Almoço com equipa", listExpenses(ctx).single().nota)
+
+        // Limpar nota (passando string vazia)
+        val okClean = updateExpenseNote(ctx, 5000L, "")
+        assertTrue(okClean)
+        assertEquals("", listExpenses(ctx).single().nota)
+
+        // Id inexistente devolve false
+        assertFalse(updateExpenseNote(ctx, 99999L, "Inexistente"))
+    }
+
+    @Test
     fun upgradeV1paraV3_preservaRegistosEImportaPrefs() {
         // simula a base v1 ANTIGA: sem valor_eur, sem tabela categories
         val path = ctx.getDatabasePath("graveto.db"); path.parentFile?.mkdirs()

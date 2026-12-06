@@ -287,17 +287,27 @@ internal fun MainActivity.showHistorySheet() {
     render(false)
 }
 
-/** Cartão de um registo, com swipe-esquerdo: revela o fundo vermelho com o caixote e,
- * ao soltar depois de ~30% da largura, PEDE CONFIRMAÇÃO (o cartão volta ao sítio). */
+/** Cartão de um registo, com swipe nos dois sentidos:
+ * - Swipe-esquerdo: revela fundo vermelho com o caixote e pede confirmação para apagar;
+ * - Swipe-direito: revela fundo azul com o lápis e abre diálogo de edição rápida de nota. */
 private fun MainActivity.historyRowView(r: ExpenseRow, def: CatDef, onChanged: () -> Unit): View {
     val frame = FrameLayout(this)
     val hM = dp(10)
     val vM = dp(4)
-    val behind = FrameLayout(this).apply { background = uiRounded(UI_DANGER, 14) }
-    behind.addView(CatGlyphView(this).apply {
+
+    // Fundo esquerdo: swipe para a direita (Editar Nota) - cor azul UI_ACCENT
+    val behindEdit = FrameLayout(this).apply { background = uiRounded(UI_ACCENT, 14) }
+    behindEdit.addView(CatGlyphView(this).apply {
+        icon = R.drawable.ic_cat_pencil; glyphColor = Color.WHITE; glyphScale = 0.5f
+    }, FrameLayout.LayoutParams(dp(60), MP, Gravity.START))
+    frame.addView(behindEdit, FrameLayout.LayoutParams(MP, MP).apply { setMargins(hM, vM, hM, vM) })
+
+    // Fundo direito: swipe para a esquerda (Apagar) - cor vermelha UI_DANGER
+    val behindDelete = FrameLayout(this).apply { background = uiRounded(UI_DANGER, 14) }
+    behindDelete.addView(CatGlyphView(this).apply {
         icon = CatGlyphs.TRASH; glyphColor = Color.WHITE; glyphScale = 0.5f
     }, FrameLayout.LayoutParams(dp(60), MP, Gravity.END))
-    frame.addView(behind, FrameLayout.LayoutParams(MP, MP).apply { setMargins(hM, vM, hM, vM) })
+    frame.addView(behindDelete, FrameLayout.LayoutParams(MP, MP).apply { setMargins(hM, vM, hM, vM) })
 
     val card = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -338,7 +348,7 @@ private fun MainActivity.historyRowView(r: ExpenseRow, def: CatDef, onChanged: (
     frame.addView(card, FrameLayout.LayoutParams(MP, WC).apply { setMargins(hM, vM, hM, vM) })
 
     val slop = ViewConfiguration.get(this).scaledTouchSlop
-    // Segurança: só depois de deslizar ~30% do ecrã se pede a confirmação (scroll não apaga).
+    // Segurança: só depois de deslizar ~30% do ecrã se dispara a ação (scroll não aciona).
     val limiar = resources.displayMetrics.widthPixels * 0.30f
     var startX = 0f
     var startY = 0f
@@ -349,24 +359,45 @@ private fun MainActivity.historyRowView(r: ExpenseRow, def: CatDef, onChanged: (
             MotionEvent.ACTION_MOVE -> {
                 val dx = ev.rawX - startX
                 val dy = ev.rawY - startY
-                if (!swiping && dx < 0 && abs(dx) > slop && abs(dx) > abs(dy) * 1.3f) {
+                if (!swiping && abs(dx) > slop && abs(dx) > abs(dy) * 1.3f) {
                     swiping = true; v.parent.requestDisallowInterceptTouchEvent(true)
                 }
-                if (swiping) v.translationX = dx.coerceIn(-v.width * 0.5f, 0f)
+                if (swiping) {
+                    val maxTravel = v.width * 0.5f
+                    v.translationX = dx.coerceIn(-maxTravel, maxTravel)
+                    if (dx > 0) {
+                        behindEdit.visibility = View.VISIBLE
+                        behindDelete.visibility = View.INVISIBLE
+                    } else {
+                        behindEdit.visibility = View.INVISIBLE
+                        behindDelete.visibility = View.VISIBLE
+                    }
+                }
                 true
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 if (swiping) {
                     val dxUp = ev.rawX - startX
                     v.animate().translationX(0f).setDuration(140).start()    // volta SEMPRE ao sítio
-                    if (dxUp <= -limiar && ev.actionMasked == MotionEvent.ACTION_UP) {
-                        v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                        uiConfirm(t(R.string.delete_record_title),
-                            t(R.string.delete_record_msg, AmountEditing.display(r.valor), r.moeda, r.categoria,
-                                historyDateLabel(this, r.dataHora)),
-                            t(R.string.ui_010), true) {
-                            deleteExpense(this, r.id)
-                            onChanged()
+                    if (ev.actionMasked == MotionEvent.ACTION_UP) {
+                        if (dxUp <= -limiar) {
+                            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                            uiConfirm(t(R.string.delete_record_title),
+                                t(R.string.delete_record_msg, AmountEditing.display(r.valor), r.moeda, r.categoria,
+                                    historyDateLabel(this, r.dataHora)),
+                                t(R.string.ui_010), true) {
+                                deleteExpense(this, r.id)
+                                onChanged()
+                            }
+                        } else if (dxUp >= limiar) {
+                            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                            showRecordNoteDialog(
+                                title = t(R.string.note_for, AmountEditing.display(r.valor), r.moeda),
+                                initialNote = r.nota
+                            ) { novaNota ->
+                                updateExpenseNote(this, r.id, novaNota)
+                                onChanged()
+                            }
                         }
                     }
                 }
