@@ -1,6 +1,7 @@
 package pt.graveto.calc
 
 import android.content.Context
+import android.content.res.Resources
 import android.content.Intent
 import android.net.Uri
 import java.io.File
@@ -162,7 +163,9 @@ internal fun MainActivity.exportCsvFile(): File? {
     val f = File(dir, nome)
     return try {
         // BOM FF FE + corpo em UTF-16 LE: é assim que o Money Manager lê o .txt
-        val corpo = buildCsv(rows, csvLookup(this)).toByteArray(Charsets.UTF_16LE)
+        // Usa string locale-aware: "Despesa" em PT, "Expenses" em EN
+        val expenseType = resources.getString(R.string.mm_expense_type)
+        val corpo = buildCsv(rows, csvLookup(this)).replace("Expenses", expenseType).toByteArray(Charsets.UTF_16LE)
         f.writeBytes(byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + corpo)
         if (f.length() == 0L) throw java.io.IOException("ficheiro vazio")
         f
