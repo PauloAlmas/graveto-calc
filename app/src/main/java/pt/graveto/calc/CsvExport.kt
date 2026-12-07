@@ -141,9 +141,8 @@ internal fun mmConta(perfil: String, moeda: String): String {
  * e o Graveto guarda sempre o equivalente em EUR. */
 private const val SUB_EUR = "EUR"
 
-internal fun buildCsv(rows: List<ExpenseRow>, lookup: CsvLookup = CsvLookup(emptyMap(), emptyMap())): String {
-    val df = SimpleDateFormat("MM/dd/yyyy", Locale("pt", "PT"))
-    val tf = SimpleDateFormat("HH:mm", Locale("pt", "PT"))     // hora do registo -> coluna Detalhes (0.1.51)
+internal fun buildCsv(rows: List<ExpenseRow>, lookup: CsvLookup = CsvLookup(emptyMap(), emptyMap()), expenseLabel: String = "Despesa"): String {
+    val df = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
     val sb = StringBuilder()
     sb.append(CSV_HEADER).append("\r\n")
     rows.forEach { r ->
@@ -177,8 +176,8 @@ internal fun buildCsv(rows: List<ExpenseRow>, lookup: CsvLookup = CsvLookup(empt
         sb.append(csvEscape(subCategory)).append('\t')
         sb.append(csvEscape(r.nota)).append('\t')
         sb.append(csvNum(if (comSub) eur!! else r.valor)).append('\t')   // Montante = EUR (moeda principal da app)
-        sb.append("Despesa").append('\t')
-        sb.append(tf.format(d)).append('\t')                      // Detalhes = hora do registo (HH:mm)
+        sb.append(csvEscape(expenseLabel)).append('\t')
+        sb.append("").append('\t')                                      // Description (hora já vai no Date)
         sb.append(if (comSub) csvNum(r.valor) else "").append('\t')      // Montante Sub = valor original
         sb.append(if (comSub) r.moeda else "").append("\r\n")           // Moeda = moeda do registo
     }
@@ -194,9 +193,9 @@ internal fun MainActivity.exportCsvFile(): File? {
     val nome = "graveto-despesas-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ".txt"
     val f = File(dir, nome)
     return try {
+        val expenseLabel = getSharedPreferences("graveto", Context.MODE_PRIVATE).getString("mm_expense_label", "Despesa") ?: "Despesa"
         // BOM FF FE + corpo em UTF-16 LE: é assim que o Money Manager lê o .txt
-        // Coluna Income/Expense escrita diretamente como "Despesa" (validada no ecrã do Paulo)
-        val corpo = buildCsv(rows, csvLookup(this)).toByteArray(Charsets.UTF_16LE)
+        val corpo = buildCsv(rows, csvLookup(this), expenseLabel).toByteArray(Charsets.UTF_16LE)
         f.writeBytes(byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + corpo)
         if (f.length() == 0L) throw java.io.IOException("ficheiro vazio")
         f

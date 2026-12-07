@@ -25,7 +25,11 @@ import org.xmlpull.v1.XmlPullParserFactory
 
 /** Exporta definições atuais para JSON e partilha via Android SHARE. */
 internal fun MainActivity.exportSettingsFile() {
-    val json = "{}"
+    val prefs = getSharedPreferences("graveto", Context.MODE_PRIVATE)
+    val expenseLabel = prefs.getString("mm_expense_label", "Despesa") ?: "Despesa"
+    val json = org.json.JSONObject().apply {
+        put("mm_expense_label", expenseLabel)
+    }.toString()
 
     // Salvar em cacheDir/exports/ e partilhar
     val nome = "graveto-definicoes-" + SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) + ".json"
@@ -67,8 +71,12 @@ internal fun MainActivity.handleImportResult(requestCode: Int, resultCode: Int, 
         val input = contentResolver.openInputStream(uri) ?: return
         val text = input.bufferedReader(Charset.forName("UTF-8")).use { it.readText() }
         if (text.length > 80_000_000) { toast("Ficheiro demasiado grande", 4000); return }
-        val displayDisplay = if (text.length > 50) text.substring(0, 50) else text
-        toast("Importação simulada - JSON válido: $displayDisplay", 4000)
+        val obj = org.json.JSONObject(text)
+        val label = obj.optString("mm_expense_label", "").trim()
+        if (label.isNotEmpty()) {
+            getSharedPreferences("graveto", Context.MODE_PRIVATE).edit().putString("mm_expense_label", label).apply()
+        }
+        toast("Definições importadas", 2000)
     } catch (e: Exception) {
         toast("Erro ao ler ficheiro: " + (e.message ?: "erro"), 4000)
     }
@@ -96,7 +104,8 @@ internal fun MainActivity.importMoneyManagerStructure() {
 internal data class MMImportResult(
     val accounts: List<String>,
     val categories: List<String>,
-    val activeProfileName: String
+    val activeProfileName: String,
+    val expenseLabel: String
 )
 
 /** Importa contas e categorias do ficheiro exportado pelo Money Manager.
@@ -168,11 +177,35 @@ internal fun importMMStructureFromBytes(context: Context, bytes: ByteArray): MMI
 
     val accounts = LinkedHashSet<String>()
     val catFreq = LinkedHashMap<String, Int>()
+    val typeFreq = LinkedHashMap<String, Int>()
     var firstAccount: String? = null
+
+    // 1ª passagem: frequências de tipo para aprender o rótulo de despesa (universal, sem lista de idiomas)
     for (r in 1 until rows.size) {
         val row = rows[r]
-        val kind = if (colType >= 0 && colType < row.size) row[colType].trim() else "Despesa"
-        if (kind.isEmpty() || kind.equals("Despesa", true) || kind.equals("Expenses", true) || kind.equals("Expense", true)) {
+        val kind = if (colType >= 0 && colType < row.size) row[colType].trim() else ""
+        if (kind.isNotEmpty()) typeFreq[kind] = (typeFreq[kind] ?: 0) + 1
+    }
+    val knownExpense = setOf("despesa", "expenses", "expense")
+    var learnedExpenseLabel: String? = null
+    for (entry in typeFreq.entries) {
+        if (knownExpense.contains(entry.key.lowercase())) {
+            learnedExpenseLabel = entry.key
+            break
+        }
+    }
+    if (learnedExpenseLabel == null && typeFreq.isNotEmpty()) {
+        // Universal: quando só há 1-2 tipos, a despesa é o mais frequente (ou o único).
+        // Sem hardcodes de idioma (funciona para مصروف/支出/etc).
+        learnedExpenseLabel = typeFreq.entries.sortedByDescending { it.value }.first().key
+    }
+    val expenseLabel = learnedExpenseLabel ?: (context.getSharedPreferences("graveto", Context.MODE_PRIVATE).getString("mm_expense_label", "Despesa") ?: "Despesa")
+
+    for (r in 1 until rows.size) {
+        val row = rows[r]
+        val kind = if (colType >= 0 && colType < row.size) row[colType].trim() else ""
+        val isExpense = kind.isEmpty() || kind == expenseLabel || knownExpense.contains(kind.lowercase())
+        if (isExpense) {
             val acc = if (colAcc >= 0 && colAcc < row.size) row[colAcc].trim() else ""
             val cat = if (colCat >= 0 && colCat < row.size) row[colCat].trim() else ""
             if (acc.isNotEmpty()) {
@@ -187,6 +220,11 @@ internal fun importMMStructureFromBytes(context: Context, bytes: ByteArray): MMI
     if (accounts.isEmpty() && catFreq.isEmpty()) throw IllegalArgumentException("Sem registos de despesa válidos no ficheiro")
 
     val orderedCategories = catFreq.entries.sortedByDescending { it.value }.map { it.key }
+
+    // guarda o rótulo literal aprendido (universal) para exportação
+    context.getSharedPreferences("graveto", Context.MODE_PRIVATE).edit()
+        .putString("mm_expense_label", expenseLabel)
+        .apply()
 
     val db = Expenses.get(context).writableDatabase
     var activeId: Long = activeProfileId(context)
@@ -273,7 +311,7 @@ internal fun importMMStructureFromBytes(context: Context, bytes: ByteArray): MMI
     } finally {
         db.endTransaction()
     }
-    return MMImportResult(accounts.toList(), orderedCategories, activeName)
+    return MMImportResult(accounts.toList(), orderedCategories, activeName, expenseLabel)
 }
 
 private fun pickIconForCategory(name: String): Int {
