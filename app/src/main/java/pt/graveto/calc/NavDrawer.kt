@@ -166,11 +166,11 @@ private fun MainActivity.buildNavPanel(): View {
     addNavSection(box, t(R.string.nav_sec_dados))
 
     // Opção de escolha de formato de exportação
-    addNavItem(box, DrawerIcon.Kind.HELP, t(R.string.export_title)) { showExportDialog() }
+    addNavItem(box, DrawerIcon.Kind.DOWNLOAD, t(R.string.export_title), subtitle = t(R.string.export_records_sub)) { showExportDialog() }
     // Itens de definições (exportar / importar)
-    addNavItem(box, DrawerIcon.Kind.SETTINGS, t(R.string.export_settings)) { exportSettingsFile() }
-    addNavItem(box, DrawerIcon.Kind.HELP, t(R.string.import_settings)) { importSettingsFile() }
-    addNavItem(box, DrawerIcon.Kind.DOWNLOAD, t(R.string.import_mm_structure)) { importMoneyManagerStructure() }
+    addNavItem(box, DrawerIcon.Kind.DOWNLOAD, t(R.string.export_settings), subtitle = t(R.string.export_settings_sub)) { exportSettingsFile() }
+    addNavItem(box, DrawerIcon.Kind.DOWNLOAD, t(R.string.import_settings), subtitle = t(R.string.import_settings_sub), subtitleColor = 0xFFFFB74D.toInt()) { importSettingsFile() }
+    addNavItem(box, DrawerIcon.Kind.DOWNLOAD, t(R.string.import_mm_structure), subtitle = t(R.string.import_mm_sub), subtitleColor = 0xFFFFB74D.toInt()) { importMoneyManagerStructure() }
 
 
     // ── SISTEMA (separado por divisor) ───────────────────────────────────
@@ -207,15 +207,15 @@ private fun MainActivity.addNavSection(box: LinearLayout, title: String) {
     }, LinearLayout.LayoutParams(MP, WC))
 }
 
-/** Linha de navegação: ícone + rótulo, mín. 48dp, SEM pílula de texto.
- * O destaque verde (pílula) continua a assinalar o ecrã ATUAL. */
+/** Linha de navegação: ícone + rótulo (+ subtítulo opcional), mín. 48dp. */
 private fun MainActivity.addNavItem(box: LinearLayout, kind: DrawerIcon.Kind, label: String,
-                                    active: Boolean = false, action: () -> Unit) {
+                                    active: Boolean = false, subtitle: String? = null,
+                                    subtitleColor: Int = UI_TEXT_FAINT, action: () -> Unit) {
     val row = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = dp(48)
-        setPadding(dp(16), 0, dp(16), 0)
+        setPadding(dp(16), dp(8), dp(16), dp(8))
         if (active) background = GradientDrawable().apply {
             setColor(NAV_ACTIVE); cornerRadius = dp(24).toFloat()   // pílula verde = ecrã atual
         } else addTapRipple()
@@ -227,9 +227,16 @@ private fun MainActivity.addNavItem(box: LinearLayout, kind: DrawerIcon.Kind, la
         }
     }
     row.addView(DrawerIcon(this, kind), LinearLayout.LayoutParams(dp(24), dp(24)))
-    row.addView(TextView(this).apply {
-        text = label; textSize = 16f; setTextColor(Color.WHITE); setPadding(dp(16), 0, 0, 0)
-    }, LinearLayout.LayoutParams(0, WC, 1f))
+    val textCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    textCol.addView(TextView(this).apply {
+        text = label; textSize = 16f; setTextColor(Color.WHITE)
+    }, LinearLayout.LayoutParams(MP, WC))
+    if (!subtitle.isNullOrBlank()) {
+        textCol.addView(TextView(this).apply {
+            text = subtitle; textSize = 11f; setTextColor(subtitleColor)
+        }, LinearLayout.LayoutParams(MP, WC).apply { topMargin = dp(2) })
+    }
+    row.addView(textCol, LinearLayout.LayoutParams(0, WC, 1f).apply { marginStart = dp(16) })
     box.addView(row, LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(10), dp(1), dp(10), dp(1)) })
 }
 

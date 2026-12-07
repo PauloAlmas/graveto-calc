@@ -18,12 +18,12 @@
     <string name="ui_015">Monochrome</string>
     <string name="ui_016">Pastel</string>
     <string name="ui_017">Vibrant</string>
-    <string name="ui_018">Calculator</string>
-    <string name="ui_019">History</string>
-    <string name="ui_020">Manage currencies</string>
-    <string name="ui_021">Export CSV</string>
-    <string name="ui_022">Import CSV</string>
-    <string name="ui_023">Clear history</string>
+    <string name="ui_018">Calculadora</string>
+    <string name="ui_019">Histórico</string>
+    <string name="ui_020">Gerir moedas</string>
+    <string name="ui_021">Exportar CSV</string>
+    <string name="ui_022">Definições</string>
+    <string name="ui_023">Acerca</string>
     <string name="ui_024">Select currency</string>
     <string name="ui_025">Currencies</string>
     <string name="ui_026">Base currency</string>
@@ -33,7 +33,7 @@
     <string name="ui_030">Symbol (e.g. $)</string>
     <string name="ui_031">Exchange rates</string>
     <string name="ui_032">Profiles</string>
-    <string name="ui_033">New profile</string>
+    <string name="ui_033">Taxas</string>
     <string name="ui_034">Profile name</string>
     <string name="ui_035">Default profile</string>
     <string name="ui_036">Switch profile</string>
@@ -60,5 +60,26 @@
     <string name="export_csv">CSV Padrão (Graveto Calc)</string>
     <string name="export_tsv">Money Manager (.tsv)</string>
     <string name="mm_expense_type">Despesa</string>
+    <string name="export_records_sub">Guarda o histórico em CSV ou Money Manager (.tsv).</string>
+    <string name="export_settings">Exportar definições</string>
+    <string name="export_settings_sub">Guarda moedas, taxas e regras num ficheiro JSON.</string>
+    <string name="import_settings">Importar definições</string>
+    <string name="import_settings_sub">Carrega um ficheiro JSON. Substitui as definições atuais.</string>
+    <string name="import_settings_confirm">Carregar um ficheiro JSON de definições? Isto substitui as definições atuais (moedas, taxas e regras). Os registos de despesas existentes não são afetados.</string>
+    <string name="import_mm_structure">Importar do Money Manager</string>
+    <string name="import_mm_sub">Lê contas e categorias de um ficheiro do Money Manager.</string>
+    <string name="import_mm_confirm">Importar contas e categorias de um ficheiro do Money Manager? Isto atualiza as categorias ativas.</string>
     <string name="import_settings_preserved">%d registos de despesas preservados</string>
+
+    <string name="nav_sec_registro">REGISTO</string>
+    <string name="nav_sec_modos">MODOS</string>
+    <string name="nav_sec_moedas">MOEDAS E TAXAS</string>
+    <string name="nav_sec_dados">CÓPIAS E TRANSFERÊNCIA</string>
+    <string name="nav_sec_sistema">SISTEMA</string>
+    <string name="travel_mode">Modo viagem</string>
+    <string name="market_title">Modo mercado</string>
+    <string name="phrases_title">Frases do mercado</string>
+    <string name="nav_overlay">Conversão rápida</string>
+    <string name="help_title">Ajuda</string>
+    <string name="settings_more">MAIS</string>
 </resources>
