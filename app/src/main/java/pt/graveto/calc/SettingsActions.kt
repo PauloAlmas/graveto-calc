@@ -1,6 +1,7 @@
 package pt.graveto.calc
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -92,10 +93,16 @@ internal fun MainActivity.importMoneyManagerStructure() {
     }
 }
 
+internal data class MMImportResult(
+    val accounts: List<String>,
+    val categories: List<String>,
+    val activeProfileName: String
+)
+
 /** Importa contas e categorias do ficheiro exportado pelo Money Manager.
  *  Suporta XLSX (ZIP+XML), CSV e TSV.
  *  Extrai contas/categorias apenas de linhas onde Receita/Despesa == "Despesa" (ou vazio).
- *  Dentro de transação SQLite: cria/atualiza profiles.export_account e categories.export_name. */
+ *  Dentro de transação SQLite: limpa categorias, importa ordenadas por frequência, atualiza perfis. */
 internal fun MainActivity.handleImportMMResult(requestCode: Int, resultCode: Int, data: Intent?) {
     if (requestCode != 4204 || resultCode != Activity.RESULT_OK) return
     val uri = data?.data ?: return
@@ -110,14 +117,43 @@ internal fun MainActivity.handleImportMMResult(requestCode: Int, resultCode: Int
     }
     try {
         val result = importMMStructureFromBytes(this, bytes)
-        toast("Importadas ${result.first} contas e ${result.second} categorias", 3500)
-        recreate()
+        val msg = buildString {
+            append("Contas ativas:\n")
+            for (a in result.accounts) {
+                append("- ")
+                append(a)
+                append("\n")
+            }
+            append("\nCategorias (mais usadas primeiro):\n")
+            val maxShow = 12
+            var shown = 0
+            for (cat in result.categories) {
+                append("- ")
+                append(cat)
+                append("\n")
+                shown++
+                if (shown >= maxShow) break
+            }
+            if (result.categories.size > maxShow) {
+                append("... (+")
+                append(result.categories.size - maxShow)
+                append(")\n")
+            }
+            append("\nPerfil ativo: ")
+            append(result.activeProfileName)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Estrutura importada")
+            .setMessage(msg)
+            .setCancelable(false)
+            .setPositiveButton("OK") { _, _ -> recreate() }
+            .show()
     } catch (e: Exception) {
         toast("Erro ao importar: ${e.message}", 4000)
     }
 }
 
-internal fun importMMStructureFromBytes(context: Context, bytes: ByteArray): Pair<Int, Int> {
+internal fun importMMStructureFromBytes(context: Context, bytes: ByteArray): MMImportResult {
     val rows = if (bytes.size >= 2 && bytes[0] == 0x50.toByte() && bytes[1] == 0x4B.toByte()) {
         parseXlsxRows(bytes, context.cacheDir)
     } else {
@@ -129,30 +165,47 @@ internal fun importMMStructureFromBytes(context: Context, bytes: ByteArray): Pai
     val colCat = header.indexOfFirst { it == "categoria" || it == "category" }
     val colType = header.indexOfFirst { it == "receita/despesa" || it == "income/expense" || it == "type" }
     if (colAcc < 0 || colCat < 0) throw IllegalArgumentException("Colunas Conta/Categoria não encontradas")
+
     val accounts = LinkedHashSet<String>()
-    val categories = LinkedHashSet<String>()
+    val catFreq = LinkedHashMap<String, Int>()
+    var firstAccount: String? = null
     for (r in 1 until rows.size) {
         val row = rows[r]
         val kind = if (colType >= 0 && colType < row.size) row[colType].trim() else "Despesa"
         if (kind.isEmpty() || kind.equals("Despesa", true) || kind.equals("Expenses", true) || kind.equals("Expense", true)) {
             val acc = if (colAcc >= 0 && colAcc < row.size) row[colAcc].trim() else ""
             val cat = if (colCat >= 0 && colCat < row.size) row[colCat].trim() else ""
-            if (acc.isNotEmpty()) accounts.add(acc)
-            if (cat.isNotEmpty()) categories.add(cat)
+            if (acc.isNotEmpty()) {
+                accounts.add(acc)
+                if (firstAccount == null) firstAccount = acc
+            }
+            if (cat.isNotEmpty()) {
+                catFreq[cat] = (catFreq[cat] ?: 0) + 1
+            }
         }
     }
+    if (accounts.isEmpty() && catFreq.isEmpty()) throw IllegalArgumentException("Sem registos de despesa válidos no ficheiro")
+
+    val orderedCategories = catFreq.entries.sortedByDescending { it.value }.map { it.key }
+
     val db = Expenses.get(context).writableDatabase
-    val targetProfileId = activeProfileId(context)
+    var activeId: Long = activeProfileId(context)
+    var activeName: String = firstAccount ?: ""
     db.beginTransaction()
     try {
+        val importedIds = HashSet<Long>()
         for (acc in accounts) {
             val c = db.rawQuery("SELECT id FROM profiles WHERE export_account = ? OR nome = ?", arrayOf(acc, acc))
             val exists = c.moveToFirst()
             val id = if (exists) c.getLong(0) else -1L
             c.close()
-            if (exists) {
-                val cv = ContentValues().apply { put("export_account", acc) }
+            val profileId = if (exists) {
+                val cv = ContentValues().apply {
+                    put("nome", acc)
+                    put("export_account", acc)
+                }
                 db.update("profiles", cv, "id = ?", arrayOf(id.toString()))
+                id
             } else {
                 val cv = ContentValues().apply {
                     put("nome", acc)
@@ -161,37 +214,66 @@ internal fun importMMStructureFromBytes(context: Context, bytes: ByteArray): Pai
                 }
                 db.insert("profiles", null, cv)
             }
-        }
-        for (cat in categories) {
-            val cleanName = cat.replace(Regex("^[^\\p{L}\\p{N}]+"), "").trim().ifEmpty { cat }
-            val c = db.rawQuery("SELECT id FROM categories WHERE export_name = ? OR nome = ?", arrayOf(cat, cleanName))
-            val exists = c.moveToFirst()
-            val id = if (exists) c.getLong(0) else -1L
-            c.close()
-            if (exists) {
-                val cv = ContentValues().apply { put("export_name", cat) }
-                db.update("categories", cv, "id = ?", arrayOf(id.toString()))
-            } else {
-                val maxCur = db.rawQuery("SELECT COALESCE(MAX(pos), -1) FROM categories WHERE profile_id = ?", arrayOf(targetProfileId.toString()))
-                val nextPos = if (maxCur.moveToFirst()) maxCur.getInt(0) + 1 else 0
-                maxCur.close()
-                val cv = ContentValues().apply {
-                    put("profile_id", targetProfileId)
-                    putNull("parent_id")
-                    put("nome", cleanName)
-                    put("icon", pickIconForCategory(cat))
-                    put("cor", 0xFF546E7A.toInt())
-                    put("pos", nextPos)
-                    put("export_name", cat)
-                }
-                db.insert("categories", null, cv)
+            importedIds.add(profileId)
+            if (firstAccount != null && acc == firstAccount) {
+                activeId = profileId
+                activeName = acc
             }
         }
+
+        // Remove perfis vazios antigos sem despesas (exceto importados e built-ins com despesas)
+        val toDelete = ArrayList<Long>()
+        val pc = db.rawQuery("SELECT id FROM profiles", null)
+        while (pc.moveToNext()) {
+            val pid = pc.getLong(0)
+            if (importedIds.contains(pid)) continue
+            val ec = db.rawQuery("SELECT COUNT(*) FROM expenses WHERE profile_id = ?", arrayOf(pid.toString()))
+            val hasExpenses = ec.moveToFirst() && ec.getLong(0) > 0
+            ec.close()
+            if (!hasExpenses) toDelete.add(pid)
+        }
+        pc.close()
+        for (pid in toDelete) {
+            db.delete("profiles", "id = ?", arrayOf(pid.toString()))
+        }
+
+        // Limpa categorias para evitar "salada" antigo+novo (expenses ficam intactas)
+        db.delete("categories", null, null)
+
+        val targetProfileId = if (importedIds.contains(activeId)) activeId else (importedIds.firstOrNull() ?: activeProfileId(context))
+        var pos = 0
+        for (cat in orderedCategories) {
+            val cleanName = cat.replace(Regex("^[^\\p{L}\\p{N}]+"), "").trim().ifEmpty { cat }
+            val cv = ContentValues().apply {
+                put("profile_id", targetProfileId)
+                putNull("parent_id")
+                put("nome", cleanName)
+                put("icon", pickIconForCategory(cat))
+                put("cor", 0xFF546E7A.toInt())
+                put("pos", pos)
+                put("export_name", cat)
+            }
+            db.insert("categories", null, cv)
+            pos++
+        }
         db.setTransactionSuccessful()
+
+        if (importedIds.contains(activeId)) {
+            setActiveProfileId(context, activeId)
+        } else if (importedIds.isNotEmpty()) {
+            val firstId = importedIds.first()
+            setActiveProfileId(context, firstId)
+            activeId = firstId
+        }
+        if (activeName.isEmpty()) {
+            val nc = db.rawQuery("SELECT nome FROM profiles WHERE id = ?", arrayOf(activeId.toString()))
+            if (nc.moveToFirst()) activeName = nc.getString(0) ?: ""
+            nc.close()
+        }
     } finally {
         db.endTransaction()
     }
-    return Pair(accounts.size, categories.size)
+    return MMImportResult(accounts.toList(), orderedCategories, activeName)
 }
 
 private fun pickIconForCategory(name: String): Int {
