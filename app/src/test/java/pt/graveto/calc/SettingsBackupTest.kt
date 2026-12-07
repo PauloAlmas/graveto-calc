@@ -131,6 +131,9 @@ class SettingsBackupTest {
         assertEquals(2, result.accounts.size)
         assertEquals(3, result.categories.size)
         assertEquals("Laos \uD83C\uDDF1\uD83C\uDDE6", result.activeProfileName)
+        assertEquals("Expenses", result.expenseLabel)
+        val savedLabel = ctx.getSharedPreferences("graveto", android.content.Context.MODE_PRIVATE).getString("mm_expense_label", "")
+        assertEquals("Expenses", savedLabel)
 
         val db = Expenses.get(ctx).readableDatabase
         db.rawQuery("SELECT export_account FROM profiles WHERE export_account = ?", arrayOf("Laos \uD83C\uDDF1\uD83C\uDDE6")).use {
@@ -165,11 +168,15 @@ class SettingsBackupTest {
         // despesa gravada com nome simples (como no UI) deve exportar export_name
         insertExpense(ctx, 1_700_000_000_000L, 12.5, "EUR", "Comida", "", null)
         val lookup = csvLookup(ctx)
-        val csv = buildCsv(listExpenses(ctx), lookup)
+        val label = ctx.getSharedPreferences("graveto", android.content.Context.MODE_PRIVATE).getString("mm_expense_label", "Despesa") ?: "Despesa"
+        val csv = buildCsv(listExpenses(ctx), lookup, label)
         val line = csv.lineSequence().drop(1).first { it.isNotBlank() }
         val cols = line.split('\t')
         assertEquals("\uD83C\uDF5C Comida", cols[2])
         assertEquals("", cols[3])
+        assertEquals("Expenses", cols[6])
+        assertEquals("", cols[7])
+        assertTrue(Regex("^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$").matches(cols[0]))
 
         // categoria manual com "Categoria/Subcategoria" no export_name
         val dbw = Expenses.get(ctx).writableDatabase
