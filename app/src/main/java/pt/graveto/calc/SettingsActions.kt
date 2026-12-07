@@ -9,11 +9,12 @@ import android.net.Uri
 import android.widget.Toast
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.io.FileOutputStream
 import java.nio.charset.Charset
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.zip.ZipInputStream
+import java.util.zip.ZipFile
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
 
@@ -118,7 +119,7 @@ internal fun MainActivity.handleImportMMResult(requestCode: Int, resultCode: Int
 
 internal fun importMMStructureFromBytes(context: Context, bytes: ByteArray): Pair<Int, Int> {
     val rows = if (bytes.size >= 2 && bytes[0] == 0x50.toByte() && bytes[1] == 0x4B.toByte()) {
-        parseXlsxRows(bytes)
+        parseXlsxRows(bytes, context.cacheDir)
     } else {
         parseDelimitedRows(bytes)
     }
@@ -208,16 +209,26 @@ private fun pickIconForCategory(name: String): Int {
     }
 }
 
-private fun parseXlsxRows(bytes: ByteArray): List<List<String>> {
+private fun parseXlsxRows(bytes: ByteArray, cacheDir: File? = null): List<List<String>> {
     var sharedXml: ByteArray? = null
     var sheetXml: ByteArray? = null
-    ZipInputStream(ByteArrayInputStream(bytes)).use { zis ->
-        var entry = zis.nextEntry
-        while (entry != null) {
-            if (entry.name == "xl/sharedStrings.xml") sharedXml = zis.readBytes()
-            else if (entry.name == "xl/worksheets/sheet1.xml") sheetXml = zis.readBytes()
-            entry = zis.nextEntry
+    var tmpFile: File? = null
+    try {
+        tmpFile = File.createTempFile("mm_import_", ".xlsx", cacheDir)
+        FileOutputStream(tmpFile).use { it.write(bytes) }
+        ZipFile(tmpFile).use { zip ->
+            val sharedEntry = zip.getEntry("xl/sharedStrings.xml")
+            if (sharedEntry != null) {
+                sharedXml = zip.getInputStream(sharedEntry).use { it.readBytes() }
+            }
+            val sheetEntry = zip.getEntry("xl/worksheets/sheet1.xml")
+                ?: zip.getEntry("xl/worksheets/sheet.xml")
+            if (sheetEntry != null) {
+                sheetXml = zip.getInputStream(sheetEntry).use { it.readBytes() }
+            }
         }
+    } finally {
+        tmpFile?.delete()
     }
     val shared = ArrayList<String>()
     if (sharedXml != null) {
