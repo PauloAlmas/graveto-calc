@@ -71,3 +71,17 @@ internal fun MainActivity.handleImportResult(requestCode: Int, resultCode: Int, 
 internal fun MainActivity.afterImportSettings() {
     toast("Importação concluída", 2000)
 }
+
+/** Abre seletor de ficheiros para importar estrutura Money Manager (XLSX, CSV, TXT). */
+internal fun MainActivity.importMoneyManagerStructure() {
+    val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+        addCategory(Intent.CATEGORY_OPENABLE)
+        type = "*/*"
+        putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
+    }
+    try {
+        startActivityForResult(i, 4204)
+    } catch (e: Exception) {
+        toast("Não foi possível abrir o seletor", 4000)
+    }
+}
