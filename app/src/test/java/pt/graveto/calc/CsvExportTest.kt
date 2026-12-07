@@ -57,8 +57,8 @@ class CsvExportTest {
         val lines = csv.lines().filter { it.isNotEmpty() }
         assertEquals(CSV_HEADER, lines[0])
         lines.forEach { assertEquals("11 colunas: $it", 11, it.split('\t').size) }
-        // Date yyyy-MM-dd (sem hora) e Description = HH:mm
-        assertTrue("Date ISO sem hora: ${lines[1]}", Regex("^\\d{4}-\\d{2}-\\d{2}\t").containsMatchIn(lines[1]))
+        // Date MM/dd/yyyy (barras, sem hora) e Description = HH:mm
+        assertTrue("Date MM/dd/yyyy: ${lines[1]}", Regex("^\\d{2}/\\d{2}/\\d{4}\t").containsMatchIn(lines[1]))
                 assertTrue("Description HH:mm: ${lines[1]}", Regex("\t\u0645\u0635\u0631\u0648\u0641\t\t\\d{2}:\\d{2}\t").containsMatchIn(lines[1]))
         // linha EUR: decimais com ponto; label aprendido; Description = HH:mm
         assertTrue("decimais com ponto + label: ${lines[1]}", lines[1].contains("\t1234.5\tمصروف\t"))
@@ -95,7 +95,7 @@ class CsvExportTest {
         val csv = buildCsv(listExpenses(ctx), csvLookup(ctx))
         val line = csv.lines()[1]
         assertTrue(line.contains("\tDia a Dia\tComida\tRestaurante\t\t12\tDespesa\t"))
-        assertTrue(Regex("^\\d{4}-\\d{2}-\\d{2}\t").containsMatchIn(line))
+        assertTrue(Regex("^\\d{2}/\\d{2}/\\d{4}\t").containsMatchIn(line))
         val cols = line.split('\t')
         assertEquals("Tag vazia", "", cols[7])
         assertTrue("Description HH:mm", Regex("^\\d{2}:\\d{2}$").matches(cols[8]))
@@ -111,7 +111,7 @@ class CsvExportTest {
         assertTrue(l[1], l[1].contains("\tLaos \uD83C\uDDF1\uD83C\uDDE6\t\uD83C\uDF5C Comida\tRestaurantes \uD83C\uDF7D\uFE0F\t\t1.23\tExpenses\t"))
         assertTrue(l[1], l[1].endsWith("\t30000\tLAK"))
         val c1 = l[1].split('\t')
-        assertTrue(Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(c1[0]))
+        assertTrue(Regex("^\\d{2}/\\d{2}/\\d{4}$").matches(c1[0]))
         assertEquals("Tag vazia", "", c1[7])
         assertTrue(Regex("^\\d{2}:\\d{2}$").matches(c1[8]))
         assertTrue(l[2], l[2].contains("\t\uD83D\uDE96 Transport\t\u2708\uFE0F Avi\u00E3o\t\t8.17\t"))
@@ -154,7 +154,7 @@ class CsvExportTest {
     fun csv_datasPT() {
         val csv = buildCsv(listOf(ExpenseRow(1704114300000L, 1.0, "EUR", "Saúde", 1704114300000L, "", 1.0)), expenseLabel = "Despesa")
         val line = csv.lines()[1]
-        assertTrue("data ISO yyyy-MM-dd: $line", Regex("^\\d{4}-\\d{2}-\\d{2}\t").containsMatchIn(line))
+        assertTrue("data MM/dd/yyyy: $line", Regex("^\\d{2}/\\d{2}/\\d{4}\t").containsMatchIn(line))
         val cols = line.split('\t')
         assertEquals("Tag vazia", "", cols[7])
         assertTrue("Description HH:mm", Regex("^\\d{2}:\\d{2}$").matches(cols[8]))
@@ -181,7 +181,7 @@ class CsvExportTest {
         assertTrue("Montante em EUR, decimais com ponto", txt.contains("\t8.1\tDespesa\t"))
         assertTrue("Sub + Moeda = valor e moeda originais", Regex("\tDespesa\t\t\\d{2}:\\d{2}\t42\\.25\tBRL").containsMatchIn(txt))
         val dataLine = txt.lines().filter { it.isNotEmpty() }[1]
-        assertTrue("Date ISO yyyy-MM-dd", Regex("^\\d{4}-\\d{2}-\\d{2}\t").containsMatchIn(dataLine))
+        assertTrue("Date MM/dd/yyyy", Regex("^\\d{2}/\\d{2}/\\d{4}\t").containsMatchIn(dataLine))
         assertTrue("nota com «;» já não precisa de aspas (separador é TAB)", txt.contains("\tmetro à sé; teste\t"))
         assertEquals(1, txt.lines().filter { it.isNotEmpty() }.size - 1)  // 1 registo + cabeçalho
         // o provider serve o ficheiro gerado (caminho REAL da partilha)
@@ -279,8 +279,8 @@ class CsvExportTest {
         assertTrue("Description HH:mm", Regex("^\\d{2}:\\d{2}$").matches(cols0[8]))
         // montante sub vazio (quando moeda = EUR)
         assertTrue("montante sub vazio (EUR)", dataLines[0].endsWith("\t\t"))
-        // data ISO (sem hora)
-        assertTrue("Date ISO", Regex("^\\d{4}-\\d{2}-\\d{2}\t").containsMatchIn(dataLines[0]))
+        // data MM/dd/yyyy (sem hora)
+        assertTrue("Date MM/dd/yyyy", Regex("^\\d{2}/\\d{2}/\\d{4}\t").containsMatchIn(dataLines[0]))
     }
 
     @Test

@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.res.Resources
 import android.content.Intent
 import android.net.Uri
-import android.text.format.DateFormat
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -146,7 +145,7 @@ internal fun buildCsv(
     rows: List<ExpenseRow>,
     lookup: CsvLookup = CsvLookup(emptyMap(), emptyMap()),
     expenseLabel: String = "Despesa",
-    dateFormatter: java.text.DateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    dateFormatter: java.text.DateFormat = SimpleDateFormat("MM/dd/yyyy", Locale.US)
 ): String {
     val tf = SimpleDateFormat("HH:mm", Locale.US)
     val sb = StringBuilder()
@@ -176,7 +175,7 @@ internal fun buildCsv(
             }
         }
 
-        sb.append(dateFormatter.format(d)).append('\t')                 // Date = formato do sistema (sem hora)
+        sb.append(dateFormatter.format(d)).append('\t')                 // Date = MM/dd/yyyy (barras, sem hora)
         sb.append(csvEscape(mmConta(lookup.perfil(r.profileId), r.moeda))).append('\t')
         sb.append(csvEscape(mainCategory)).append('\t')
         sb.append(csvEscape(subCategory)).append('\t')
