@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.Resources
 import android.content.Intent
 import android.net.Uri
+import android.text.format.DateFormat
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -61,7 +62,7 @@ internal fun csvNum(v: Double): String {
     return t
 }
 
-internal const val CSV_HEADER = "Date\tAccount\tCategory\tSubcategory\tNote\tAmount\tIncome/Expense\tDescription\tAmount Sub\tCurrency"
+internal const val CSV_HEADER = "Date\tAccount\tCategory\tSubcategory\tNote\tAmount\tIncome/Expense\tTag\tDescription\tAmount Sub\tCurrency"
 internal const val CSV_PROFILE_DELETED = "Perfil apagado"
 
 /**
@@ -141,14 +142,18 @@ internal fun mmConta(perfil: String, moeda: String): String {
  * e o Graveto guarda sempre o equivalente em EUR. */
 private const val SUB_EUR = "EUR"
 
-internal fun buildCsv(rows: List<ExpenseRow>, lookup: CsvLookup = CsvLookup(emptyMap(), emptyMap()), expenseLabel: String = "Despesa"): String {
-    val df = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+internal fun buildCsv(
+    rows: List<ExpenseRow>,
+    lookup: CsvLookup = CsvLookup(emptyMap(), emptyMap()),
+    expenseLabel: String = "Despesa",
+    dateFormatter: java.text.DateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+): String {
     val tf = SimpleDateFormat("HH:mm", Locale.US)
     val sb = StringBuilder()
     sb.append(CSV_HEADER).append("\r\n")
     rows.forEach { r ->
         val d = Date(r.dataHora)
-        val pai = lookup.parent(r.profileId, r.categoria)      // não nulo = o registo é de uma SUBCATEGORIA
+        val pai = lookup.parent(r.profileId, r.categoria)      // não nulo = registo de SUBCATEGORIA
         val eur = r.valorEur
         val comSub = eur != null && r.moeda != SUB_EUR         // linha com moeda original + equivalente EUR
         val mmPai = if (pai == null) MM_PARENT_OF_SUB[r.categoria] else null
@@ -171,16 +176,17 @@ internal fun buildCsv(rows: List<ExpenseRow>, lookup: CsvLookup = CsvLookup(empt
             }
         }
 
-        sb.append(df.format(d)).append('\t')
+        sb.append(dateFormatter.format(d)).append('\t')                 // Date = formato do sistema (sem hora)
         sb.append(csvEscape(mmConta(lookup.perfil(r.profileId), r.moeda))).append('\t')
         sb.append(csvEscape(mainCategory)).append('\t')
         sb.append(csvEscape(subCategory)).append('\t')
         sb.append(csvEscape(r.nota)).append('\t')
-        sb.append(csvNum(if (comSub) eur!! else r.valor)).append('\t')   // Montante = EUR (moeda principal da app)
-        sb.append(csvEscape(expenseLabel)).append('\t')
-        sb.append(tf.format(d)).append('\t')                             // Description = hora HH:mm (formato aceite pelo MM)
-        sb.append(if (comSub) csvNum(r.valor) else "").append('\t')      // Montante Sub = valor original
-        sb.append(if (comSub) r.moeda else "").append("\r\n")           // Moeda = moeda do registo
+        sb.append(csvNum(if (comSub) eur!! else r.valor)).append('\t')   // Montante = EUR
+        sb.append(csvEscape(expenseLabel)).append('\t')                 // Income/Expense
+        sb.append("").append('\t')                                      // Tag
+        sb.append(tf.format(d)).append('\t')                             // Description = HH:mm
+        sb.append(if (comSub) csvNum(r.valor) else "").append('\t')      // Amount Sub
+        sb.append(if (comSub) r.moeda else "").append("\r\n")           // Currency
     }
     return sb.toString()
 }

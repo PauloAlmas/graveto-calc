@@ -181,7 +181,8 @@ class SettingsBackupTest {
         assertEquals("\uD83C\uDF5C Comida", cols[2])
         assertEquals("", cols[3])
         assertEquals("Expenses", cols[6])
-        assertTrue(Regex("^\\d{2}:\\d{2}$").matches(cols[7]))
+        assertEquals("Tag vazia", "", cols[7])
+        assertTrue(Regex("^\\d{2}:\\d{2}$").matches(cols[8]))
         assertTrue(Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(cols[0]))
 
         // categoria manual com "Categoria/Subcategoria" no export_name
