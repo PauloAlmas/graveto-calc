@@ -105,33 +105,52 @@ class SettingsBackupTest {
 
     @Test
     fun importMMStructure_xlsx_real_emojis() {
+        // lixo antigo que deve ser removido
+        val dbw = Expenses.get(ctx).writableDatabase
+        val junk = ContentValues().apply {
+            put("profile_id", 1L)
+            put("nome", "LixoAntigo")
+            put("icon", R.drawable.ic_cat_zstar)
+            put("cor", 0xFF000000.toInt())
+            put("pos", 99)
+            put("export_name", "LixoAntigo")
+        }
+        dbw.insert("categories", null, junk)
+
         val rows = listOf(
             listOf("Date", "Account", "Category", "Income/Expense"),
             listOf("12/07/2026", "Laos \uD83C\uDDF1\uD83C\uDDE6", "\uD83C\uDF5C Comida", "Expenses"),
-            listOf("12/07/2026", "Tailândia \uD83C\uDDF9\uD83C\uDDED", "\uD83E\uDDF4 Higiene, Cuidados pessoais e Beleza", "Expenses"),
-            listOf("12/07/2026", "Laos \uD83C\uDDF1\uD83C\uDDE6", "\uD83D\uDE96 Transport", "Expenses")
+            listOf("12/07/2026", "Tailândia \uD83C\uDDF9\uD83C\uDDED", "\uD83C\uDF5C Comida", "Expenses"),
+            listOf("12/07/2026", "Laos \uD83C\uDDF1\uD83C\uDDE6", "\uD83D\uDE96 Transport", "Expenses"),
+            listOf("12/07/2026", "Laos \uD83C\uDDF1\uD83C\uDDE6", "\uD83D\uDE96 Transport", "Expenses"),
+            listOf("12/07/2026", "Laos \uD83C\uDDF1\uD83C\uDDE6", "\uD83D\uDE96 Transport", "Expenses"),
+            listOf("12/07/2026", "Tailândia \uD83C\uDDF9\uD83C\uDDED", "\uD83E\uDDF4 Higiene, Cuidados pessoais e Beleza", "Expenses")
         )
         val xlsx = buildXlsx(rows)
         val result = importMMStructureFromBytes(ctx, xlsx)
-        assertEquals(2, result.first)
-        assertEquals(3, result.second)
+        assertEquals(2, result.accounts.size)
+        assertEquals(3, result.categories.size)
+        assertEquals("Laos \uD83C\uDDF1\uD83C\uDDE6", result.activeProfileName)
 
         val db = Expenses.get(ctx).readableDatabase
         db.rawQuery("SELECT export_account FROM profiles WHERE export_account = ?", arrayOf("Laos \uD83C\uDDF1\uD83C\uDDE6")).use {
             assertTrue(it.moveToFirst())
             assertEquals("Laos \uD83C\uDDF1\uD83C\uDDE6", it.getString(0))
         }
-        db.rawQuery("SELECT export_name FROM categories WHERE export_name = ?", arrayOf("\uD83C\uDF5C Comida")).use {
-            assertTrue(it.moveToFirst())
-            assertEquals("\uD83C\uDF5C Comida", it.getString(0))
+
+        val names = ArrayList<String>()
+        db.rawQuery("SELECT export_name FROM categories ORDER BY pos ASC", null).use {
+            while (it.moveToNext()) names.add(it.getString(0))
         }
-        db.rawQuery("SELECT export_name FROM categories WHERE export_name = ?", arrayOf("\uD83E\uDDF4 Higiene, Cuidados pessoais e Beleza")).use {
+        // só importadas (sem lixo antigo) e ordenadas por frequência desc
+        assertEquals(listOf("\uD83D\uDE96 Transport", "\uD83C\uDF5C Comida", "\uD83E\uDDF4 Higiene, Cuidados pessoais e Beleza"), names)
+        assertTrue(!names.contains("LixoAntigo"))
+
+        // perfil ativo = primeira linha (mais recente / primeira no ficheiro)
+        val active = ctx.getSharedPreferences("graveto", android.content.Context.MODE_PRIVATE).getLong("activeProfile", -1L)
+        db.rawQuery("SELECT nome FROM profiles WHERE id = ?", arrayOf(active.toString())).use {
             assertTrue(it.moveToFirst())
-            assertEquals("\uD83E\uDDF4 Higiene, Cuidados pessoais e Beleza", it.getString(0))
-        }
-        db.rawQuery("SELECT export_name FROM categories WHERE export_name = ?", arrayOf("\uD83D\uDE96 Transport")).use {
-            assertTrue(it.moveToFirst())
-            assertEquals("\uD83D\uDE96 Transport", it.getString(0))
+            assertEquals("Laos \uD83C\uDDF1\uD83C\uDDE6", it.getString(0))
         }
     }
 }
