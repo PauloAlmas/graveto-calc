@@ -153,4 +153,45 @@ class SettingsBackupTest {
             assertEquals("Laos \uD83C\uDDF1\uD83C\uDDE6", it.getString(0))
         }
     }
+
+    @Test
+    fun export_usaExportNameEsubcategoria() {
+        val rows = listOf(
+            listOf("Date", "Account", "Category", "Income/Expense"),
+            listOf("12/07/2026", "Laos \uD83C\uDDF1\uD83C\uDDE6", "\uD83C\uDF5C Comida", "Expenses")
+        )
+        importMMStructureFromBytes(ctx, buildXlsx(rows))
+
+        // despesa gravada com nome simples (como no UI) deve exportar export_name
+        insertExpense(ctx, 1_700_000_000_000L, 12.5, "EUR", "Comida", "", null)
+        val lookup = csvLookup(ctx)
+        val csv = buildCsv(listExpenses(ctx), lookup)
+        val line = csv.lineSequence().drop(1).first { it.isNotBlank() }
+        val cols = line.split('\t')
+        assertEquals("\uD83C\uDF5C Comida", cols[2])
+        assertEquals("", cols[3])
+
+        // categoria manual com "Categoria/Subcategoria" no export_name
+        val dbw = Expenses.get(ctx).writableDatabase
+        dbw.delete("categories", null, null)
+        val cv = ContentValues().apply {
+            put("profile_id", 1L)
+            putNull("parent_id")
+            put("nome", "Comida")
+            put("icon", R.drawable.ic_cat_food)
+            put("cor", 0xFF546E7A.toInt())
+            put("pos", 0)
+            put("export_name", "\uD83C\uDF5C Comida/Comida \uD83C\uDF2E")
+        }
+        dbw.insert("categories", null, cv)
+        dbw.delete("expenses", null, null)
+        insertExpense(ctx, 1_700_000_100_000L, 3.0, "EUR", "Comida", "", null)
+
+        val lookup2 = csvLookup(ctx)
+        val csv2 = buildCsv(listExpenses(ctx), lookup2)
+        val line2 = csv2.lineSequence().drop(1).first { it.isNotBlank() }
+        val cols2 = line2.split('\t')
+        assertEquals("\uD83C\uDF5C Comida", cols2[2])
+        assertEquals("Comida \uD83C\uDF2E", cols2[3])
+    }
 }
