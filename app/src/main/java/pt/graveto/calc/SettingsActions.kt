@@ -53,13 +53,20 @@ internal fun MainActivity.exportSettingsFile() {
 
 /** Abre seletor de ficheiros para importar definições. */
 internal fun MainActivity.importSettingsFile() {
-    val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-        addCategory(Intent.CATEGORY_OPENABLE)
-        type = "application/json"
-        putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
-    }
-    try { startActivityForResult(i, 4203) } catch (e: Exception) {
-        toast("Não foi possível abrir o seletor", 4000)
+    uiConfirm(
+        t(R.string.import_settings),
+        t(R.string.import_settings_confirm),
+        t(R.string.ui_008),
+        false
+    ) {
+        val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/json"
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
+        }
+        try { startActivityForResult(i, 4203) } catch (e: Exception) {
+            toast("Não foi possível abrir o seletor", 4000)
+        }
     }
 }
 
@@ -89,15 +96,22 @@ internal fun MainActivity.afterImportSettings() {
 
 /** Abre seletor de ficheiros para importar estrutura Money Manager (XLSX, CSV, TXT). */
 internal fun MainActivity.importMoneyManagerStructure() {
-    val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-        addCategory(Intent.CATEGORY_OPENABLE)
-        type = "*/*"
-        putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
-    }
-    try {
-        startActivityForResult(i, 4204)
-    } catch (e: Exception) {
-        toast("Não foi possível abrir o seletor", 4000)
+    uiConfirm(
+        t(R.string.import_mm_structure),
+        t(R.string.import_mm_confirm),
+        t(R.string.ui_008),
+        false
+    ) {
+        val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
+        }
+        try {
+            startActivityForResult(i, 4204)
+        } catch (e: Exception) {
+            toast("Não foi possível abrir o seletor", 4000)
+        }
     }
 }
 
@@ -279,6 +293,7 @@ internal fun importMMStructureFromBytes(context: Context, bytes: ByteArray): MMI
         db.delete("categories", null, null)
 
         val targetProfileId = if (importedIds.contains(activeId)) activeId else (importedIds.firstOrNull() ?: activeProfileId(context))
+        val palette = PALETTE_VIBRANT
         var pos = 0
         for (cat in orderedCategories) {
             val cleanName = cat.replace(Regex("^[^\\p{L}\\p{N}]+"), "").trim().ifEmpty { cat }
@@ -287,7 +302,7 @@ internal fun importMMStructureFromBytes(context: Context, bytes: ByteArray): MMI
                 putNull("parent_id")
                 put("nome", cleanName)
                 put("icon", pickIconForCategory(cat))
-                put("cor", 0xFF546E7A.toInt())
+                put("cor", palette[pos % palette.size])
                 put("pos", pos)
                 put("export_name", cat)
             }

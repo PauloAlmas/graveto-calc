@@ -142,7 +142,8 @@ internal fun mmConta(perfil: String, moeda: String): String {
 private const val SUB_EUR = "EUR"
 
 internal fun buildCsv(rows: List<ExpenseRow>, lookup: CsvLookup = CsvLookup(emptyMap(), emptyMap()), expenseLabel: String = "Despesa"): String {
-    val df = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
+    val df = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    val tf = SimpleDateFormat("HH:mm", Locale.US)
     val sb = StringBuilder()
     sb.append(CSV_HEADER).append("\r\n")
     rows.forEach { r ->
@@ -177,7 +178,7 @@ internal fun buildCsv(rows: List<ExpenseRow>, lookup: CsvLookup = CsvLookup(empt
         sb.append(csvEscape(r.nota)).append('\t')
         sb.append(csvNum(if (comSub) eur!! else r.valor)).append('\t')   // Montante = EUR (moeda principal da app)
         sb.append(csvEscape(expenseLabel)).append('\t')
-        sb.append("").append('\t')                                      // Description (hora já vai no Date)
+        sb.append(tf.format(d)).append('\t')                             // Description = hora HH:mm (formato aceite pelo MM)
         sb.append(if (comSub) csvNum(r.valor) else "").append('\t')      // Montante Sub = valor original
         sb.append(if (comSub) r.moeda else "").append("\r\n")           // Moeda = moeda do registo
     }

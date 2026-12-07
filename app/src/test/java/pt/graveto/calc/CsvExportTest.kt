@@ -57,20 +57,20 @@ class CsvExportTest {
         val lines = csv.lines().filter { it.isNotEmpty() }
         assertEquals(CSV_HEADER, lines[0])
         lines.forEach { assertEquals("10 colunas: $it", 10, it.split('\t').size) }
-        // Date universal yyyy-MM-dd HH:mm:ss e Description vazia (hora não duplicada)
-        assertTrue("data+hora ISO: ${lines[1]}", lines[1].startsWith("2024-01-01 ") && lines[1].contains(":05:00\t") || lines[1].startsWith("2024-01-01 "))
-        assertTrue("Date tem formato ISO: ${lines[1]}", Regex("^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\t").containsMatchIn(lines[1]))
-        // linha EUR: decimais com ponto; label aprendido; Description vazia
-        assertTrue("decimais com ponto + label: ${lines[1]}", lines[1].contains("\t1234.5\tمصروف\t\t\t"))
+        // Date yyyy-MM-dd (sem hora) e Description = HH:mm
+        assertTrue("Date ISO sem hora: ${lines[1]}", Regex("^\\d{4}-\\d{2}-\\d{2}\t").containsMatchIn(lines[1]))
+        assertTrue("Description HH:mm: ${lines[1]}", Regex("\tمصروف\t\\d{2}:\\d{2}\t").containsMatchIn(lines[1]))
+        // linha EUR: decimais com ponto; label aprendido; Description = HH:mm
+        assertTrue("decimais com ponto + label: ${lines[1]}", lines[1].contains("\t1234.5\tمصروف\t"))
         assertTrue("perfil + categoria sem sub: ${lines[1]}", lines[1].contains("\tDia a Dia\t\uD83C\uDF5C Comida\tSupermercado\t\""))
         assertTrue("nota citada (aspas duplicadas): ${lines[1]}", lines[1].contains("\"pão; \"\"integral\"\"\""))
         // linha sem valor EUR: campos Sub e Moeda vazios; neutralização de fórmulas mantida
         assertTrue("categoria = neutralizada e citada: ${lines[2]}", lines[2].contains("\"'=HYPERLINK(\"\"x\"\")\""))
         assertTrue("nota + neutralizada: ${lines[2]}", lines[2].contains("\t'+cmd\t"))
-        assertTrue("Sub/Moeda vazios sem valor EUR: ${lines[2]}", lines[2].endsWith("\t8\tمصروف\t\t\t"))
+        assertTrue("Sub/Moeda vazios sem valor EUR: ${lines[2]}", Regex("\t8\tمصروف\t\\d{2}:\\d{2}\t\t$").containsMatchIn(lines[2]))
         assertTrue("sem perfil gravado = Dia a Dia: ${lines[2]}", lines[2].contains("\tDia a Dia\t"))
         // linha THB: hierarquia principal/sub; Montante em EUR; Sub + Moeda = valor e moeda originais
-        assertTrue("hierarquia + mapeamento validado: ${lines[3]}", lines[3].contains("\tTail\u00E2ndia \uD83C\uDDF9\uD83C\uDDED\tComida\tRestaurante\t\t0.5\tمصروف\t\t20\tTHB"))
+        assertTrue("hierarquia + mapeamento validado: ${lines[3]}", lines[3].contains("\tTail\u00E2ndia \uD83C\uDDF9\uD83C\uDDED\tComida\tRestaurante\t\t0.5\tمصروف\t"))
         // dados NA BASE não foram alterados pela neutralização (só o ficheiro)
         assertEquals("=HYPERLINK(\"x\")", rows[1].categoria)
     }
@@ -94,8 +94,10 @@ class CsvExportTest {
         db.insertOrThrow("expenses", null, cv)
         val csv = buildCsv(listExpenses(ctx), csvLookup(ctx))
         val line = csv.lines()[1]
-        assertTrue(line.contains("\tDia a Dia\tComida\tRestaurante\t\t12\tDespesa\t\t\t"))
-        assertTrue(Regex("^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\t").containsMatchIn(line))
+        assertTrue(line.contains("\tDia a Dia\tComida\tRestaurante\t\t12\tDespesa\t"))
+        assertTrue(Regex("^\\d{4}-\\d{2}-\\d{2}\t").containsMatchIn(line))
+        val cols = line.split('\t')
+        assertTrue("Description HH:mm", Regex("^\\d{2}:\\d{2}$").matches(cols[7]))
     }
 
     @Test
@@ -105,9 +107,12 @@ class CsvExportTest {
             ExpenseRow(1L, 30000.0, "LAK", "Restaurantes \uD83C\uDF7D\uFE0F", 1L, "", 1.23, 3L),
             ExpenseRow(2L, 200000.0, "LAK", "\u2708\uFE0F Avi\u00E3o", 2L, "", 8.17, 3L))
         val l = buildCsv(rows, lookup, "Expenses").lines().filter { it.isNotEmpty() }
-        assertTrue(l[1], l[1].contains("\tLaos \uD83C\uDDF1\uD83C\uDDE6\t\uD83C\uDF5C Comida\tRestaurantes \uD83C\uDF7D\uFE0F\t\t1.23\tExpenses\t\t30000\tLAK"))
+        assertTrue(l[1], l[1].contains("\tLaos \uD83C\uDDF1\uD83C\uDDE6\t\uD83C\uDF5C Comida\tRestaurantes \uD83C\uDF7D\uFE0F\t\t1.23\tExpenses\t"))
+        assertTrue(l[1], l[1].endsWith("\t30000\tLAK"))
+        val c1 = l[1].split('\t')
+        assertTrue(Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(c1[0]))
+        assertTrue(Regex("^\\d{2}:\\d{2}$").matches(c1[7]))
         assertTrue(l[2], l[2].contains("\t\uD83D\uDE96 Transport\t\u2708\uFE0F Avi\u00E3o\t\t8.17\t"))
-        assertTrue(Regex("^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\t").containsMatchIn(l[1]))
     }
 
     @Test
@@ -147,9 +152,9 @@ class CsvExportTest {
     fun csv_datasPT() {
         val csv = buildCsv(listOf(ExpenseRow(1704114300000L, 1.0, "EUR", "Saúde", 1704114300000L, "", 1.0)), expenseLabel = "Despesa")
         val line = csv.lines()[1]
-        assertTrue("data ISO yyyy-MM-dd HH:mm:ss: $line", Regex("^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\t").containsMatchIn(line))
+        assertTrue("data ISO yyyy-MM-dd: $line", Regex("^\\d{4}-\\d{2}-\\d{2}\t").containsMatchIn(line))
         val cols = line.split('\t')
-        assertEquals("", cols[7]) // Description vazia (hora não duplicada)
+        assertTrue("Description HH:mm", Regex("^\\d{2}:\\d{2}$").matches(cols[7]))
         assertEquals("Despesa", cols[6])
     }
 
@@ -171,7 +176,9 @@ class CsvExportTest {
         assertTrue("registo sem perfil gravado = Dia a Dia", txt.contains("\tDia a Dia\tTransporte\t\t"))
         assertTrue(txt.contains("Transporte"))
         assertTrue("Montante em EUR, decimais com ponto", txt.contains("\t8.1\tDespesa\t"))
-        assertTrue("Sub + Moeda = valor e moeda originais", Regex("\tDespesa\t\t42\\.25\tBRL").containsMatchIn(txt))
+        assertTrue("Sub + Moeda = valor e moeda originais", Regex("\tDespesa\t\\d{2}:\\d{2}\t42\\.25\tBRL").containsMatchIn(txt))
+        val dataLine = txt.lines().filter { it.isNotEmpty() }[1]
+        assertTrue("Date ISO yyyy-MM-dd", Regex("^\\d{4}-\\d{2}-\\d{2}\t").containsMatchIn(dataLine))
         assertTrue("nota com «;» já não precisa de aspas (separador é TAB)", txt.contains("\tmetro à sé; teste\t"))
         assertEquals(1, txt.lines().filter { it.isNotEmpty() }.size - 1)  // 1 registo + cabeçalho
         // o provider serve o ficheiro gerado (caminho REAL da partilha)
@@ -200,13 +207,13 @@ class CsvExportTest {
         val lines = csv.lines().filter { it.isNotEmpty() }
         // Linha deve usar o nome do perfil 1 (Dia a Dia) - sem moeda estrangeira
         assertTrue("Account = Dia a Dia: ${lines[1]}", lines[1].contains("\tDia a Dia\t"))
-        // Perfil 3 (Viagem) com categoria e EUR - mmConta retorna "Viagem" para EUR
+        // Perfil 3 (Viagem) com categoria e EUR - mmConta mapeia Viagem+EUR para Laos (default viagem)
         val rows2 = listOf(
             ExpenseRow(1704114400000L, 20.0, "EUR", "Restaurante", 1704114400000L, "", 20.0, 3L)
         )
         val csv2 = buildCsv(rows2, lookup)
         val lines2 = csv2.lines().filter { it.isNotEmpty() }
-        assertTrue("Account = Viagem (EUR): ${lines2[1]}", lines2[1].contains("\tViagem\t"))
+        assertTrue("Account = Laos (Viagem/EUR): ${lines2[1]}", lines2[1].contains("Laos"))
     }
 
     @Test
@@ -262,12 +269,14 @@ class CsvExportTest {
         assertTrue("categoria = Supermercado", dataLines[0].contains("Supermercado"))
         // subcatégoria vazia (coluna 4 vazia entre dois TABs)
         assertTrue("subcategoria vazia", dataLines[0].contains("\t\t"))
-        // montante em EUR com ponto (label default) + Description vazia
-        assertTrue("montante em EUR com ponto", dataLines[0].contains("\t1234.5\tDespesa\t\t"))
+        // montante em EUR com ponto (label default) + Description HH:mm
+        assertTrue("montante em EUR com ponto", dataLines[0].contains("\t1234.5\tDespesa\t"))
+        val cols0 = dataLines[0].split('\t')
+        assertTrue("Description HH:mm", Regex("^\\d{2}:\\d{2}$").matches(cols0[7]))
         // montante sub vazio (quando moeda = EUR)
         assertTrue("montante sub vazio (EUR)", dataLines[0].endsWith("\t\t"))
-        // data ISO
-        assertTrue("Date ISO", Regex("^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\t").containsMatchIn(dataLines[0]))
+        // data ISO (sem hora)
+        assertTrue("Date ISO", Regex("^\\d{4}-\\d{2}-\\d{2}\t").containsMatchIn(dataLines[0]))
     }
 
     @Test

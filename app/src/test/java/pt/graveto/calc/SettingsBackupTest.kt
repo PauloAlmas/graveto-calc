@@ -142,12 +142,18 @@ class SettingsBackupTest {
         }
 
         val names = ArrayList<String>()
-        db.rawQuery("SELECT export_name FROM categories ORDER BY pos ASC", null).use {
-            while (it.moveToNext()) names.add(it.getString(0))
+        val colors = ArrayList<Int>()
+        db.rawQuery("SELECT export_name, cor FROM categories ORDER BY pos ASC", null).use {
+            while (it.moveToNext()) { names.add(it.getString(0)); colors.add(it.getInt(1)) }
         }
         // só importadas (sem lixo antigo) e ordenadas por frequência desc
         assertEquals(listOf("\uD83D\uDE96 Transport", "\uD83C\uDF5C Comida", "\uD83E\uDDF4 Higiene, Cuidados pessoais e Beleza"), names)
         assertTrue(!names.contains("LixoAntigo"))
+        // cores vivas da paleta (não cinzentas)
+        val gray = 0xFF546E7A.toInt()
+        assertTrue(colors.none { it == gray })
+        assertEquals(PALETTE_VIBRANT[0], colors[0])
+        assertEquals(PALETTE_VIBRANT[1], colors[1])
 
         // perfil ativo = primeira linha (mais recente / primeira no ficheiro)
         val active = ctx.getSharedPreferences("graveto", android.content.Context.MODE_PRIVATE).getLong("activeProfile", -1L)
@@ -175,8 +181,8 @@ class SettingsBackupTest {
         assertEquals("\uD83C\uDF5C Comida", cols[2])
         assertEquals("", cols[3])
         assertEquals("Expenses", cols[6])
-        assertEquals("", cols[7])
-        assertTrue(Regex("^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$").matches(cols[0]))
+        assertTrue(Regex("^\\d{2}:\\d{2}$").matches(cols[7]))
+        assertTrue(Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(cols[0]))
 
         // categoria manual com "Categoria/Subcategoria" no export_name
         val dbw = Expenses.get(ctx).writableDatabase
