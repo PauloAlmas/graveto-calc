@@ -79,7 +79,11 @@ internal class CsvLookup(
     }
     fun parent(profileId: Long?, categoria: String): String? =
         parents[(profileId ?: PROFILE_DEFAULT_ID).toString() + "|" + categoria]
-    fun exportName(categoria: String): String = exportNames[categoria] ?: categoria
+    fun exportName(categoria: String): String {
+        val direct = exportNames[categoria]
+        if (!direct.isNullOrEmpty()) return direct
+        return categoria
+    }
 }
 
 /** Lê da base os perfis e as relações sub → principal. */
@@ -92,7 +96,18 @@ internal fun csvLookup(ctx: Context): CsvLookup {
         "SELECT c.profile_id, c.nome, p.nome FROM categories c JOIN categories p ON c.parent_id = p.id", null).use {
         while (it.moveToNext()) parents[it.getLong(0).toString() + "|" + it.getString(1)] = it.getString(2)
     }
-    return CsvLookup(names, parents)
+    val exportNames = HashMap<String, String>()
+    db.rawQuery("SELECT nome, export_name FROM categories", null).use {
+        while (it.moveToNext()) {
+            val nome = it.getString(0) ?: ""
+            val exportName = it.getString(1) ?: ""
+            if (exportName.isNotEmpty()) {
+                exportNames[nome] = exportName
+                exportNames[exportName] = exportName
+            }
+        }
+    }
+    return CsvLookup(names, parents, exportNames)
 }
 
 /**
@@ -137,12 +152,29 @@ internal fun buildCsv(rows: List<ExpenseRow>, lookup: CsvLookup = CsvLookup(empt
         val eur = r.valorEur
         val comSub = eur != null && r.moeda != SUB_EUR         // linha com moeda original + equivalente EUR
         val mmPai = if (pai == null) MM_PARENT_OF_SUB[r.categoria] else null
+
+        val rawCategory = lookup.exportName(r.categoria)
+        var mainCategory = rawCategory
+        var subCategory = ""
+        if (pai != null) {
+            val parentExport = lookup.exportName(pai)
+            mainCategory = parentExport
+            subCategory = rawCategory
+        } else if (mmPai != null) {
+            mainCategory = lookup.exportName(mmPai)
+            subCategory = rawCategory
+        } else {
+            val slashIdx = rawCategory.indexOf('/')
+            if (slashIdx > 0 && slashIdx < rawCategory.length - 1) {
+                mainCategory = rawCategory.substring(0, slashIdx).trim()
+                subCategory = rawCategory.substring(slashIdx + 1).trim()
+            }
+        }
+
         sb.append(df.format(d)).append('\t')
         sb.append(csvEscape(mmConta(lookup.perfil(r.profileId), r.moeda))).append('\t')
-        // Categoria = exportName da categoria se definido, senão o nome principal mapeado
-        val catParaExport = lookup.exportName(r.categoria) ?: mmPai ?: pai ?: r.categoria
-        sb.append(csvEscape(catParaExport)).append('\t')
-        sb.append(csvEscape(if (mmPai != null || pai != null) r.categoria else "")).append('\t')   // Subcategoria
+        sb.append(csvEscape(mainCategory)).append('\t')
+        sb.append(csvEscape(subCategory)).append('\t')
         sb.append(csvEscape(r.nota)).append('\t')
         sb.append(csvNum(if (comSub) eur!! else r.valor)).append('\t')   // Montante = EUR (moeda principal da app)
         sb.append("Despesa").append('\t')
