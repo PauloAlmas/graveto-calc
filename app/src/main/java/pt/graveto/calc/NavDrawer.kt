@@ -170,6 +170,7 @@ private fun MainActivity.buildNavPanel(): View {
     // Itens de definições (exportar / importar)
     addNavItem(box, DrawerIcon.Kind.SETTINGS, t(R.string.export_settings)) { exportSettingsFile() }
     addNavItem(box, DrawerIcon.Kind.HELP, t(R.string.import_settings)) { importSettingsFile() }
+    addNavItem(box, DrawerIcon.Kind.DOWNLOAD, t(R.string.import_mm_structure)) { importMoneyManagerStructure() }
 
 
     // ── SISTEMA (separado por divisor) ───────────────────────────────────

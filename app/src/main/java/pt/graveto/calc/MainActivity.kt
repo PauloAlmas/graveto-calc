@@ -178,6 +178,8 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         handleBackupResult(requestCode, resultCode, data)
+        handleImportResult(requestCode, resultCode, data)
+        handleImportMMResult(requestCode, resultCode, data)
     }
 
     /** A app já estava aberta e a janela flutuante pediu-lhe o valor («Expandir»). */
