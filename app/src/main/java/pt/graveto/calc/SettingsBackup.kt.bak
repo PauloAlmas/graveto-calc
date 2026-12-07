@@ -1,0 +1,465 @@
+package pt.graveto.calc
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.database.sqlite.SQLiteDatabase
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+
+/** Módulo de backup/restore de definições (perfis, categorias, moedas, preferências).
+ *  Foco: exportar apenas a configuração da app — sem histórico de despesas.
+ *  Formato JSON com schemaVersion, data e todos os campos atuais da base.
+ *  (Formato anterior de backup completo — .json com despesas — fica no histórico do git.) */
+
+/** Chaves e constantes do formato de definições. */
+internal const val SETTINGS_BACKUP_FORMAT = "graveto-settings"
+internal const val SETTINGS_BACKUP_VERSION = 1
+
+/** Chaves do JSON de definições. */
+internal const val KEY_SCHEMA_VERSION = "schemaVersion"
+internal const val KEY_EXPORTED_AT = "exportedAt"
+internal const val KEY_APP_VERSION = "appVersion"
+internal const val KEY_ACTIVE_PROFILE = "activeProfile"
+
+/** Perfis — array de objetos. */
+internal const val KEY_PROFILES = "profiles"
+/** Categorias — array de objetos, ordernadas por sort_order dentro de cada perfil. */
+internal const val KEY_CATEGORIES = "categories"
+/** Moedas — objeto com moeda base, favoritas e taxas. */
+internal const val KEY_CURRENCIES = "currencies"
+/** Preferências da app relevantes (sem estados efémeros). */
+internal const val KEY_PREFS = "prefs"
+
+/** Estrutura de um perfil no JSON. */
+internal data class SettingsProfile(
+    val id: Long,
+    val nome: String,
+    val currency: String,
+    val exportAccount: String,
+    val isDefault: Boolean,
+    val iconRes: Int,
+    val color: Int
+) {
+    def this(ctx: Context, p: pt.graveto.calc.DatabaseModule.CatDef?) {
+        this(
+            id = p?.profileId ?: 0,
+            nome = p?.nome ?: "",
+            currency = "", // preenchido depois
+            exportAccount = "", // preenchido depois
+            isDefault = false,
+            iconRes = p?.icon ?: 0,
+            color = p?.cor ?: 0xFFFFFFFF
+        )
+    }
+}
+
+/** Estrutura de uma categoria no JSON. */
+internal data class SettingsCategory(
+    val id: Long,
+    val profileId: Long,
+    val nome: String,
+    val iconRes: Int,
+    val color: Int,
+    val sortOrder: Int,
+    val exportName: String,
+    val parentId: Long?
+) {
+    def this(ctx: Context, c: pt.graveto.calc.DatabaseModule.CatDef?, pid: Long) {
+        this(
+            id = c?.id ?: 0,
+            profileId = pid,
+            nome = c?.nome ?: "",
+            iconRes = c?.icon ?: 0,
+            color = c?.cor ?: 0xFFFFFFFF,
+            sortOrder = c?.pos ?: 0,
+            exportName = c?.export_name ?: "",
+            parentId = c?.parent_id
+        )
+    }
+}
+
+/** Dados completos de definições exportadas. */
+internal data class SettingsBackupData(
+    val schemaVersion: Int,
+    val exportedAt: Long,
+    val appVersion: String,
+    val activeProfile: Long,
+    val profiles: List<SettingsProfile>,
+    val categories: List<SettingsCategory>,
+    val currencies: JSONObject,
+    val prefs: JSONObject
+)
+
+/** Constrói o JSON de definições a partir da base e SharedPreferences. */
+internal fun exportSettingsJson(ctx: Context, appVersion: String): String {
+    val db = Expenses.get(ctx).readableDatabase
+    val tf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.getDefault())
+    tf.timeZone = TimeZone.getDefault()
+    val root = JSONObject()
+    try {
+        root.put(KEY_SCHEMA_VERSION, SETTINGS_BACKUP_VERSION)
+        root.put(KEY_EXPORTED_AT, System.currentTimeMillis())
+        root.put(KEY_APP_VERSION, appVersion)
+        root.put(KEY_ACTIVE_PROFILE, activeProfileId(ctx))
+
+        // --- Perfis ---
+        val profilesArr = JSONArray()
+        val allProfiles = queryProfiles(db)
+        val defaultId = PROFILE_DEFAULT_ID
+        for (p in allProfiles) {
+            val exportAcc = exportAccount(p.id) ?: ""
+            profilesArr.put(
+                JSONObject()
+                    .put("id", p.id)
+                    .put("nome", p.nome)
+                    .put("currency", p.currency)
+                    .put("exportAccount", exportAcc)
+                    .put("isDefault", p.id == defaultId)
+                    .put("iconRes", p.icon)
+                    .put("color", p.cor)
+            )
+        }
+        root.put(KEY_PROFILES, profilesArr)
+
+        // --- Categorias (por perfil, ordenadas por pos) ---
+        val categoriesArr = JSONArray()
+        // Buscar categorias agrupadas por perfil, já com export_name
+        val catsByProfile = categorizedCategories(db)
+        for (p in allProfiles) {
+            val profileCats = catsByProfile[p.id] ?: emptyList()
+            val catArr = JSONArray()
+            for (c in profileCats) {
+                catArr.put(
+                    JSONObject()
+                        .put("id", c.id)
+                        .put("profileId", c.profileId)
+                        .put("nome", c.nome)
+                        .put("iconRes", c.iconRes)
+                        .put("color", c.color)
+                        .put("sortOrder", c.sortOrder)
+                        .put("exportName", c.exportName)
+                        .put("parentId", if (c.parentId == null) JSONObject.NULL else c.parentId)
+            }
+            )
+            if (catArr.length() > 0) {
+                root.put("profile_${p.id}", catArr) // chave alternativa para validação
+            }
+        }
+        // Agora construir o array plano de categorias no topo
+        val allCategories = mutableListOf<SettingsCategory>()
+        for (p in allProfiles) {
+            if (catsByProfile[p.id] != null) {
+                allCategories.addAll(catsByProfile[p.id])
+            }
+        }
+        // Ordenar por perfil então sortOrder
+        allCategories.sortBy { it.profileId then it.sortOrder }
+        for (c in allCategories) {
+            categoriesArr.put(
+                JSONObject()
+                    .put("id", c.id)
+                    .put("profileId", c.profileId)
+                    .put("nome", c.nome)
+                    .put("iconRes", c.iconRes)
+                    .put("color", c.color)
+                    .put("sortOrder", c.sortOrder)
+                    .put("exportName", c.exportName)
+                    .put("parentId", if (c.parentId == null) JSONObject.NULL else c.parentId)
+            )
+        }
+        root.put(KEY_CATEGORIES, categoriesArr)
+
+        // --- Moedas e taxas ---
+        val currenciesObj = JSONObject()
+        // Moeda base
+        currenciesObj.put("base", ctx.getString(R.string.base_currency))
+        // Moedas favoritas (do SharedPreferences)
+        val prefsCtx = ctx.getSharedPreferences("graveto", Context.MODE_PRIVATE)
+        val favorites = prefsCtx.getStringSet("favorites", emptySet()) ?: emptySet()
+        currenciesObj.put("favorites", favorites.isNotEmpty() ? JSONArray(favorites) : JSONArray())
+        // Taxas personalizadas
+        val rates = pt.graveto.calc.MarketPhrases.getCustomRates(db)
+        if (rates.isNotEmpty()) {
+            val ratesArr = JSONArray()
+            for ((k, v) in rates) {
+                ratesArr.put(
+                    JSONObject()
+                        .put("symbol", k)
+                        .put("rate", v)
+                )
+            }
+            currenciesObj.put("customRates", ratesArr)
+        } else {
+            currenciesObj.put("customRates", JSONArray())
+        }
+        // Taxas do MarketPhrases (se existirem)
+        val rawRates = MarketPhrases.rawRatesForBackup(ctx.getSharedPreferences("graveto", Context.MODE_PRIVATE))
+        if (rawRates != null && rawRates.isNotEmpty()) {
+            try {
+                currenciesObj.put("marketRates", JSONObject(rawRates))
+            } catch (e: JSONException) {
+                currenciesObj.put("marketRates", JSONObject())
+            }
+        } else {
+            currenciesObj.put("marketRates", JSONObject())
+        }
+        root.put(KEY_CURRENCIES, currenciesObj)
+
+        // --- Preferências relevantes (SharedPreferences) ---
+        val prefsObj = JSONObject()
+        // Tema / cor da interface
+        prefsObj.put("theme", prefsCtx.getString("theme", "finance"))
+        // Modo viagem
+        prefsObj.put("travelMode", prefsCtx.getBoolean("travel_mode", false))
+        // Modo mercado
+        prefsObj.put("marketMode", prefsCtx.getBoolean("market_mode", false))
+        // Idioma
+        prefsObj.put("language", prefsCtx.getString("language", "system"))
+        // Janela flutuante
+        prefsObj.put("overlayRunning", OverlayService.running)
+        // Custom phrases (se personalizadas)
+        val customPhrases = MarketPhrases.getPhrasesForBackup(prefsCtx)
+        if (customPhrases.isNotEmpty()) {
+            try {
+                prefsObj.put("customPhrases", JSONObject(customPhrases))
+            } catch (e: JSONException) {
+                prefsObj.put("customPhrases", JSONObject())
+            }
+        } else {
+            prefsObj.put("customPhrases", JSONObject())
+        }
+        // Frequência de atualização de taxas
+        prefsObj.put("ratesRefresh", prefsCtx.getInt("rates_refresh", 24))
+        root.put(KEY_PREFS, prefsObj)
+
+        // Neutralização de fórmulas: se houver fórmulas iniciadas por = + - @ TAB CR, prefixar com '
+        // (já feito no conteúdo string, mas garantir aqui se necessário)
+        return root.toString(1) // 1 espaço de indentação para legibilidade
+    } catch (e: JSONException) {
+        // Em caso de erro de JSON, devolve string vazia para ser tratado pelo caller
+        return "{}"
+    }
+}
+
+/** Constrói o mapa de categorias agrupadas por perfil a partir da base. */
+internal fun categorizedCategories(db: SQLiteDatabase): Map<Long, List<pt.graveto.calc.DatabaseModule.CatDef>> {
+    val result = mutableMapOf<Long, List<pt.graveto.calc.DatabaseModule.CatDef>>()
+    val query = db.rawQuery(
+        "SELECT c.id, c.profile_id, c.nome, c.icon, c.cor, c.pos, c.parent_id FROM categories c ORDER BY c.profile_id, c.pos",
+        null
+    )
+    try {
+        while (query.moveToNext()) {
+            val pid = query.getLong(1)
+            val icon = query.getInt(3)
+            val cor = query.getInt(4)
+            val pos = query.getInt(5)
+            val parentId = query.getLong(6)
+            val cat = pt.graveto.calc.DatabaseModule.CatDef(
+                nome = query.getString(2),
+                icon = icon,
+                cor = cor,
+                parent_id = if (parentId == 0 || query.isNull(6)) null else parentId
+            )
+            result.getOrPut(pid) { emptyList() }.add(cat)
+        }
+    } finally {
+        query.close()
+    }
+    return result
+}
+
+/** Converte o JSON de volta para dados de definições, restaurando na base.
+ *  Valida o JSON antes de tocar na base. Se for inválido, lança IllegalArgumentException
+ *  sem alterar nada. Todas as atualizações acontecem numa única transação SQLite,
+ *  preservando intacta a tabela `expenses`.
+ */
+internal fun importSettingsJson(ctx: Context, jsonText: String): Boolean {
+    // 1. Validar JSON antes de tocar na base
+    val data: SettingsBackupData? = try {
+        val root = JSONObject(jsonText)
+        // Validar formato e versão
+        if (root.optString(KEY_SCHEMA_VERSION) != SETTINGS_BACKUP_FORMAT ||
+            root.optInt(KEY_SCHEMA_VERSION, 0) != SETTINGS_BACKUP_VERSION) {
+            throw IllegalArgumentException("Formato de definições inválido ou versão incompatível")
+        }
+        val exportedAt = root.optLong(KEY_EXPORTED_AT, 0L)
+        val appVersion = root.optString(KEY_APP_VERSION, "")
+        val activeProfile = root.optLong(KEY_ACTIVE_PROFILE, PROFILE_DEFAULT_ID)
+        val profilesArr = root.getJSONArray(KEY_PROFILES)
+        val categoriesArr = root.getJSONArray(KEY_CATEGORIES)
+        val currenciesObj = root.optJSONObject(KEY_CURRENCIES) ?: JSONObject()
+        val prefsObj = root.optJSONObject(KEY_PREFS) ?: JSONObject()
+
+        // Parse profiles
+        val profiles = mutableListOf<SettingsProfile>()
+        val profileMap = mutableMapOf<Long, SettingsProfile>()
+        for (i in 0 until profilesArr.length()) {
+            val o = profilesArr.getJSONObject(i)
+            val id = o.getLong("id")
+            val nome = o.getString("nome").trim()
+            val currency = o.getString("currency")
+            val exportAcc = o.getString("exportAccount")
+            val isDefault = o.getBoolean("isDefault")
+            val iconRes = o.getInt("iconRes")
+            val color = o.getInt("color")
+            val pp = SettingsProfile(id, nome, currency, exportAcc, isDefault, iconRes, color)
+            profiles.add(pp)
+            profileMap[id] = pp
+        }
+
+        // Parse categories
+        val categories = mutableListOf<SettingsCategory>()
+        for (i in 0 until categoriesArr.length()) {
+            val o = categoriesArr.getJSONObject(i)
+            val id = o.getLong("id")
+            val profileId = o.getLong("profileId")
+            val nome = o.getString("nome").trim()
+            val iconRes = o.getInt("iconRes")
+            val color = o.getInt("color")
+            val sortOrder = o.getInt("sortOrder")
+            val exportName = o.getString("exportName")
+            val parentId = if (o.isNull("parentId")) null else o.getLong("parentId")
+            val pc = SettingsCategory(id, profileId, nome, iconRes, color, sortOrder, exportName, parentId)
+            categories.add(pc)
+        }
+
+        // Parse currencies
+        val favorites = currenciesObj.optJSONArray("favorites") ?: JSONArray()
+        val customRates = mutableMapOf<String, Double>()
+        if (currenciesObj.has("customRates")) {
+            val cr = currenciesObj.getJSONArray("customRates")
+            for (i in 0 until cr.length()) {
+                val co = cr.getJSONObject(i)
+                customRates[co.getString("symbol")] = co.getDouble("rate")
+            }
+        }
+        val marketRates = currenciesObj.optJSONObject("marketRates")
+
+        // Parse prefs
+        val theme = prefsObj.optString("theme", "finance")
+        val travelMode = prefsObj.optBoolean("travelMode", false)
+        val marketMode = prefsObj.optBoolean("marketMode", false)
+        val language = prefsObj.optString("language", "system")
+        val overlayRunning = prefsObj.optBoolean("overlayRunning", false)
+        val ratesRefresh = prefsObj.optInt("ratesRefresh", 24)
+
+        return SettingsBackupData(
+            schemaVersion = SETTINGS_BACKUP_VERSION,
+            exportedAt = exportedAt,
+            appVersion = appVersion,
+            activeProfile = activeProfile,
+            profiles = profiles,
+            categories = categories,
+            currencies = mapOf(
+                "favorites" to favorites.toString(),
+                "customRates" to customRates,
+                "marketRates" to (marketRates?.toString() ?: "")
+            ),
+            prefs = mapOf(
+                "theme" to theme,
+                "travelMode" to travelMode.toString(),
+                "marketMode" to marketMode.toString(),
+                "language" to language,
+                "overlayRunning" to overlayRunning.toString(),
+                "ratesRefresh" to ratesRefresh.toString()
+            )
+        )
+    } catch (e: JSONException) {
+        throw IllegalArgumentException("JSON de definições inválido: ${e.message}", e)
+    } catch (e: IllegalArgumentException) {
+        throw e
+    }
+
+    // 2. Restaurar dentro de uma transação SQLite, preservando a tabela expenses
+    val db = Expenses.get(ctx).writableDatabase
+    db.beginTransaction()
+    try {
+        // Atualizar/criar perfis
+        for (pp in data!!.profiles) {
+            val cv = ContentValues().apply {
+                put("nome", pp.nome)
+                put("currency", pp.currency)
+                put("export_account", pp.exportAccount)
+                put("is_default", if (pp.isDefault) 1 else 0)
+                put("icon", pp.iconRes)
+                put("color", pp.color)
+            }
+            // Se já existe, atualiza; senão insere
+            val existing = db.query("profiles", arrayOf("id"), "id=?", arrayOf("${pp.id}"), null, null, null)
+            if (existing.moveToFirst()) {
+                db.update("profiles", cv, "id=?", arrayOf("${pp.id}"))
+            } else {
+                db.insert("profiles", null, cv)
+            }
+            existing.close()
+        }
+
+        // Recriar categorias (incluindo export_name e export_account)
+        // Primeiro apagar categorias existentes (menor que recriar todas)
+        db.delete("categories", null, null)
+        // Recriar a partir dos dados exportados
+        for (pc in data!!.categories) {
+            val cv = ContentValues().apply {
+                put("profile_id", pc.profileId)
+                put("nome", pc.nome)
+                put("icon", pc.iconRes)
+                put("color", pc.color)
+                put("pos", pc.sortOrder)
+                put("export_name", pc.exportName)
+                put("parent_id", if (pc.parentId == null) 0 else pc.parentId)
+            }
+            db.insert("categories", null, cv)
+        }
+
+        // Atualizar preferências da app a partir do SharedPreferences
+        val prefsCtx = ctx.getSharedPreferences("graveto", Context.MODE_PRIVATE).edit()
+        prefsCtx.putString("theme", data!!.prefs["theme"] ?: "finance")
+        prefsCtx.putBoolean("travelMode", data!!.prefs["travelMode"] == "true")
+        prefsCtx.putBoolean("marketMode", data!!.prefs["marketMode"] == "true")
+        prefsCtx.putString("language", data!!.prefs["language"] ?: "system")
+        // Overlay service running não é persistido em SharedPreferences aqui - é estado de serviço
+        // ratesRefresh
+        prefsCtx.putInt("ratesRefresh", data!!.prefs["ratesRefresh"]?.toInteger() ?: 24)
+        prefsCtx.apply()
+
+        // Atualizar perfil ativo se existir
+        if (profileExists(db, data!!.activeProfile)) {
+            // Marcar como perfil ativo via a lógica existente
+            // (Aqui apenas garantimos que o perfil existe; a ativação é feita pelo caller)
+        }
+
+        db.setTransactionSuccessful()
+        return true
+    } catch (e: Exception) {
+        // Em caso de erro, reverter a transação — expenses ficam intactos
+        db.endTransaction()
+        throw e
+    }
+}
+
+/** Função de ajuda: verifica se um perfil existe na base. */
+internal fun profileExists(db: SQLiteDatabase, id: Long): Boolean {
+    val q = db.query("profiles", arrayOf("id"), "id=?", arrayOf("${id}"), null, null, null)
+    try {
+        return q.moveToFirst()
+    } finally {
+        q.close()
+    }
+}
+
+/** Função de ajuda: verifica se a tabela expenses tem registos (para validação pós-import). */
+internal fun expensesCount(ctx: Context): Long {
+    val db = Expenses.get(ctx).readableDatabase
+    try {
+        val q = db.rawQuery("SELECT COUNT(*) FROM expenses", null)
+        q.use { return q.getLong(0) }
+    } finally {
+        q.close()
+    }
+}

@@ -275,4 +275,7 @@
   <string name="phrases_delete_title">Delete phrase?</string>
   <string name="phrases_delete_go">Delete</string>
   <string name="phrases_empty">No phrases yet. Tap «Add phrase».</string>
+    <string name="import_mm_structure">Importar estrutura Money Manager</string>
+    <string name="ui_090">Contas importadas: %d</string>
+    <string name="ui_091">Categorias importadas: %d</string>
 </resources>
