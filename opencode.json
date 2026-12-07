@@ -1,4 +1,21 @@
 {
-  "$schema": "https://opencode.ai/config.json",
-  "model": "grupo-dev/c3-dev"
+  "$schema": "https://opencode.ai",
+  "model": "grupo-dev/c3-dev",
+  "mcp": {
+    "context7": {
+      "type": "remote",
+      "url": "https://mcp.context7.com/mcp"
+    }
+  },
+  "agent": {
+    "reviewer": {
+      "description": "Revisor read-only para analisar diffs, bugs, regressões visuais e proteções do Graveto Calc",
+      "mode": "subagent",
+      "tools": {
+        "write": false,
+        "edit": false,
+        "bash": false
+      }
+    }
+  }
 }

@@ -3,6 +3,9 @@ package pt.graveto.calc
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.util.Log
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -14,6 +17,7 @@ import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import java.io.File
 
 /** Navigation Drawer (Paulo 05-11-2026 21:30:30, maquete aprovada em anexo).
  *
@@ -160,7 +164,10 @@ private fun MainActivity.buildNavPanel(): View {
 
     // ── DADOS ────────────────────────────────────────────────────────────
     addNavSection(box, t(R.string.nav_sec_dados))
+
     addNavItem(box, DrawerIcon.Kind.DOWNLOAD, t(R.string.ui_021)) { exportCsvFile()?.let { shareCsv(it) } }
+    // Opção de escolha de formato de exportação
+    addNavItem(box, DrawerIcon.Kind.HELP, t(R.string.export_title)) { showExportDialog() }
     // Itens de definições (exportar / importar)
     addNavItem(box, DrawerIcon.Kind.SETTINGS, t(R.string.export_settings)) { exportSettingsFile() }
     addNavItem(box, DrawerIcon.Kind.HELP, t(R.string.import_settings)) { importSettingsFile() }
@@ -252,6 +259,26 @@ private fun MainActivity.addNavSwitchRow(box: LinearLayout, kind: DrawerIcon.Kin
     }, LinearLayout.LayoutParams(0, WC, 1f))
     row.addView(sw, LinearLayout.LayoutParams(WC, WC))
     box.addView(row, LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(10), dp(1), dp(10), dp(1)) })
+}
+
+/** Diálogo de escolha de formato de exportação (CSV vs Money Manager .tsv). */
+internal fun MainActivity.showExportDialog() {
+    dialogSheet(t(R.string.export_title)) { wrap ->
+        wrap.addView(uiRow(t(R.string.export_csv), null) { closeSheet(); exportCsvFile()?.let { shareCsv(it) } }, LinearLayout.LayoutParams(MP, WC))
+        wrap.addView(uiRow(t(R.string.export_tsv), null) { closeSheet(); exportCsvFile()?.let { shareMoneyManagerTsv(it) } }, LinearLayout.LayoutParams(MP, WC))
+    }
+}
+
+/** Exporta no formato Money Manager .tsv (10 colunas, UTF-16 LE + BOM, CRLF). */
+internal fun MainActivity.shareMoneyManagerTsv(f: File) {
+    val uri = Uri.parse("content://" + packageName + ".results/" + f.name)
+    val i = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        putExtra(Intent.EXTRA_SUBJECT, "Graveto Calc — Money Manager")
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    startActivity(Intent.createChooser(i, "Exportar registos Money Manager"))
 }
 
 /** «Definições»: interruptores + atalhos (nenhuma função perdida na migração do «Mais»). */
