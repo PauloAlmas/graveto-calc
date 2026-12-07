@@ -61,7 +61,7 @@ internal fun csvNum(v: Double): String {
     return t
 }
 
-internal const val CSV_HEADER = "Date\tAccount\tCategory\tSubcategory\tNote\tAmount\tIncome/Expense\tTag\tDescription\tAmount Sub\tCurrency"
+internal const val CSV_HEADER = "Date\tAccount\tCategory\tSubcategory\tNote\tAmount\tIncome/Expense\tDescription\tAmount Sub\tCurrency"
 internal const val CSV_PROFILE_DELETED = "Perfil apagado"
 
 /**
@@ -144,9 +144,9 @@ private const val SUB_EUR = "EUR"
 internal fun buildCsv(
     rows: List<ExpenseRow>,
     lookup: CsvLookup = CsvLookup(emptyMap(), emptyMap()),
-    expenseLabel: String = "Despesa",
-    dateFormatter: java.text.DateFormat = SimpleDateFormat("MM/dd/yyyy", Locale.US)
+    expenseLabel: String = "Despesa"
 ): String {
+    val df = SimpleDateFormat("dd/MM/yyyy", Locale.US)
     val tf = SimpleDateFormat("HH:mm", Locale.US)
     val sb = StringBuilder()
     sb.append(CSV_HEADER).append("\r\n")
@@ -175,14 +175,13 @@ internal fun buildCsv(
             }
         }
 
-        sb.append(dateFormatter.format(d)).append('\t')                 // Date = MM/dd/yyyy (barras, sem hora)
+        sb.append(df.format(d)).append('\t')                 // Date = dd/MM/yyyy (barras, sem hora)
         sb.append(csvEscape(mmConta(lookup.perfil(r.profileId), r.moeda))).append('\t')
         sb.append(csvEscape(mainCategory)).append('\t')
         sb.append(csvEscape(subCategory)).append('\t')
         sb.append(csvEscape(r.nota)).append('\t')
-        sb.append(csvNum(if (comSub) eur!! else r.valor)).append('\t')   // Montante = EUR
+        sb.append(csvNum(if (comSub) eur!! else r.valor)).append('\t')   // Montante = EUR (moeda principal da app)
         sb.append(csvEscape(expenseLabel)).append('\t')                 // Income/Expense
-        sb.append("").append('\t')                                      // Tag
         sb.append(tf.format(d)).append('\t')                             // Description = HH:mm
         sb.append(if (comSub) csvNum(r.valor) else "").append('\t')      // Amount Sub
         sb.append(if (comSub) r.moeda else "").append("\r\n")           // Currency
