@@ -1,11 +1,8 @@
 package pt.graveto.calc
 
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Bundle
-import android.util.Log
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -328,7 +325,7 @@ internal fun MainActivity.languageDialog() {
     // 3 opções, marca ✓ na atual.
     val codes = arrayOf("system", "pt", "en")
     val labels = arrayOf(t(R.string.ui_030), "🇵🇹 Português", "🇬🇧 English")
-    val current = prefs.getString("language", "system")
+    val current = prefs.getString("language", "en")
     dialogSheet(t(R.string.ui_029)) { wrap ->
         labels.forEachIndexed { i, label ->
             if (i > 0) wrap.addView(uiDivider(), LinearLayout.LayoutParams(MP, 1))

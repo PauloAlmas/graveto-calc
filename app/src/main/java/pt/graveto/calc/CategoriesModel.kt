@@ -4,9 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.SharedPreferences
 import android.database.sqlite.SQLiteDatabase
-import android.graphics.Color
 import org.json.JSONArray
-import org.json.JSONObject
 
 /**
  * CategoriesModel — a lista dinâmica de categorias (027, pedido Paulo 15:31:53).

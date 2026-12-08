@@ -5,9 +5,7 @@ import android.app.AlertDialog
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
-import android.content.SharedPreferences
 import android.net.Uri
-import android.widget.Toast
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -44,13 +42,13 @@ internal fun MainActivity.exportSettingsFile() {
             val i = Intent(Intent.ACTION_SEND).apply {
                 type = "application/json"
                 putExtra(Intent.EXTRA_STREAM, Uri.parse("content://" + packageName + ".results/" + f.name))
-                putExtra(Intent.EXTRA_SUBJECT, "Graveto Calc — definições")
+                putExtra(Intent.EXTRA_SUBJECT, t(R.string.share_settings_subject))
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            startActivity(Intent.createChooser(i, "Partilhar definições"))
+            startActivity(Intent.createChooser(i, t(R.string.share_settings_chooser)))
         }
     } catch (e: Exception) {
-        toast("Erro no backup", 4000)
+        toast(t(R.string.backup_error), 4000)
     }
 }
 
@@ -68,7 +66,7 @@ internal fun MainActivity.importSettingsFile() {
             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
         }
         try { startActivityForResult(i, 4203) } catch (e: Exception) {
-            toast("Não foi possível abrir o seletor", 4000)
+            toast(t(R.string.picker_unavailable), 4000)
         }
     }
 }
@@ -80,7 +78,7 @@ internal fun MainActivity.handleImportResult(requestCode: Int, resultCode: Int, 
     try {
         val input = contentResolver.openInputStream(uri) ?: return
         val text = input.bufferedReader(Charset.forName("UTF-8")).use { it.readText() }
-        if (text.length > 80_000_000) { toast("Ficheiro demasiado grande", 4000); return }
+        if (text.length > 80_000_000) { toast(t(R.string.file_too_large), 4000); return }
         val obj = org.json.JSONObject(text)
         val label = obj.optString("mm_expense_label", "").trim()
         if (label.isNotEmpty()) {
@@ -92,15 +90,15 @@ internal fun MainActivity.handleImportResult(requestCode: Int, resultCode: Int, 
             for (k in 0 until arr.length()) list.add(arr.optString(k, ""))
             if (list.isNotEmpty()) saveMmSupportedCurrencies(this, list)
         }
-        toast("Definições importadas", 2000)
+        toast(t(R.string.import_settings_done), 2000)
     } catch (e: Exception) {
-        toast("Erro ao ler ficheiro: " + (e.message ?: "erro"), 4000)
+        toast(t(R.string.file_read_error, e.message ?: "erro"), 4000)
     }
 }
 
 /** Após importar definições: recarregar UI e validar. */
 internal fun MainActivity.afterImportSettings() {
-    toast("Importação concluída", 2000)
+    toast(t(R.string.import_done), 2000)
 }
 
 /** Abre seletor de ficheiros para importar estrutura Money Manager (XLSX, CSV, TXT). */
@@ -119,7 +117,7 @@ internal fun MainActivity.importMoneyManagerStructure() {
         try {
             startActivityForResult(i, 4204)
         } catch (e: Exception) {
-            toast("Não foi possível abrir o seletor", 4000)
+            toast(t(R.string.picker_unavailable), 4000)
         }
     }
 }
@@ -145,37 +143,37 @@ internal fun MainActivity.handleImportMMResult(requestCode: Int, resultCode: Int
         null
     }
     if (bytes == null || bytes.isEmpty()) {
-        toast("Ficheiro vazio ou ilegível", 3000)
+        toast(t(R.string.file_empty), 3000)
         return
     }
     if (isSqliteBytes(bytes)) {
         try {
             val codes = readMmCurrenciesFromSqlite(this, bytes)
             if (codes.isEmpty()) {
-                toast("Sem moedas ativas na tabela CURRENCY", 4000)
+                toast(t(R.string.mm_no_currencies), 4000)
                 return
             }
             saveMmSupportedCurrencies(this, codes)
             AlertDialog.Builder(this)
-                .setTitle("Moedas do Money Manager")
-                .setMessage("Moedas ativas (" + codes.size + "):\n" + codes.joinToString(", "))
+                .setTitle(t(R.string.mm_currencies_title))
+                .setMessage(t(R.string.mm_currencies_active, codes.size, codes.joinToString(", ")))
                 .setPositiveButton("OK") { d, _ -> d.dismiss() }
                 .show()
         } catch (e: Exception) {
-            toast("Erro ao ler backup: " + (e.message ?: "erro"), 4000)
+            toast(t(R.string.backup_read_error, e.message ?: "erro"), 4000)
         }
         return
     }
     try {
         val result = importMMStructureFromBytes(this, bytes)
         val msg = buildString {
-            append("Contas ativas:\n")
+            append(t(R.string.mm_accounts_header))
             for (a in result.accounts) {
                 append("- ")
                 append(a)
                 append("\n")
             }
-            append("\nCategorias (mais usadas primeiro):\n")
+            append(t(R.string.mm_categories_header))
             val maxShow = 12
             var shown = 0
             for (cat in result.categories) {
@@ -186,25 +184,23 @@ internal fun MainActivity.handleImportMMResult(requestCode: Int, resultCode: Int
                 if (shown >= maxShow) break
             }
             if (result.categories.size > maxShow) {
-                append("... (+")
-                append(result.categories.size - maxShow)
-                append(")\n")
+                append(t(R.string.mm_more_suffix, result.categories.size - maxShow))
             }
-            append("\nPerfil ativo: ")
+            append(t(R.string.mm_active_profile))
             append(result.activeProfileName)
             if (result.currencies.isNotEmpty()) {
-                append("\n\nMoedas no ficheiro: ")
+                append(t(R.string.mm_file_currencies))
                 append(result.currencies.joinToString(", "))
             }
         }
         AlertDialog.Builder(this)
-            .setTitle("Estrutura importada")
+            .setTitle(t(R.string.structure_imported))
             .setMessage(msg)
             .setCancelable(false)
             .setPositiveButton("OK") { _, _ -> recreate() }
             .show()
     } catch (e: Exception) {
-        toast("Erro ao importar: ${e.message}", 4000)
+        toast(t(R.string.import_error, e.message ?: "erro"), 4000)
     }
 }
 
@@ -214,14 +210,14 @@ internal fun importMMStructureFromBytes(context: Context, bytes: ByteArray): MMI
     } else {
         parseDelimitedRows(bytes)
     }
-    if (rows.size < 2) throw IllegalArgumentException("Sem registos válidos no ficheiro")
+    if (rows.size < 2) throw IllegalArgumentException("No valid records in the file")
     val header = rows[0].map { it.trim().lowercase() }
     val colAcc = header.indexOfFirst { it == "conta" || it == "account" }
     val colCat = header.indexOfFirst { it == "categoria" || it == "category" }
     val colType = header.indexOfFirst { it == "receita/despesa" || it == "income/expense" || it == "type" }
     val colCur = header.indexOfFirst { it == "currency" || it == "moeda" }
     val fileCurrencies = currenciesFromRows(rows, colCur)
-    if (colAcc < 0 || colCat < 0) throw IllegalArgumentException("Colunas Conta/Categoria não encontradas")
+    if (colAcc < 0 || colCat < 0) throw IllegalArgumentException("Account/Category columns not found")
 
     val accounts = LinkedHashSet<String>()
     val catFreq = LinkedHashMap<String, Int>()
@@ -265,7 +261,7 @@ internal fun importMMStructureFromBytes(context: Context, bytes: ByteArray): MMI
             }
         }
     }
-    if (accounts.isEmpty() && catFreq.isEmpty()) throw IllegalArgumentException("Sem registos de despesa válidos no ficheiro")
+    if (accounts.isEmpty() && catFreq.isEmpty()) throw IllegalArgumentException("No valid expense records in the file")
 
     val orderedCategories = catFreq.entries.sortedByDescending { it.value }.map { it.key }
 

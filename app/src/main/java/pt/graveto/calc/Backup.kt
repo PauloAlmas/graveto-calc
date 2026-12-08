@@ -121,9 +121,9 @@ internal fun buildBackupJson(ctx: Context, appVersion: String): String {
  */
 internal fun parseBackup(text: String): BackupData {
     val root = JSONObject(text)
-    require(root.optString("format") == BACKUP_FORMAT) { "não é um backup do Graveto Calc" }
+    require(root.optString("format") == BACKUP_FORMAT) { "not a Graveto Calc backup" }
     val version = root.optInt("version", -1)
-    require(version in 1..BACKUP_VERSION) { "versão de backup não suportada: $version" }
+    require(version in 1..BACKUP_VERSION) { "unsupported backup version: $version" }
 
     val profiles = ArrayList<CategoryProfile>()
     val profileIds = HashSet<Long>()
@@ -132,8 +132,8 @@ internal fun parseBackup(text: String): BackupData {
         val o = pArr.getJSONObject(i)
         val id = o.getLong("id")
         val nome = o.getString("nome").trim()
-        require(nome.isNotEmpty()) { "perfil sem nome" }
-        require(profileIds.add(id)) { "perfil repetido: $id" }
+        require(nome.isNotEmpty()) { "profile without a name" }
+        require(profileIds.add(id)) { "duplicate profile: $id" }
         profiles.add(CategoryProfile(id, nome, o.optBoolean("isDefault", id == PROFILE_DEFAULT_ID)))
     }
 
@@ -147,10 +147,10 @@ internal fun parseBackup(text: String): BackupData {
     val seen = HashSet<String>()
     for (o in ordered) {
         val pid = o.getLong("profile")
-        require(profileIds.contains(pid)) { "categoria de um perfil que não existe: $pid" }
+        require(profileIds.contains(pid)) { "category of a non-existent profile: $pid" }
         val nome = o.getString("nome").trim()
-        require(nome.isNotEmpty()) { "categoria sem nome" }
-        require(seen.add("$pid|$nome")) { "categoria repetida: $nome" }
+        require(nome.isNotEmpty()) { "category without a name" }
+        require(seen.add("$pid|$nome")) { "duplicate category: $nome" }
         val key = if (o.isNull("iconKey")) null else o.getString("iconKey")
         val icon = (if (key != null) byIconKey[key] else null) ?: remapLegacyIcon(o.getInt("icon"))
         val parent = if (o.isNull("parent")) null else o.getString("parent").trim()
@@ -162,10 +162,10 @@ internal fun parseBackup(text: String): BackupData {
     for (i in 0 until eArr.length()) {
         val o = eArr.getJSONObject(i)
         val valor = o.getDouble("valor")
-        require(!valor.isNaN() && !valor.isInfinite()) { "valor inválido" }
+        require(!valor.isNaN() && !valor.isInfinite()) { "invalid value" }
         val moeda = o.getString("moeda")
         val categoria = o.getString("categoria")
-        require(moeda.isNotEmpty() && categoria.isNotEmpty()) { "registo sem moeda/categoria" }
+        require(moeda.isNotEmpty() && categoria.isNotEmpty()) { "record without currency/category" }
         expenses.add(BackupExpense(
             o.getLong("id"), valor, moeda, categoria, o.getLong("dataHora"), o.optString("nota", ""),
             if (o.isNull("valorEur")) null else o.getDouble("valorEur"),
@@ -257,7 +257,7 @@ private fun MainActivity.readBackupAndConfirm(uri: Uri) {
     val data: BackupData = try {
         val input = contentResolver.openInputStream(uri) ?: throw IOException("sem origem")
         val text = input.bufferedReader(Charsets.UTF_8).use { it.readText() }
-        require(text.length < 80_000_000) { "ficheiro demasiado grande" }
+        require(text.length < 80_000_000) { "file too large" }
         parseBackup(text)
     } catch (e: Exception) {
         toast(t(R.string.backup_invalid), 5500)

@@ -1,7 +1,5 @@
 GRAVETO CALC - VERSAO ATUAL
-versionName: 0.1.63
-versionCode: 91
-Data desta versao: 2026-12-07
-Nome interno: vc91 (aviso de moedas em falta no Money Manager: le CURRENCY do backup .sqlite; hora em Detalhes mantida)
-Fonte da verdade: app/build.gradle.kts (versionCode/versionName)
-Ramo de trabalho: main (sem ramificacoes)
+versionName: 0.1.64
+versionCode: 92
+Data desta versao: 2026-12-09
+Nome interno: vc92 (moedas por defeito USD,EUR,GBP,JPY,CNY; idioma por defeito ingles; values-pt reescrito e alinhado com EN - 286 chaves, sem textos em falta nem misturados; strings hardcoded passadas para recursos; mojibake corrigido; removidos ficheiros .bak, imports sem uso, strings mortas e 2 drawables sem uso; mensagens de excecao em ingles)
