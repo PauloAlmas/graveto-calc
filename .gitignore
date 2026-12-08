@@ -6,3 +6,9 @@ local.properties
 # Chaves NUNCA no git (Paulo, 19 Nov 2026)
 *.keystore
 keystore.properties
+
+# Artefactos de depuracao local
+*.log
+ui*_dump*.xml
+test_output*.txt
+null
