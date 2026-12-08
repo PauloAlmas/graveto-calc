@@ -1,5 +1,5 @@
 GRAVETO CALC - VERSAO ATUAL
-versionName: 0.1.66
-versionCode: 94
+versionName: 0.9.0-beta.1
+versionCode: 100
 Data desta versao: 2026-12-09
-Nome interno: vc94 (nome visivel da app: EN "One-Tap Travel Expense Log", PT "Despesas de Viagem num Toque"; mesma chave debug fixa da 0.1.65; sem outras alteracoes)
+Nome interno: vc100 (primeira build para a Play Store: targetSdk 36, assinatura release com chave de upload fora do git; versionCode salta de 94 para 100 para ficar acima das builds internas; nome visivel da app mantem-se EN "One-Tap Travel Expense Log" / PT "Despesas de Viagem num Toque"; mesma chave debug fixa desde a 0.1.65; sem alteracao de comportamento da app)

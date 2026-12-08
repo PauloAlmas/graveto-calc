@@ -1,0 +1,12 @@
+GRAVETO CALC 0.9.0-beta.1 (vc100) - 2026-12-09
+
+- Primeira versao destinada a Play Store (faixa beta).
+- compileSdk/targetSdk 34 -> 36 (exigencia da Play para apps novas desde 31 Ago 2026).
+  Sem alteracao de comportamento da app; a verificar no aparelho:
+  edge-to-edge (Android 15+), servico em 1. plano "specialUse" (janela flutuante)
+  e pedido de permissao de notificacoes em runtime.
+- Assinatura: release passa a usar chave de UPLOAD propria (upload-keystore.properties,
+  fora do git; copias na pasta Chaves do Drive almasadventures e no Degoo).
+  A chave debug fixa (debug.keystore + keystore.properties) mantem-se para builds debug.
+- versionCode salta de 94 para 100 (fica acima das builds internas 0.1.x).
+- Sem outras alteracoes.

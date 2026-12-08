@@ -6,3 +6,4 @@ local.properties
 # Chaves NUNCA no git (Paulo, 19 Nov 2026)
 *.keystore
 keystore.properties
+upload-keystore.properties

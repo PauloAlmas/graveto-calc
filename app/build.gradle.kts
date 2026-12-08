@@ -12,22 +12,27 @@ val ks = Properties().apply {
 
 android {
     namespace = "pt.graveto.calc"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "pt.graveto.calc"
         minSdk = 24
-        targetSdk = 34
-        versionCode = 94
-        versionName = "0.1.66"
+        targetSdk = 36
+        versionCode = 100
+        versionName = "0.9.0-beta.1"
     }
 
     signingConfigs {
-        if (ksFile.exists()) create("release") {
-            storeFile = file(ks.getProperty("storeFile"))
-            storePassword = ks.getProperty("storePassword")
-            keyAlias = ks.getProperty("keyAlias")
-            keyPassword = ks.getProperty("keyPassword")
+        // Chave de UPLOAD da Play Store (fora do git): upload-keystore.properties na raiz.
+        val upFile = rootProject.file("upload-keystore.properties")
+        if (upFile.exists()) {
+            val up = Properties().apply { upFile.inputStream().use { load(it) } }
+            create("release") {
+                storeFile = rootProject.file(up.getProperty("storeFile"))
+                storePassword = up.getProperty("storePassword")
+                keyAlias = up.getProperty("keyAlias")
+                keyPassword = up.getProperty("keyPassword")
+            }
         }
         // Chave debug FIXA do Calc (Paulo, 9 Dez 2026: "mesma chave debug sempre").
         // debug.keystore e keystore.properties ficam FORA do git: copias na pasta
@@ -45,7 +50,7 @@ android {
             applicationIdSuffix = ".debug"
         }
         release {
-            if (ksFile.exists()) signingConfig = signingConfigs.getByName("release")
+            if (rootProject.file("upload-keystore.properties").exists()) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
         }
     }
