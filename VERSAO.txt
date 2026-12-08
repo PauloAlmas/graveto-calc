@@ -2,4 +2,4 @@ GRAVETO CALC - VERSAO ATUAL
 versionName: 0.1.65
 versionCode: 93
 Data desta versao: 2026-12-09
-Nome interno: vc93 (chave debug fixa: debug.keystore + keystore.properties fora do git, guardados na pasta Chaves do Drive almasadventures e no Degoo; build falha se a keystore faltar; sem alteracao de comportamento)
+Nome interno: vc93 (chave debug fixa: debug.keystore + keystore.properties fora do git, fora do git, no cofre privado do autor; build falha se a keystore faltar; sem alteracao de comportamento)
