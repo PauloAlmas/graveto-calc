@@ -6,9 +6,9 @@ import android.database.sqlite.SQLiteDatabase
 import java.io.File
 import java.util.Locale
 
-/** Moedas que o Money Manager do Paulo aceita (tabela CURRENCY, IS_DEL=0), guardadas
- *  em SharedPreferences "graveto" -> mm_supported_currencies, texto "BRL,CNY,EUR".
- *  Vazio = desconhecido (nao se avisa). Funcoes de Context nao usam toast(). */
+/** Currencies that Paulo's Money Manager accepts (CURRENCY table, IS_DEL=0), stored
+ *  in SharedPreferences "graveto" -> mm_supported_currencies as text "BRL,CNY,EUR".
+ *  Empty = unknown (no warning is shown). Context functions do not use toast(). */
 internal const val PREF_MM_CURRENCIES = "mm_supported_currencies"
 
 private val ISO_RE = Regex("^[A-Z]{3}$")
@@ -34,7 +34,7 @@ internal fun saveMmSupportedCurrencies(ctx: Context, codes: Collection<String>) 
         .apply()
 }
 
-/** Moedas da coluna Currency/Moeda de um ficheiro tabular (colCur < 0 = nao existe). */
+/** Currencies from the Currency/Moeda column of a tabular file (colCur < 0 = no such column). */
 internal fun currenciesFromRows(rows: List<List<String>>, colCur: Int): Set<String> {
     val out = java.util.TreeSet<String>()
     if (colCur < 0) return out
@@ -45,8 +45,8 @@ internal fun currenciesFromRows(rows: List<List<String>>, colCur: Int): Set<Stri
     return out
 }
 
-/** Moedas usadas nos registos que saem na coluna Currency do export (mesma regra do buildCsv:
- *  valorEur != null e moeda != EUR) e que NAO estao em [supported]. Ordenadas. */
+/** Currencies used in the records written to the export's Currency column (same rule as buildCsv:
+ *  valorEur != null and moeda != EUR) that are NOT in [supported]. Sorted. */
 internal fun missingMmCurrencies(rows: List<ExpenseRow>, supported: Set<String>): List<String> {
     if (supported.isEmpty()) return emptyList()
     val used = java.util.TreeSet<String>()
@@ -63,8 +63,8 @@ internal fun isSqliteBytes(b: ByteArray): Boolean {
     return true
 }
 
-/** Le ISO das linhas IS_DEL=0 da tabela CURRENCY. Nomes das colunas descobertos com
- *  PRAGMA table_info (o Money Manager usa ISO e IS_DEL; aceita variantes). */
+/** Reads the ISO codes of the IS_DEL=0 rows of the CURRENCY table. Column names discovered with
+ *  PRAGMA table_info (Money Manager uses ISO and IS_DEL; variants are accepted). */
 internal fun readCurrencyTable(db: SQLiteDatabase): Set<String> {
     val cols = ArrayList<String>()
     db.rawQuery("PRAGMA table_info(CURRENCY)", null).use {
@@ -92,7 +92,7 @@ internal fun readCurrencyTable(db: SQLiteDatabase): Set<String> {
     return out
 }
 
-/** Abre os bytes de um backup .sqlite numa copia temporaria (so leitura) e devolve as moedas. */
+/** Opens the bytes of a .sqlite backup in a temporary (read-only) copy and returns the currencies. */
 internal fun readMmCurrenciesFromSqlite(ctx: Context, bytes: ByteArray): Set<String> {
     val tmp = File.createTempFile("mm_backup_", ".sqlite", ctx.cacheDir)
     var db: SQLiteDatabase? = null
@@ -106,7 +106,7 @@ internal fun readMmCurrenciesFromSqlite(ctx: Context, bytes: ByteArray): Set<Str
     }
 }
 
-/** Aviso antes de exportar. Chama [onExport] ja, se nada falta, ou depois de "Exportar mesmo assim". */
+/** Pre-export warning. Calls [onExport] right away if nothing is missing, or after "Export anyway". */
 internal fun MainActivity.exportWithCurrencyCheck(onExport: () -> Unit) {
     val supported = loadMmSupportedCurrencies(this)
     val missing = if (supported.isEmpty()) emptyList() else missingMmCurrencies(listExpenses(this), supported)

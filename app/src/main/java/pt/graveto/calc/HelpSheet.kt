@@ -5,20 +5,20 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * HelpSheet — «?» da barra superior: folha (padrão Ui.kt) que explica as funções da app.
- * Texto 100% em strings PT/EN (help_*); cada secção = título azul + parágrafo.
+ * HelpSheet - the top bar "?": sheet (Ui.kt standard) explaining the app functions.
+ * Text 100% in PT/EN strings (help_*); each section = blue title + paragraph.
  */
 internal fun MainActivity.showHelpSheet() {
     val sections = listOf(
-        R.string.help_s1_t to R.string.help_s1_b,   // registar
-        R.string.help_s2_t to R.string.help_s2_b,   // lápis / nota
-        R.string.help_s3_t to R.string.help_s3_b,   // moedas e gestos
-        R.string.help_s4_t to R.string.help_s4_b,   // modo viagem
-        R.string.help_s5_t to R.string.help_s5_b,   // histórico
-        R.string.help_s6_t to R.string.help_s6_b,   // categorias
-        R.string.help_s7_t to R.string.help_s7_b,   // taxas
-        R.string.help_s8_t to R.string.help_s8_b,   // janela flutuante
-        R.string.help_s9_t to R.string.help_s9_b    // perfis e subcategorias
+        R.string.help_s1_t to R.string.help_s1_b,   // recording
+        R.string.help_s2_t to R.string.help_s2_b,   // pencil / note
+        R.string.help_s3_t to R.string.help_s3_b,   // currencies and gestures
+        R.string.help_s4_t to R.string.help_s4_b,   // travel mode
+        R.string.help_s5_t to R.string.help_s5_b,   // history
+        R.string.help_s6_t to R.string.help_s6_b,   // categories
+        R.string.help_s7_t to R.string.help_s7_b,   // rates
+        R.string.help_s8_t to R.string.help_s8_b,   // floating window
+        R.string.help_s9_t to R.string.help_s9_b    // profiles and subcategories
     )
     dialogSheet(t(R.string.help_title)) { wrap ->
         sections.forEach { (titleRes, bodyRes) ->

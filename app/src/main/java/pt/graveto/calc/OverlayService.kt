@@ -32,32 +32,32 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * OverlayService — «Quick Add»: janela FLUTUANTE por cima de outras apps (08-11).
+ * OverlayService - "Quick Add": FLOATING window over other apps (08-11).
  *
- * - Foreground Service (tipo specialUse, notificação com ação «Fechar») + permissão
- *   SYSTEM_ALERT_WINDOW («Sobrepor a outras apps»), pedida em Definições.
- * - Painel compacto arrastável: 2 moedas (do país e a nossa — as do modo viagem), teclado
- *   numérico próprio (NÃO usa o teclado do sistema: janelas flutuantes não-focáveis não
- *   recebem IME de forma fiável), e as 4 categorias MAIS USADAS. Tocar numa categoria grava
- *   a despesa na MESMA base da app (insertExpense) e limpa o valor.
- * - «–» recolhe para uma bolha arrastável (toque = expande); «✕» ou a notificação fecham.
- * - Lê taxas/moedas/categorias da base e das preferências da app — não depende de a
- *   MainActivity estar aberta. Sem dependências externas; tudo desenhado em código.
+ * - Foreground Service (specialUse type, notification with a "Close" action) + the
+ *   SYSTEM_ALERT_WINDOW permission ("Draw over other apps"), requested in Settings.
+ * - Compact draggable panel: 2 currencies (the country's and the home one - the travel mode
+ *   pair), its own numeric keypad (it does NOT use the system keyboard: non-focusable floating
+ *   windows do not reliably receive the IME), and the 4 MOST USED categories. Tapping a category saves
+ *   the expense to the SAME database as the app (insertExpense) and clears the amount.
+ * - "-" collapses to a draggable bubble (tap = expand); "X" or the notification closes it.
+ * - Reads rates/currencies/categories from the database and the app preferences - it does not
+ *   depend on MainActivity being open. No external dependencies; everything drawn in code.
  */
 class OverlayService : Service() {
 
     companion object {
         @Volatile var running = false
-        /** O arranque automático ao abrir a app já foi tentado neste processo (evita avisos em ciclo). */
+        /** The auto-start on app open was already attempted in this process (avoids warning loops). */
         @Volatile var autoTried = false
         const val ACTION_STOP = "pt.graveto.calc.action.STOP_OVERLAY"
-        /** «Expandir»: valor (número com ponto decimal) e moeda entregues à app principal. */
+        /** "Expand": value (number with a decimal point) and currency handed to the main app. */
         const val EXTRA_AMOUNT = "pt.graveto.calc.extra.AMOUNT"
         const val EXTRA_CODE = "pt.graveto.calc.extra.CODE"
         private const val CHANNEL = "quick_add"
         private const val NOTIF_ID = 4101
 
-        /** Permissão «sobrepor a outras apps» concedida? (abaixo de API 23 é implícita) */
+        /** "Draw over other apps" permission granted? (implicit below API 23) */
         fun canDraw(ctx: Context): Boolean = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(ctx)
 
         fun start(ctx: Context) {
@@ -77,29 +77,29 @@ class OverlayService : Service() {
 
     private val rates = HashMap<String, Double>()
     private val customSyms = HashSet<String>()
-    private var codes = arrayOf("THB", "EUR")        // [moeda do país, a nossa]
-    private var active = 0                           // linha onde se escreve
-    private var buf = ""                             // «12,5»
-    private var cats: List<CatDef> = emptyList()        // categorias PRINCIPAIS (a barra da janela)
-    private var allCats: List<CatDef> = emptyList()     // todas (principais + subcategorias) do perfil ativo
-    private var subPopup: View? = null                  // popup das subcategorias (2.ª janela flutuante)
+    private var codes = arrayOf("THB", "EUR")        // [country currency, home one]
+    private var active = 0                           // row being typed on
+    private var buf = ""                             // "12,5"
+    private var cats: List<CatDef> = emptyList()        // MAIN categories (the window bar)
+    private var allCats: List<CatDef> = emptyList()     // all (main + subcategories) of the active profile
+    private var subPopup: View? = null                  // subcategory popup (2nd floating window)
     private val amountViews = ArrayList<TextView>()
     private val rowBoxes = ArrayList<LinearLayout>()
     private var statusView: TextView? = null
     private var lastSaveAt = 0L
-    private var sizeIdx = 1                          // 0 = Pequeno · 1 = Médio · 2 = Grande
-    private val keyViews = ArrayList<TextView>()     // teclas e linhas: a animação de tamanho altera-lhes a altura
+    private var sizeIdx = 1                          // 0 = Small / 1 = Medium / 2 = Large
+    private val keyViews = ArrayList<TextView>()     // keys and rows: the size animation changes their height
     private var sizeButton: TextView? = null
     private var sizeAnim: ValueAnimator? = null
 
-    // ------------------------------------------------------------ ciclo de vida
+    // ------------------------------------------------------------ lifecycle
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
         wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        startAsForeground()                          // 1.º: obrigatório poucos segundos após startForegroundService
-        try { loadData() } catch (e: Exception) { Log.e("OverlayService", "loadData falhou", e) }   // nunca fechar a app por dados em mau estado
+        startAsForeground()                          // 1st: mandatory a few seconds after startForegroundService
+        try { loadData() } catch (e: Exception) { Log.e("OverlayService", "loadData failed", e) }   // never close the app over bad-state data
         val prefs = getSharedPreferences("graveto", Context.MODE_PRIVATE)
         sizeIdx = prefs.getInt("overlaySize", 1).coerceIn(0, 2)
         panelLp = newParams(widthFor(sizeIdx))
@@ -112,9 +112,9 @@ class OverlayService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) { stopByUser(); return START_NOT_STICKY }
-        // arranque repetido com a janela já ligada (ex.: tocar outra vez no menu): garante que está visível
+        // repeated start with the window already on (e.g. tapping the menu again): ensures it is visible
         if (running && panel == null && bubble == null) showPanel()
-        return START_NOT_STICKY                      // não renasce sozinho: só abre por ação do utilizador
+        return START_NOT_STICKY                      // does not respawn on its own: only opens by user action
     }
 
     override fun onDestroy() {
@@ -127,14 +127,14 @@ class OverlayService : Service() {
         super.onDestroy()
     }
 
-    /** Fecho pedido pelo utilizador (✕ ou «Fechar» na notificação): também desliga o «quero a janela». */
+    /** Close requested by the user (X or "Close" in the notification): also turns off the "want the window" flag. */
     private fun stopByUser() {
         dismissSubPopup()
         getSharedPreferences("graveto", Context.MODE_PRIVATE).edit().putBoolean("overlayWanted", false).apply()
         stopSelf()
     }
 
-    // ------------------------------------------------------------ notificação (obrigatória)
+    // ------------------------------------------------------------ notification (mandatory)
     private fun startAsForeground() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) {
@@ -156,7 +156,7 @@ class OverlayService : Service() {
         else startForeground(NOTIF_ID, n)
     }
 
-    // ------------------------------------------------------------ dados
+    // ------------------------------------------------------------ data
     private fun loadData() {
         val prefs = getSharedPreferences("graveto", Context.MODE_PRIVATE)
         rates.clear(); customSyms.clear()
@@ -174,7 +174,7 @@ class OverlayService : Service() {
             val base = rates[o.getString("b")]
             if (base != null) rates[o.getString("s")] = base * o.getDouble("r")
         }
-        // Par de moedas: o do modo viagem [país, nossa]; sem ele, a 1.ª não-EUR da lista + EUR.
+        // Currency pair: the travel mode one [country, home]; without it, the 1st non-EUR of the list + EUR.
         val travel = prefs.getString("travelList", "")!!.split(",").filter { it.isNotBlank() }
         if (travel.size == 2) {
             val homeIdx = prefs.getInt("travelHomeIdx", 1).coerceIn(0, 1)
@@ -183,7 +183,7 @@ class OverlayService : Service() {
             val normal = prefs.getString("sel", "USD,EUR,GBP,JPY,CNY")!!.split(",").filter { it.isNotBlank() }
             codes = arrayOf(normal.firstOrNull { it != "EUR" } ?: "USD", "EUR")
         }
-        // Categorias PRINCIPAIS do perfil ativo: as mais usadas primeiro, depois as restantes (a barra desliza).
+        // MAIN categories of the active profile: most used first, then the rest (the bar scrolls).
         allCats = loadCategoriesFromDb(this)
         val tops = topLevelCats(allCats)
         val ordered = ArrayList<CatDef>()
@@ -209,7 +209,7 @@ class OverlayService : Service() {
         return String(Character.toChars(a)) + String(Character.toChars(b))
     }
 
-    // ------------------------------------------------------------ janelas
+    // ------------------------------------------------------------ windows
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
     private fun overlayType(): Int =
@@ -232,7 +232,7 @@ class OverlayService : Service() {
 
     private fun removeQuietly(v: View?) {
         if (v == null) return
-        try { wm.removeView(v) } catch (e: Exception) { /* já removida */ }
+        try { wm.removeView(v) } catch (e: Exception) { /* already removed */ }
     }
 
     private fun savePos(lp: WindowManager.LayoutParams) {
@@ -254,9 +254,9 @@ class OverlayService : Service() {
                     val dx = (ev.rawX - downX).toInt(); val dy = (ev.rawY - downY).toInt()
                     if (!moved && (Math.abs(dx) > dp(4) || Math.abs(dy) > dp(4))) moved = true
                     if (moved) {
-                        dismissSubPopup()                      // o popup não acompanha a janela: fecha ao arrastar
+                        dismissSubPopup()                      // the popup does not follow the window: closes on drag
                         lp.x = startX + dx; lp.y = startY + dy
-                        try { wm.updateViewLayout(target, lp) } catch (e: Exception) { /* janela já removida */ }
+                        try { wm.updateViewLayout(target, lp) } catch (e: Exception) { /* window already removed */ }
                     }
                     true
                 }
@@ -277,7 +277,7 @@ class OverlayService : Service() {
         try {
             wm.addView(v, panelLp)
         } catch (e: Exception) {
-            // BadTokenException = sem permissão «Sobrepor a outras apps»: dizer porquê, nunca falhar em silêncio
+            // BadTokenException = missing "Draw over other apps" permission: say why, never fail silently
             Log.e("OverlayService", "addView falhou", e)
             Toast.makeText(this, getString(R.string.overlay_failed), Toast.LENGTH_LONG).show()
             stopSelf(); return
@@ -297,7 +297,7 @@ class OverlayService : Service() {
             minWidth = dp(52); minHeight = dp(52)
         }
         bubble = b
-        attachDrag(b, b, bubbleLp) { showPanel() }   // toque = expandir
+        attachDrag(b, b, bubbleLp) { showPanel() }   // tap = expand
         try {
             wm.addView(b, bubbleLp)
         } catch (e: Exception) {
@@ -307,7 +307,7 @@ class OverlayService : Service() {
         }
     }
 
-    // ------------------------------------------------------------ tamanhos (Pequeno · Médio · Grande)
+    // ------------------------------------------------------------ sizes (Small / Medium / Large)
     private fun widthFor(i: Int): Int = dp(intArrayOf(236, 300, 344)[i.coerceIn(0, 2)])
     private fun keyHeightFor(i: Int): Int = dp(intArrayOf(30, 38, 48)[i.coerceIn(0, 2)])
     private fun rowHeightFor(i: Int): Int = dp(intArrayOf(36, 44, 52)[i.coerceIn(0, 2)])
@@ -316,8 +316,8 @@ class OverlayService : Service() {
 
     private fun sizeName(i: Int): String = getString(intArrayOf(R.string.overlay_size_small, R.string.overlay_size_medium, R.string.overlay_size_large)[i.coerceIn(0, 2)])
 
-    /** Alterna entre os 3 tamanhos com animação suave: largura da janela (WindowManager.LayoutParams)
-     * e altura das teclas/linhas interpoladas ao mesmo tempo; o tamanho fica guardado. */
+    /** Cycles the 3 sizes with a smooth animation: window width (WindowManager.LayoutParams)
+     * and key/row heights interpolated at the same time; the size is persisted. */
     private fun cycleSize() {
         dismissSubPopup()
         val target = (sizeIdx + 1) % 3
@@ -347,16 +347,16 @@ class OverlayService : Service() {
                     row.layoutParams = lp
                 }
                 val p = panel
-                if (p != null) { try { wm.updateViewLayout(p, panelLp) } catch (e: Exception) { /* janela já removida */ } }
+                if (p != null) { try { wm.updateViewLayout(p, panelLp) } catch (e: Exception) { /* window already removed */ } }
             }
             start()
         }
     }
 
-    // ------------------------------------------------------------ saídas para a app principal
-    /** Traz a app principal para a frente (opcionalmente com o valor da calculadora). Chamado ENQUANTO
-     * a janela flutuante ainda está visível: é isso que permite ao Android abrir a atividade a partir
-     * de um serviço (exceção da permissão «Sobrepor a outras apps»). */
+    // ------------------------------------------------------------ handoffs to the main app
+    /** Brings the main app to the front (optionally with the calculator amount). Called WHILE
+     * the floating window is still visible: that is what lets Android open the activity from
+     * a service (the "Draw over other apps" permission exception). */
     private fun openMainApp(amount: String?, code: String?) {
         val i = Intent(this, MainActivity::class.java).addFlags(
             Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -384,7 +384,7 @@ class OverlayService : Service() {
             elevation = dp(10).toFloat()
         }
         keyViews.clear()
-        // Cabeçalho: arrastar · [tamanho P/M/G] · [↗ expandir] · [– recolher] · [✕ fechar]
+        // Header: drag / [S/M/L size] / [expand] / [collapse] / [close]
         val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val status = TextView(this).apply {
             text = getString(R.string.overlay_title); textSize = 12f; setTextColor(0xB3FFFFFF.toInt())
@@ -406,7 +406,7 @@ class OverlayService : Service() {
         box.addView(head, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(34)))
         attachDrag(status, box, panelLp, null)
 
-        // Duas moedas: tocar escolhe onde se escreve; a outra mostra o valor convertido
+        // Two currencies: tapping picks where to type; the other shows the converted amount
         amountViews.clear(); rowBoxes.clear()
         for (k in 0..1) {
             val row = LinearLayout(this).apply {
@@ -428,7 +428,7 @@ class OverlayService : Service() {
             box.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, rowHeightFor(sizeIdx)).apply { topMargin = dp(4) })
         }
 
-        // Teclado numérico compacto 3x4
+        // Compact 3x4 numeric keypad
         val keys = listOf("7", "8", "9", "4", "5", "6", "1", "2", "3", ",", "0", "⌫")
         for (r in 0 until 4) {
             val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -448,7 +448,7 @@ class OverlayService : Service() {
             })
         }
 
-        // Categorias principais do perfil ativo: barra com SCROLL HORIZONTAL (mais usadas primeiro)
+        // Main categories of the active profile: HORIZONTAL SCROLL bar (most used first)
         val catRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         for (cat in cats) {
             val cell = LinearLayout(this).apply {
@@ -478,7 +478,7 @@ class OverlayService : Service() {
         return box
     }
 
-    // ------------------------------------------------------------ subcategorias (popup)
+    // ------------------------------------------------------------ subcategories (popup)
     /** Categoria SEM subcategorias grava logo; COM subcategorias abre o popup (como na app principal). */
     private fun onCategoryTap(cat: CatDef, anchor: View) {
         if (childrenOf(allCats, cat.nome).isEmpty()) { dismissSubPopup(); save(cat) } else showSubPopup(cat, anchor)
@@ -490,9 +490,9 @@ class OverlayService : Service() {
     }
 
     /**
-     * Popup (2.ª janela flutuante, por baixo da janela principal — ou por cima se não couber) com
-     * [Gravar Geral] (grava na categoria principal) e a lista das subcategorias. Escolher grava e
-     * fecha; tocar fora também fecha (FLAG_WATCH_OUTSIDE_TOUCH).
+     * Popup (2nd floating window, below the main window - or above if it does not fit) with
+     * [Save General] (saves to the main category) and the subcategory list. Picking saves and
+     * closes; tapping outside also closes (FLAG_WATCH_OUTSIDE_TOUCH).
      */
     private fun showSubPopup(cat: CatDef, anchor: View) {
         dismissSubPopup()
@@ -515,7 +515,7 @@ class OverlayService : Service() {
             textSize = 14f; setTextColor(Color.WHITE); setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER
             background = rounded(0xFF34C759.toInt(), 18)
             setPadding(dp(14), dp(10), dp(14), dp(10))
-            setOnClickListener { dismissSubPopup(); save(cat) }          // «Gravar Geral» = na principal
+            setOnClickListener { dismissSubPopup(); save(cat) }          // "Save General" = to the main category
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         subs.forEach { sub ->
@@ -535,7 +535,7 @@ class OverlayService : Service() {
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             list.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)))
         }
-        // lista rolável com altura máxima (≈ 4 subcategorias visíveis)
+        // scrollable list with a max height (about 4 subcategories visible)
         val listH = minOf(subs.size * dp(44), dp(176))
         box.addView(android.widget.ScrollView(this).apply { addView(list) },
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, listH).apply { topMargin = dp(6) })
@@ -549,7 +549,7 @@ class OverlayService : Service() {
                 WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
             PixelFormat.TRANSLUCENT)
         lp.gravity = Gravity.TOP or Gravity.START
-        // posição: centrado sobre a janela principal; por baixo dela se couber, senão por cima
+        // position: centered over the main window; below it if it fits, otherwise above
         box.measure(View.MeasureSpec.makeMeasureSpec(popupW, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
         val popupH = box.measuredHeight
@@ -564,11 +564,11 @@ class OverlayService : Service() {
             subPopup = box
         } catch (e: Exception) {
             Log.e("OverlayService", "popup de subcategorias falhou", e)
-            save(cat)                                 // nunca perder o toque: grava na principal
+            save(cat)                                 // never lose the tap: saves to the main currency
         }
     }
 
-    // ------------------------------------------------------------ lógica
+    // ------------------------------------------------------------ logic
     private fun amount(): Double? = buf.replace(',', '.').toDoubleOrNull()
 
     private fun onKey(k: String) {
@@ -577,8 +577,8 @@ class OverlayService : Service() {
             "," -> { if (!buf.contains(",")) buf = if (buf.isEmpty()) "0," else "$buf," }
             else -> {
                 val dec = buf.indexOf(',')
-                if (dec >= 0) { if (buf.length - dec - 1 < 2) buf += k }      // máx. 2 casas decimais
-                else if (buf == "0") buf = k                                  // sem zeros à esquerda
+                if (dec >= 0) { if (buf.length - dec - 1 < 2) buf += k }      // max 2 decimal places
+                else if (buf == "0") buf = k                                  // no leading zeros
                 else if (buf.length < 9) buf += k
             }
         }
@@ -612,7 +612,7 @@ class OverlayService : Service() {
 
     private fun save(cat: CatDef) {
         val now = System.currentTimeMillis()
-        if (now - lastSaveAt < 400) return                       // debounce: toque duplo acidental
+        if (now - lastSaveAt < 400) return                       // debounce: accidental double tap
         val v = amount()
         if (v == null || v == 0.0) { flash(getString(R.string.enter_amount_first), false); return }
         val code = codes[active]

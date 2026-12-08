@@ -14,11 +14,11 @@ import java.text.SimpleDateFormat
 import java.util.*
 
 /**
- * CalculatorScreen — o ecrã principal.
+ * CalculatorScreen - the main screen.
  *
- * Monta o ecrã (barra de título, separadores Conversor/Taxas, lista + teclado),
- * os gestos auxiliares (gaveta de troca de moeda), os diálogos e o menu «Mais»,
- * a partilha de resultados e o pulso do aro da linha selecionada.
+ * Builds the screen (title bar, Converter/Rates tabs, list + keypad),
+ * the auxiliary gestures (currency-swap drawer), the dialogs and the "More" menu,
+ * result sharing and the pulsing ring of the selected row.
  */
 
 internal fun MainActivity.share() {
@@ -79,7 +79,7 @@ internal fun MainActivity.share() {
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         intent.clipData=android.content.ClipData.newUri(contentResolver,t(R.string.ui_079),uri)
         startActivity(Intent.createChooser(intent,t(R.string.ui_078)))
-    } catch(e: Exception) { toast(t(R.string.ui_081) + " [" + e.javaClass.simpleName + "]") }   // 06-11: diagnóstico visível no aparelho do Paulo
+    } catch(e: Exception) { toast(t(R.string.ui_081) + " [" + e.javaClass.simpleName + "]") }   // 06-11: visible diagnostics on Paulo's device
 }
 
 internal fun MainActivity.hideAmountKeyboard() {
@@ -92,13 +92,13 @@ internal fun MainActivity.hideAmountKeyboard() {
 internal fun MainActivity.buildUi() {
     val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xFF22254A.toInt()) }
 
-    // TopBar (vc59, Paulo 05-11-2026 21:30:30): ≡ esquerda ABRE O NAVIGATION
-    // DRAWER, «Graveto Calc» centrado, 2 ícones 24dp à direita — ⇄ Conversor,
-    // % Taxas. O ⋮ «Mais» SAI daqui por ordem expressa do pedido do drawer
-    // (exceção nova ao lock anterior da topbar): as suas opções vivem agora no
-    // menu lateral (Definições/Acerca) SEM perda de funções — ver NavDrawer.kt.
-    // Ícones DESENHADOS em código (classe TopIcon) — SEM recursos novos, para os
-    // IDs estáveis dos vectores guardados na base (categories.icon) não mudarem.
+    // TopBar (vc59, Paulo 05-11-2026 21:30:30): left hamburger OPENS THE NAVIGATION
+    // DRAWER, "Graveto Calc" centered, 2 24dp icons on the right - swap Converter,
+    // % Rates. The "More" overflow LEAVES here by express order of the drawer request
+    // (a new exception to the previous topbar lock): its options now live in the
+    // side menu (Settings/About) WITHOUT loss of functions - see NavDrawer.kt.
+    // Icons DRAWN in code (TopIcon class) - NO new resources, so the stable
+    // IDs of the vectors stored in the database (categories.icon) do not change.
     val bar = FrameLayout(this).apply { setBackgroundColor(0xFF3F93E3.toInt()) }
     val hamb = TopIcon(this, TopIcon.Kind.MENU).apply {
         contentDescription = "Menu"
@@ -109,11 +109,11 @@ internal fun MainActivity.buildUi() {
         text = "Graveto Calc"; textSize = 18f; setTextColor(Color.WHITE)
         setTypeface(typeface, android.graphics.Typeface.BOLD); gravity = Gravity.CENTER; setSingleLine()
     }
-    // 08-11: 4 ícones à direita (? ✈ partilhar %) de 38dp = 152dp + margem: o título centra-se no espaço livre
+    // 08-11: 4 icons on the right (? plane share %) at 38dp = 152dp + margin: the title centers in the free space
     bar.addView(title, FrameLayout.LayoutParams(MP, MP).apply { setMargins(dp(52), 0, dp(198), 0) })
     val right = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-    // 07-11: no Conversor este botão é o ✈ «Modo viagem» (toque = liga/desliga, toque
-    // longo = definições); nas Taxas passa a ⇄ e volta ao Conversor (refreshTravelIcon).
+    // 07-11: in the Converter this button is the plane "Travel mode" (tap = on/off, long
+    // press = settings); in Rates it becomes the swap icon and returns to the Converter (refreshTravelIcon).
     tabConv = TopIcon(this, TopIcon.Kind.PLANE).apply {
         contentDescription = t(R.string.travel_mode)
         setOnClickListener {
@@ -131,20 +131,20 @@ internal fun MainActivity.buildUi() {
         contentDescription = t(R.string.ui_031)
         setOnClickListener { if (haptic) it.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); share() }
     }
-    // Modo Mercado (balcão): ícone de loja ao lado do ✈ — abre com a moeda selecionada (MarketMode.kt)
+    // Market Mode (counter): shop icon next to the plane - opens with the selected currency (MarketMode.kt)
     val marketButton = TopIcon(this, TopIcon.Kind.STORE).apply {
         contentDescription = t(R.string.market_title)
         setOnClickListener { if (haptic) it.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); openMarketMode() }
     }
-    // 08-11: «?» Ajuda — folha com a explicação das funções (HelpSheet.kt)
+    // 08-11: "?" Help - sheet explaining the functions (HelpSheet.kt)
     val helpButton = TopIcon(this, TopIcon.Kind.HELP).apply {
         contentDescription = t(R.string.help_title)
         setOnClickListener { if (haptic) it.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); showHelpSheet() }
     }
-    // alvo de toque 38x44dp nos quatro (06-11: 44dp; passou a 38 para caber o «?» sem apertar o título)
+    // 38x44dp tap target on all four (06-11: 44dp; became 38 to fit the "?" without squeezing the title)
     listOf<View>(helpButton, tabConv, marketButton, shareButton, tabRates).forEach { right.addView(it, LinearLayout.LayoutParams(dp(38), dp(44))) }
     bar.addView(right, FrameLayout.LayoutParams(WC, WC, Gravity.END or Gravity.CENTER_VERTICAL).apply { marginEnd = dp(4) })
-    root.addView(bar, LinearLayout.LayoutParams(MP, dp(56)))   // altura FIXA 56dp (Paulo 17:36:12)
+    root.addView(bar, LinearLayout.LayoutParams(MP, dp(56)))   // FIXED 56dp height (Paulo 17:36:12)
 
     val content = FrameLayout(this)
     contentBox = content
@@ -153,11 +153,11 @@ internal fun MainActivity.buildUi() {
     convView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     rowsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     convView.addView(rowsBox, LinearLayout.LayoutParams(MP, 0, 55f))
-    // Área da calculadora: alocação EXTERNA 55/45 INTACTA (contrato da base 0.1.25/018).
-    // vc36: geometria SÓ INTERIOR ao calcArea por regras escritas de Paulo 15:11
-    // (barra dp45 com ícones dp37, grelha 4×5 no KeypadComponent).
+    // Calculator area: EXTERNAL 55/45 allocation INTACT (0.1.25/018 base contract).
+    // vc36: geometry ONLY INSIDE calcArea per Paulo's written 15:11 rules
+    // (dp45 bar with dp37 icons, 4x5 grid in KeypadComponent).
     val calcArea = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-    calcArea.addView(buildInfoRow(), LinearLayout.LayoutParams(MP, dp(22)))   // perfil ativo + «Hoje: x EUR»
+    calcArea.addView(buildInfoRow(), LinearLayout.LayoutParams(MP, dp(22)))   // active profile + "Today: x EUR"
     calcArea.addView(buildActionBar(), LinearLayout.LayoutParams(MP, dp(45)))
     calcArea.addView(buildKeypad(), LinearLayout.LayoutParams(MP, 0, 1f))
     convView.addView(calcArea, LinearLayout.LayoutParams(MP, 0, 45f))
@@ -179,9 +179,9 @@ internal fun MainActivity.buildUi() {
     }
     content.addView(topButton,FrameLayout.LayoutParams(WC,WC,Gravity.BOTTOM or Gravity.END).apply { setMargins(0,0,dp(14),dp(16)) })
 
-    // vc59: moldura exterior por cima de TUDO (barra incluída) para o drawer
-    // cobrir também a TopBar, como na maquete (os ícones da direita ficam
-    // visíveis nos 25% restantes, esbatidos pelo scrim).
+    // vc59: outer frame above EVERYTHING (bar included) so the drawer
+    // also covers the TopBar, as in the mock (the right icons stay
+    // visible in the remaining 25%, dimmed by the scrim).
     val frame = FrameLayout(this)
     frame.addView(root, FrameLayout.LayoutParams(MP, MP))
     navFrame = frame
@@ -194,9 +194,9 @@ internal fun MainActivity.showTab(conv: Boolean) {
     onConverter = conv
     convView.visibility = if (conv) View.VISIBLE else View.GONE
     ratesScroll.visibility = if (conv) View.GONE else View.VISIBLE
-    // Limpeza barra (Paulo 06-11-2026 02:04:08): SEM destaque na Calculadora;
-    // o % fica VERDE só quando o ecrã Taxas está ativo.
-    refreshTravelIcon()          // ✈ (verde se o modo viagem está ligado) no Conversor; ⇄ nas Taxas
+    // Bar cleanup (Paulo 06-11-2026 02:04:08): NO highlight on the Calculator;
+    // the % turns GREEN only when the Rates screen is active.
+    refreshTravelIcon()          // plane (green if travel mode is on) in the Converter; swap in Rates
     tabRates.active = !conv
     shareButton.visibility = if (conv) View.VISIBLE else View.GONE
     convView.translationX = 0f; ratesScroll.translationX = 0f
@@ -230,13 +230,13 @@ internal fun MainActivity.pausePulseAtMax() {
 }
 
 internal fun MainActivity.replaceCurrency(i: Int, code: String) {
-    // Alterar apenas esta celula; moedas repetidas sao permitidas.
+    // Change only this cell; repeated currencies are allowed.
     selected[i] = code
     saveState(); renderConverter()
 }
 
-/** Painel da gaveta esquerda (deslizar para a DIREITA numa moeda): trocar a moeda
- * da linha por outra — pesquisa + lista com bandeira, código e nome. */
+/** Left drawer panel (swipe RIGHT on a currency): swap the row's currency
+ * for another - search + list with flag, code and name. */
 internal fun MainActivity.currencyPanel(i: Int): View {
     val panel = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(12), dp(16), dp(12))
@@ -261,7 +261,7 @@ internal fun MainActivity.currencyPanel(i: Int): View {
     return panel
 }
 
-/** Linhas da lista de moedas: bandeira · código · nome · ★ (favorita). */
+/** Rows of the currency list: flag / code / name / star (favourite). */
 private class CurrencyAdapter(
     private val act: MainActivity,
     private val items: List<String>,
@@ -294,8 +294,8 @@ private class CurrencyAdapter(
     }
 }
 
-/** Pesquisa + lista de moedas, partilhada pela folha «Que moeda?» e pela gaveta esquerda.
- * [current] (opcional) fica realçada; [onPick] recebe o código tocado. */
+/** Currency search + list, shared by the "Which currency?" sheet and the left drawer.
+ * [current] (optional) is highlighted; [onPick] receives the tapped code. */
 internal fun MainActivity.currencyListView(
     hintText: String, current: String?, listLp: LinearLayout.LayoutParams, onPick: (String) -> Unit
 ): LinearLayout {
@@ -347,9 +347,9 @@ internal fun MainActivity.rowAt(x: Float, y: Float): Int? {
     return null
 }
 
-// ------------------------------------------------------------ diálogos
+// ------------------------------------------------------------ dialogs
 internal fun MainActivity.pick(title: String, onPick: (String) -> Unit) {
-    // Folha inferior padronizada com pesquisa + lista (mesma função em todo o lado).
+    // Standardized bottom sheet with search + list (same function everywhere).
     dialogSheet(title) { wrap ->
         wrap.addView(currencyListView(t(R.string.ui_060), null, LinearLayout.LayoutParams(MP, dp(300))) { code ->
             closeSheet(); onPick(code)
@@ -359,8 +359,8 @@ internal fun MainActivity.pick(title: String, onPick: (String) -> Unit) {
     }
 }
 
-/** Troca por «EUR» o código removido, em AMBAS as listas (5 normais + 2 de viagem),
- * para as linhas continuarem sempre completas. */
+/** Replaces the removed code with "EUR", in BOTH lists (5 normal + 2 travel),
+ * so the rows always stay complete. */
 private fun MainActivity.replaceRemovedCurrency(code: String) {
     for (k in normalSelected.indices) if (normalSelected[k] == code) normalSelected[k] = "EUR"
     for (k in travelSelected.indices) if (travelSelected[k] == code) travelSelected[k] = "EUR"
@@ -377,7 +377,7 @@ internal fun MainActivity.customsDialog() {
             customs.forEach { c ->
                 wrap.addView(uiRow("${c.sym}: 1 ${c.base} = ${c.rate} ${c.sym}", null) {
                     closeSheet()
-                    // Apagar: confirmação centrada padronizada
+                    // Delete: standardized centered confirmation
                     uiConfirm(t(R.string.ui_025), t(R.string.delete_currency, c.sym), t(R.string.ui_010), true) {
                         val code = c.sym
                         customs.removeAll { it.sym == code }
@@ -395,7 +395,7 @@ internal fun MainActivity.customsDialog() {
 }
 
 internal fun MainActivity.addCustom() {
-    // Folha inferior (4 campos, sobe acima do teclado).
+    // Bottom sheet (4 fields, rises above the keyboard).
     dialogSheet(t(R.string.ui_070)) { wrap ->
         val caps = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
         val sym = uiInput(t(R.string.ui_066)).apply { inputType = caps }
@@ -425,12 +425,12 @@ internal fun MainActivity.addCustom() {
 }
 
 
-/** «Gerir Moedas» (Paulo 17:10:56): troca UMA das moedas visíveis por outra
- * disponível (API + personalizadas). NÃO adiciona nem remove linhas (5 no modo
- * normal, 2 em viagem), mantém a ordem das restantes e o índice selecionado;
- * persiste via saveState (origem: kv.sel na base). */
+/** "Manage Currencies" (Paulo 17:10:56): swaps ONE of the visible currencies for another
+ * available one (API + custom). Does NOT add or remove rows (5 in normal
+ * mode, 2 in travel), keeps the order of the rest and the selected index;
+ * persists via saveState (source: kv.sel in the database). */
 internal fun MainActivity.gerirMoedasDialog() {
-    // Folha inferior — lista dos espaços; tocar num abre a folha «Que moeda?» (pick).
+    // Bottom sheet - list of the slots; tapping one opens the "Which currency?" (pick) sheet.
     dialogSheet(t(R.string.ui_073)) { wrap ->
         selected.forEachIndexed { i, code ->
             wrap.addView(uiRow("${flag(code)}  $code", name(code)) {
@@ -440,8 +440,8 @@ internal fun MainActivity.gerirMoedasDialog() {
                 pick(t(R.string.new_currency_position, i + 1)) { code2 ->
                     if (code2 !in livres) { toast(t(R.string.ui_072)); return@pick }
                     selected[i] = code2
-                    saveState()              // persiste a ordem/seleção na BASE (kv.sel)
-                    renderConverter()        // UI atualiza imediatamente
+                    saveState()              // persists order/selection in the DATABASE (kv.sel)
+                    renderConverter()        // UI updates immediately
                     toast(t(R.string.currency_changed, code2))
                 }
             }, LinearLayout.LayoutParams(MP, WC))
@@ -450,13 +450,13 @@ internal fun MainActivity.gerirMoedasDialog() {
     }
 }
 
-/** Ícone 24dp da TopBar, desenhado em Canvas (Paulo 17:19:16): ≡ menu, ⇄
- * conversor, % taxas, ⚙ mais. Sem recursos novos (IDs estáveis). Toque 44dp.
- * Limpeza (Paulo 02:04:08): sem sublinhado nem traço; ativo = VERDE app,
- * inativo = branco 60%. O estado ativo é usado apenas no ícone % (Taxas). */
+/** 24dp TopBar icon, drawn on Canvas (Paulo 17:19:16): = menu, <-> 
+ * converter, % rates, gear more. No new resources (stable IDs). 44dp touch target.
+ * Cleanup (Paulo 02:04:08): no underline or stroke; active = app GREEN,
+ * inactive = 60% white. The active state is used only on the % (Rates) icon. */
 internal class TopIcon(context: Context, kind: Kind) : android.view.View(context) {
     enum class Kind { MENU, SWAP, PERCENT, DOTS, SHARE, PLANE, HELP, STORE }
-    /** O botão do Conversor muda de ✈ (modo viagem) para ⇄ (voltar) conforme o ecrã. */
+    /** The Converter button switches from plane (travel mode) to <-> (back) depending on the screen. */
     var kind: Kind = kind
         set(v) { field = v; invalidate() }
     var active: Boolean = false
@@ -469,7 +469,7 @@ internal class TopIcon(context: Context, kind: Kind) : android.view.View(context
     }
     override fun onDraw(c: android.graphics.Canvas) {
         super.onDraw(c)
-        val s = dp(24).toFloat()                       // glifo 24dp dentro do toque 44dp
+        val s = dp(24).toFloat()                       // 24dp glyph inside the 44dp touch target
         val cx = width / 2f; val cy = height / 2f
         val col = if (active) 0xFF34C759.toInt() else 0x99FFFFFF.toInt()
         stroke.color = col; fill.color = col
@@ -480,10 +480,10 @@ internal class TopIcon(context: Context, kind: Kind) : android.view.View(context
                 c.drawLine(cx - h, cy + k * s / 4f, cx + h, cy + k * s / 4f, stroke)
             Kind.SWAP -> {
                 val y1 = cy - s / 7f; val y2 = cy + s / 7f; val a = s / 6f
-                c.drawLine(cx - h, y1, cx + h, y1, stroke)   // seta para a direita (em cima)
+                c.drawLine(cx - h, y1, cx + h, y1, stroke)   // arrow to the right (on top)
                 c.drawLine(cx + h, y1, cx + h - a, y1 - a, stroke)
                 c.drawLine(cx + h, y1, cx + h - a, y1 + a, stroke)
-                c.drawLine(cx - h, y2, cx + h, y2, stroke)   // seta para a esquerda (em baixo)
+                c.drawLine(cx - h, y2, cx + h, y2, stroke)   // arrow to the left (below)
                 c.drawLine(cx - h, y2, cx - h + a, y2 - a, stroke)
                 c.drawLine(cx - h, y2, cx - h + a, y2 + a, stroke)
             }
@@ -502,14 +502,14 @@ internal class TopIcon(context: Context, kind: Kind) : android.view.View(context
                 c.drawCircle(cx+h-r, cy+h-r, r, stroke)
             }
             Kind.PLANE -> CatGlyphs.drawAt(c, R.drawable.ic_cat_zplane, cx - h, cy - h, s, col, 2.4f, fill, stroke)
-            Kind.HELP -> {                      // «?» dentro de um círculo
+            Kind.HELP -> {                      // "?" inside a circle
                 c.drawCircle(cx, cy, h * 0.92f, stroke)
                 fill.textAlign = android.graphics.Paint.Align.CENTER
                 fill.typeface = android.graphics.Typeface.DEFAULT_BOLD
                 fill.textSize = s * 0.62f
                 c.drawText("?", cx, cy + s * 0.22f, fill)
             }
-            Kind.STORE -> {                     // loja/balcão: toldo + corpo + porta
+            Kind.STORE -> {                     // shop/counter: awning + body + door
                 val roof = android.graphics.Path().apply {
                     moveTo(cx - h, cy - h * 0.1f); lineTo(cx - h * 0.72f, cy - h * 0.9f)
                     lineTo(cx + h * 0.72f, cy - h * 0.9f); lineTo(cx + h, cy - h * 0.1f); close()
@@ -518,7 +518,7 @@ internal class TopIcon(context: Context, kind: Kind) : android.view.View(context
                 c.drawRect(cx - h * 0.8f, cy - h * 0.1f, cx + h * 0.8f, cy + h * 0.9f, stroke)
                 c.drawRect(cx - h * 0.25f, cy + h * 0.3f, cx + h * 0.25f, cy + h * 0.9f, stroke)
             }
-            Kind.DOTS -> {                      // ⋮ menu «Mais» (Paulo 17:36:12 — a engrenagem parecia um sol)
+            Kind.DOTS -> {                      // ... "More" menu (Paulo 17:36:12 - the gear looked like a sun)
                 val r = s / 9f
                 for (k in -1..1) c.drawCircle(cx, cy + k * s / 3.2f, r, fill)
             }

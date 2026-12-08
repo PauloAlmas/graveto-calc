@@ -11,9 +11,9 @@ import java.text.SimpleDateFormat
 import java.util.*
 
 /**
- * TaxasScreen — o ecrã «Taxas».
+ * TaxasScreen - the "Rates" screen.
  *
- * Lista de taxas de câmbio, histórico com gráfico e favoritos.
+ * Exchange-rate list, history with chart and favourites.
  */
 
 internal fun MainActivity.renderRates() {
@@ -24,7 +24,7 @@ internal fun MainActivity.renderRates() {
     fun btn(txt: String, click: () -> Unit) = TextView(this).apply {
         text = txt; textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
         setPadding(dp(12), dp(11), dp(12), dp(11))
-        background = uiRounded(0x33FFFFFF, 18)       // pílula padrão (Ui.kt)
+        background = uiRounded(0x33FFFFFF, 18)       // standard pill (Ui.kt)
         setTypeface(typeface, android.graphics.Typeface.BOLD)
         addTapRipple()
         setOnClickListener { click() }
@@ -55,7 +55,7 @@ internal fun MainActivity.renderRates() {
     ratesBox.addView(stats,LinearLayout.LayoutParams(MP,dp(46)))
     val panel=LinearLayout(this).apply {
         orientation=LinearLayout.VERTICAL
-        background=uiRounded(0x22000000, 14); setPadding(dp(6),dp(6),dp(6),dp(6))   // gráfico num cartão
+        background=uiRounded(0x22000000, 14); setPadding(dp(6),dp(6),dp(6),dp(6))   // chart in a card
     }
     chartPlot=null
     val periods=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
@@ -87,8 +87,8 @@ internal fun MainActivity.renderRates() {
     ratesBox.addView(TextView(this).apply { text=t(R.string.ui_065); textSize=12f; setTextColor(0xCCFFFFFF.toInt()); setPadding(0,dp(8),0,dp(8)) })
 
     fun label(s: String) = uiSection(s)
-    // Linha-cartão: bandeira · código (★ se favorita) + nome · «100 XXX» e o valor na base.
-    // Toque = mostrar no gráfico (contorno azul na que está no gráfico); toque longo = favorita.
+    // Card row: flag / code (star if favourite) + name / "100 XXX" and the value in the base.
+    // Tap = show in the chart (blue outline on the charted one); long press = favourite.
     fun item(c: String): View {
         val x = conv(100.0, c, base)
         val row = LinearLayout(this).apply {

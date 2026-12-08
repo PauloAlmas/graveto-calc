@@ -5,23 +5,23 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * MarketPhrases — dados do «Modo Mercado» (frases para mostrar ao vendedor).
+ * MarketPhrases - "Market Mode" data (phrases to show the vendor).
  *
- * Sem UI. Cada IDIOMA tem uma lista de frases (texto local + significado em português).
- * A moeda ativa escolhe o idioma (LAK→lao, THB→tailandês, CNY→chinês, VND→vietnamita, resto→inglês).
- * Persistência: um único JSON em SharedPreferences («market_phrases»), que também entra no
- * backup JSON (Backup.kt, campo «phrases»). Enquanto um idioma nunca foi editado usa as frases
- * de origem; depois de editado a lista guardada manda (mesmo vazia).
+ * No UI. Each LANGUAGE has a list of phrases (local text + meaning in Portuguese).
+ * The active currency picks the language (LAK->Lao, THB->Thai, CNY->Chinese, VND->Vietnamese, rest->English).
+ * Persistence: a single JSON in SharedPreferences ("market_phrases"), which also goes into the
+ * JSON backup (Backup.kt, "phrases" field). While a language was never edited it uses the stock
+ * phrases; once edited the saved list rules (even when empty).
  */
 
 internal data class MarketPhrase(val local: String, val meaning: String)
 
 internal class MarketLang(
-    val key: String,            // chave estável guardada no JSON
+    val key: String,            // stable key stored in the JSON
     val localeTag: String,      // para TextToSpeech
-    val labelPt: String,        // «Lao», «Tailandês»…
+    val labelPt: String,        // "Lao", "Thai"...
     val codes: String,          // «LAK», «USD/EUR»…
-    val flagCode: String        // moeda usada para a bandeira
+    val flagCode: String        // currency used for the flag
 )
 
 internal object MarketPhrases {
@@ -37,7 +37,7 @@ internal object MarketPhrases {
 
     fun lang(key: String): MarketLang = langs.firstOrNull { it.key == key } ?: langs.last()
 
-    /** Idioma associado a uma moeda; moedas sem idioma próprio usam inglês. */
+    /** Language associated with a currency; currencies without their own language use English. */
     fun langKeyForCurrency(code: String): String = when (code.uppercase()) {
         "LAK" -> "lo"
         "THB" -> "th"
@@ -69,7 +69,7 @@ internal object MarketPhrases {
             MarketPhrase("That is too expensive.", "É muito caro."))
     }
 
-    /** JSON guardado → mapa idioma → frases. Texto vazio/inválido → mapa vazio. */
+    /** Saved JSON -> map of language -> phrases. Empty/invalid text -> empty map. */
     fun parse(json: String?): Map<String, List<MarketPhrase>> {
         if (json.isNullOrBlank()) return emptyMap()
         return try {
@@ -109,6 +109,6 @@ internal object MarketPhrases {
         prefs.edit().putString(PREF_KEY, serialize(map)).apply()
     }
 
-    /** Só o que foi personalizado (para o backup). Vazio se nada foi editado. */
+    /** Only what was customized (for the backup). Empty if nothing was edited. */
     fun rawForBackup(prefs: SharedPreferences): String? = prefs.getString(PREF_KEY, null)?.takeIf { it.isNotBlank() }
 }

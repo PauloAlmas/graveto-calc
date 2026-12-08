@@ -21,20 +21,20 @@ import java.util.Locale
 import kotlin.math.abs
 
 /**
- * HistorySheet — o «Histórico» como FOLHA INFERIOR (07-11), já não um ecrã inteiro.
+ * HistorySheet - "History" as a BOTTOM SHEET (07-11), no longer a full screen.
  *
- * Abre por cima da calculadora (que fica visível, escurecida); fecha com ✕, tocando
- * no fundo, arrastando a pega para baixo ou com «voltar». Mais rápido que abrir uma
- * Activity e o utilizador não perde o sítio onde estava.
+ * Opens over the calculator (which stays visible, dimmed); closes with X, by tapping
+ * the background, dragging the handle down or with "back". Faster than opening an
+ * Activity and the user does not lose their place.
  *
- * FILTROS: período (Hoje · Ontem · 7 dias · Mês · Tudo) + categoria (tocar numa
- * pílula do resumo filtra; tocar de novo limpa). O total, a lista e o «Limpar»
- * usam SEMPRE o mesmo critério (período + categoria).
- * APAGAR: deslizar um cartão para a esquerda pede CONFIRMAÇÃO antes de apagar;
- * «Limpar» confirma com a contagem exata. Nada é apagado sem confirmar.
- * RÁPIDO: mostra 60 registos de cada vez («Mostrar mais»).
- * EUR: moeda EUR → o próprio valor; outra moeda → só valor_eur GRAVADO no ato
- * (registos antigos sem taxa ficam fora do total — nunca conversão inventada).
+ * FILTERS: period (Today / Yesterday / 7 days / Month / All) + category (tapping a
+ * summary pill filters; tapping again clears). The total, the list and "Clear"
+ * ALWAYS use the same criterion (period + category).
+ * DELETE: swiping a card left asks for CONFIRMATION before deleting;
+ * "Clear" confirms with the exact count. Nothing is deleted without confirming.
+ * FAST: shows 60 records at a time ("Show more").
+ * EUR: EUR currency -> the amount itself; another currency -> only the valor_eur SAVED
+ * at the time (old records without a rate stay out of the total - never an invented conversion).
  */
 
 internal data class ExpenseRow(
@@ -58,7 +58,7 @@ internal enum class HistPeriod { TODAY, YESTERDAY, WEEK, MONTH, ALL }
 
 private const val HISTORY_PAGE = 60
 
-/** Início/fim do dia civil LOCAL com deslocamento (Calendar trata virada de dia e DST). */
+/** Start/end of the LOCAL civil day with offset (Calendar handles day rollover and DST). */
 private fun dayBounds(offset: Int): Pair<Long, Long> {
     val c = Calendar.getInstance()
     c.set(Calendar.HOUR_OF_DAY, 0); c.set(Calendar.MINUTE, 0)
@@ -69,11 +69,11 @@ private fun dayBounds(offset: Int): Pair<Long, Long> {
     return ini to c.timeInMillis
 }
 
-/** Intervalo [início, fim) de cada período — o MESMO na lista, no total e no apagar. */
+/** Interval [start, end) of each period - the SAME in the list, the total and the delete. */
 internal fun histBounds(p: HistPeriod): Pair<Long, Long> = when (p) {
     HistPeriod.TODAY -> dayBounds(0)
     HistPeriod.YESTERDAY -> dayBounds(-1)
-    HistPeriod.WEEK -> dayBounds(-6).first to dayBounds(0).second      // últimos 7 dias, hoje incluído
+    HistPeriod.WEEK -> dayBounds(-6).first to dayBounds(0).second      // last 7 days, today included
     HistPeriod.MONTH -> {
         val c = Calendar.getInstance()
         c.set(Calendar.DAY_OF_MONTH, 1)
@@ -86,7 +86,7 @@ internal fun histBounds(p: HistPeriod): Pair<Long, Long> = when (p) {
     HistPeriod.ALL -> Long.MIN_VALUE to Long.MAX_VALUE
 }
 
-/** EUR do registo: EUR em EUR = o próprio valor; senão a taxa gravada no ato; sem taxa = null. */
+/** EUR of a record: EUR in EUR = the amount itself; otherwise the rate saved at the time; no rate = null. */
 internal fun histEur(r: ExpenseRow): Double? = if (r.moeda == "EUR") r.valor else r.valorEur
 
 private fun MainActivity.periodLabel(p: HistPeriod): String = when (p) {
@@ -114,7 +114,7 @@ internal fun MainActivity.showHistorySheet() {
     val s = uiSheetShell(null) { closeSheet() }
     val panel = s.panel
 
-    // Cabeçalho: ✕ · Histórico · Limpar
+    // Header: X / History / Clear
     val titleRow = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(6), 0, dp(6), 0)
@@ -137,7 +137,7 @@ internal fun MainActivity.showHistorySheet() {
     titleRow.addView(clearBtn, LinearLayout.LayoutParams(dp(56), dp(44)))
     panel.addView(titleRow, LinearLayout.LayoutParams(MP, dp(48)))
 
-    // Filtros de período (desliza se não couber) e cartão de resumo
+    // Period filters (scrolls if they do not fit) and summary card
     val chipsBox = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; setPadding(dp(12), dp(4), dp(12), dp(8))
     }
@@ -193,7 +193,7 @@ internal fun MainActivity.showHistorySheet() {
             return
         }
 
-        // «Limpar»: apaga EXATAMENTE o que está filtrado, depois de confirmar
+        // "Clear": deletes EXACTLY what is filtered, after confirming
         val filtroNome = periodLabel(period) + (catFilter?.let { " · $it" } ?: "")
         clearBtn.visibility = View.VISIBLE
         clearBtn.setOnClickListener {
@@ -205,12 +205,12 @@ internal fun MainActivity.showHistorySheet() {
             }
         }
 
-        // Cartão de resumo: total EUR do filtro + pílulas por categoria (filtram ao tocar)
-        // Soma linha a linha JÁ arredondada como o export (Paulo 27-11): bate certo com o ficheiro.
+        // Summary card: EUR total of the filter + pills per category (they filter on tap)
+        // Line-by-line sum ALREADY rounded like the export (Paulo 27-11): matches the file.
         val total = sumEurLineRounded(rows.mapNotNull { histEur(it) })
         val incompletos = rows.count { histEur(it) == null }
-        // ícone/cor de TODAS as categorias de TODOS os perfis (perfil ativo primeiro): um registo de
-        // «Viagem» continua a mostrar o seu ícone com outro perfil ativo.
+        // icon/colour of ALL categories of ALL profiles (active profile first): a "Viagem"
+        // record keeps showing its icon with another profile active.
         val defs = allCategoryDefs(this)
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -270,7 +270,7 @@ internal fun MainActivity.showHistorySheet() {
         }
         summaryBox.addView(card, LinearLayout.LayoutParams(MP, WC))
 
-        // Lista (60 de cada vez)
+        // List (60 at a time)
         rows.take(shown).forEach { r ->
             val def = defs[r.categoria] ?: CatDef(r.categoria, R.drawable.ic_cat_ztag, 0xFF9AA1AB.toInt())
             listBox.addView(historyRowView(r, def) { render(true) })
@@ -287,22 +287,22 @@ internal fun MainActivity.showHistorySheet() {
     render(false)
 }
 
-/** Cartão de um registo, com swipe nos dois sentidos:
- * - Swipe-esquerdo: revela fundo vermelho com o caixote e pede confirmação para apagar;
- * - Swipe-direito: revela fundo azul com o lápis e abre diálogo de edição rápida de nota. */
+/** Card of a record, with swipe in both directions:
+ * - Left swipe: reveals a red background with the trash can and asks confirmation to delete;
+ * - Right swipe: reveals a blue background with the pencil and opens the quick note-edit dialog. */
 private fun MainActivity.historyRowView(r: ExpenseRow, def: CatDef, onChanged: () -> Unit): View {
     val frame = FrameLayout(this)
     val hM = dp(10)
     val vM = dp(4)
 
-    // Fundo esquerdo: swipe para a direita (Editar Nota) - cor azul UI_ACCENT
+    // Left background: swipe right (Edit Note) - blue UI_ACCENT colour
     val behindEdit = FrameLayout(this).apply { background = uiRounded(UI_ACCENT, 14) }
     behindEdit.addView(CatGlyphView(this).apply {
         icon = R.drawable.ic_cat_pencil; glyphColor = Color.WHITE; glyphScale = 0.5f
     }, FrameLayout.LayoutParams(dp(60), MP, Gravity.START))
     frame.addView(behindEdit, FrameLayout.LayoutParams(MP, MP).apply { setMargins(hM, vM, hM, vM) })
 
-    // Fundo direito: swipe para a esquerda (Apagar) - cor vermelha UI_DANGER
+    // Right background: swipe left (Delete) - red UI_DANGER colour
     val behindDelete = FrameLayout(this).apply { background = uiRounded(UI_DANGER, 14) }
     behindDelete.addView(CatGlyphView(this).apply {
         icon = CatGlyphs.TRASH; glyphColor = Color.WHITE; glyphScale = 0.5f
@@ -339,7 +339,7 @@ private fun MainActivity.historyRowView(r: ExpenseRow, def: CatDef, onChanged: (
         text = historyDateLabel(this@historyRowView, r.dataHora); textSize = 12f
         setTextColor(0xFF9AA1AB.toInt()); setSingleLine()
     })
-    // EUR: EUR em EUR já aparece ao centro (só UMA vez); sem taxa gravada: nada inventado.
+    // EUR: EUR in EUR already shows at the centre (only ONCE); no saved rate: nothing invented.
     val eurText: String? = if (r.moeda != "EUR" && r.valorEur != null) AmountEditing.display(r.valorEur) + " EUR" else null
     if (eurText != null) right.addView(TextView(this).apply {
         text = eurText; textSize = 15f; setTextColor(Color.WHITE); setSingleLine()
@@ -348,7 +348,7 @@ private fun MainActivity.historyRowView(r: ExpenseRow, def: CatDef, onChanged: (
     frame.addView(card, FrameLayout.LayoutParams(MP, WC).apply { setMargins(hM, vM, hM, vM) })
 
     val slop = ViewConfiguration.get(this).scaledTouchSlop
-    // Segurança: só depois de deslizar ~30% do ecrã se dispara a ação (scroll não aciona).
+    // Safety: the action fires only after swiping ~30% of the screen (scrolling does not trigger it).
     val limiar = resources.displayMetrics.widthPixels * 0.30f
     var startX = 0f
     var startY = 0f
@@ -378,7 +378,7 @@ private fun MainActivity.historyRowView(r: ExpenseRow, def: CatDef, onChanged: (
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 if (swiping) {
                     val dxUp = ev.rawX - startX
-                    v.animate().translationX(0f).setDuration(140).start()    // volta SEMPRE ao sítio
+                    v.animate().translationX(0f).setDuration(140).start()    // ALWAYS springs back
                     if (ev.actionMasked == MotionEvent.ACTION_UP) {
                         if (dxUp <= -limiar) {
                             v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)

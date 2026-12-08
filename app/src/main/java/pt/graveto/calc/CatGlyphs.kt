@@ -8,28 +8,28 @@ import android.graphics.RectF
 import android.widget.ImageView
 
 /**
- * CatGlyphs — ícones das categorias DESENHADOS EM CÓDIGO (sem imagens).
+ * CatGlyphs - category icons DRAWN IN CODE (no images).
  *
- * Cada ícone é uma pequena string de operações numa grelha 24x24 (retas, círculos,
- * retângulos arredondados, polígonos). O Path é construído UMA vez por ícone e
- * guardado em cache; desenhar é só percorrer a lista — muito leve, nítido em
- * qualquer tamanho e sem decodificar bitmaps/vetores.
+ * Each icon is a small string of operations on a 24x24 grid (lines, circles,
+ * rounded rectangles, polygons). The Path is built ONCE per icon and
+ * cached; drawing is just walking the list - very light, sharp at
+ * any size and without decoding bitmaps/vectors.
  *
- * Operações (separadas por «;»):
- *   Y x y x y ...   polilinha aberta (traço)      Z ...  polígono fechado (traço)
- *   G x y x y ...   polígono cheio                 C cx cy r  círculo cheio
- *   O cx cy r       círculo (contorno)             L x1 y1 x2 y2  linha
- *   R l t r b rad   retângulo arredondado (contorno)   F ...  idem, cheio
+ * Operations (separated by ";"):
+ *   Y x y x y ...   open polyline (stroke)      Z ...  closed polygon (stroke)
+ *   G x y x y ...   filled polygon              C cx cy r  filled circle
+ *   O cx cy r       circle (outline)            L x1 y1 x2 y2  line
+ *   R l t r b rad   rounded rectangle (outline)   F ...  same, filled
  *
- * COMPATIBILIDADE: a base de dados guarda o ícone como INT. Os ints antigos são
- * ids de R.drawable.ic_cat_* (os XML continuam no projeto só para manter esses ids
- * estáveis e para as migrações — já NÃO são desenhados). Os ícones novos usam
- * chaves pequenas (9001+), que nunca colidem com ids de recursos (>= 0x7f000000).
- * NÃO apagar os XML de res/drawable nem as dependências do build sem antes
- * migrar a base: mexer no conjunto de drawables desloca os ids guardados.
+ * COMPATIBILITY: the database stores the icon as an INT. The old ints are
+ * R.drawable.ic_cat_* ids (the XMLs stay in the project only to keep those ids
+ * stable and for the migrations - they are NO LONGER drawn). The new icons use
+ * small keys (9001+), which never collide with resource ids (>= 0x7f000000).
+ * Do NOT delete the res/drawable XMLs or the build dependencies without first
+ * migrating the database: touching the drawable set shifts the stored ids.
  */
 internal object CatGlyphs {
-    // chaves estáveis dos ícones novos (extras)
+    // stable keys of the new icons (extras)
     const val CAR = 9001
     const val SCOOTER = 9002
     const val BOAT = 9003
@@ -38,7 +38,7 @@ internal object CatGlyphs {
     const val PHONE = 9006
     const val BED = 9007
     const val BEER = 9008
-    // biblioteca expandida (08-11): 24 ícones novos, também desenhados em código
+    // expanded library (08-11): 24 new icons, also drawn in code
     const val GYM = 9009
     const val BOOK = 9010
     const val MUSIC = 9011
@@ -63,7 +63,7 @@ internal object CatGlyphs {
     const val MARTINI = 9030
     const val ICECREAM = 9031
     const val WIFI = 9032
-    // temas (08-11): finanças, casa, saúde, comida
+    // themes (08-11): finance, home, health, food
     const val COINS = 9033
     const val BANK = 9034
     const val PIGGY = 9035
@@ -71,7 +71,7 @@ internal object CatGlyphs {
     const val BULB = 9037
     const val KEY = 9038
     const val PIZZA = 9039
-    // ferramenta (fora do seletor): caixote do «apagar» no Histórico
+    // tool (outside the picker): the "delete" trash can in History
     const val TRASH = 9101
 
     private const val G_CART = "Y 2.5 3.5 5 3.5 7.2 15 18.3 15 20.2 7 6 7;C 9 19.6 1.5;C 17 19.6 1.5"
@@ -200,13 +200,13 @@ internal object CatGlyphs {
         BULB -> G_BULB
         KEY -> G_KEY
         PIZZA -> G_PIZZA
-        else -> G_TAG          // id desconhecido: etiqueta neutra (nunca falha)
+        else -> G_TAG          // unknown id: neutral tag (never fails)
     }
 
     private val cache = HashMap<Int, Glyph>()
 
-    /** Desenha o ícone num quadrado [side] com canto (left, top). Os Paints vêm do
-     * chamador (STROKE/FILL já configurados); aqui só se ajusta cor e espessura. */
+    /** Draws the icon in a [side] square with corner (left, top). The Paints come from the
+     * caller (STROKE/FILL already configured); only colour and thickness are adjusted here. */
     fun drawAt(canvas: Canvas, icon: Int, left: Float, top: Float, side: Float,
                color: Int, strokeUnits: Float, fill: Paint, stroke: Paint) {
         stroke.color = color; stroke.strokeWidth = strokeUnits
@@ -220,7 +220,7 @@ internal object CatGlyphs {
         canvas.restore()
     }
 
-    /** Ícone pronto a desenhar (Path em cache). Só na thread principal. */
+    /** Icon ready to draw (cached Path). Main thread only. */
     fun get(icon: Int): Glyph {
         val cached = cache[icon]
         if (cached != null) return cached
@@ -229,7 +229,7 @@ internal object CatGlyphs {
         return g
     }
 
-    /** Todas as especificações, para o teste que valida a sintaxe. */
+    /** All specifications, for the test that validates the syntax. */
     internal fun allSpecsForTest(): List<String> = listOf(
         G_CART, G_FOOD, G_HYGIENE, G_HEALTH, G_SHIRT, G_HOME, G_BUS, G_PLANE, G_BAG, G_COFFEE,
         G_DRINK, G_STAR, G_CAMERA, G_RECEIPT, G_WASH, G_TAG, G_TICKET, G_PLATE, G_EXCHANGE,
@@ -240,7 +240,7 @@ internal object CatGlyphs {
 
 internal class GlyphOp(val kind: Char, val v: FloatArray, val path: Path?)
 
-/** Ícone interpretado: operações + Paths pré-construídos (espaço 24x24). */
+/** Interpreted icon: operations + pre-built Paths (24x24 space). */
 internal class Glyph(spec: String) {
     private val ops = ArrayList<GlyphOp>()
     private val rect = RectF()
@@ -266,7 +266,7 @@ internal class Glyph(spec: String) {
         }
     }
 
-    /** Desenha no espaço 24x24 (o chamador faz translate/scale). */
+    /** Draws in the 24x24 space (the caller does translate/scale). */
     fun draw(c: Canvas, fill: Paint, stroke: Paint) {
         for (op in ops) {
             val v = op.v
@@ -285,22 +285,22 @@ internal class Glyph(spec: String) {
 }
 
 /**
- * Vista de um ícone de categoria. Estende ImageView só para manter a compatibilidade
- * com o resto do código/testes (fundo, toque, descrição); NÃO usa imagens: desenha o
- * glifo em onDraw. O fundo (círculo da cor da categoria) é um GradientDrawable normal.
+ * View of a category icon. Extends ImageView only to keep compatibility
+ * with the rest of the code/tests (background, tap, description); it does NOT use images: it draws the
+ * glyph in onDraw. The background (circle in the category colour) is a normal GradientDrawable.
  */
 internal class CatGlyphView(context: Context) : ImageView(context) {
     var icon: Int = 0
         set(value) { field = value; invalidate() }
     var glyphColor: Int = 0xFF1B1E24.toInt()
         set(value) { field = value; invalidate() }
-    /** fração do lado da vista ocupada pelo glifo */
+    /** fraction of the view side occupied by the glyph */
     var glyphScale: Float = 0.6f
         set(value) { field = value; invalidate() }
     /** pontinho no canto: «esta categoria tem subcategorias» */
     var badge: Boolean = false
         set(value) { field = value; invalidate() }
-    /** espessura do traço em unidades da grelha 24 */
+    /** stroke thickness in units of the 24 grid */
     var strokeUnits: Float = 2.0f
         set(value) { field = value; invalidate() }
 

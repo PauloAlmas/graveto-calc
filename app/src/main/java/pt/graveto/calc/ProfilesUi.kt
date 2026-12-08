@@ -10,17 +10,17 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * ProfilesUi — a linha por cima da barra de categorias («Dia a Dia ▾ … Hoje: 18,54 EUR») e a
- * escolha/gestão de PERFIS de categorias (ProfilesModel.kt).
+ * ProfilesUi - the row above the category bar ("Dia a Dia v ... Today: 18.54 EUR") and the
+ * picking/management of category PROFILES (ProfilesModel.kt).
  *
- *  - Tocar no nome do perfil abre o seletor (trocar de perfil num toque + «Gerir perfis»).
- *  - Gerir perfis: tocar num perfil → Ativar / Editar nome / Duplicar / Apagar (os perfis-semente
- *    «Dia a Dia», «Fim de Semana» e «Viagem» não se apagam).
- *  - Modo viagem: ligar o ✈ muda sozinho para o perfil «Viagem»; desligar volta ao anterior
+ *  - Tapping the profile name opens the picker (switch profile in one tap + "Manage profiles").
+ *  - Manage profiles: tapping a profile -> Activate / Rename / Duplicate / Delete (the seed
+ *    profiles "Dia a Dia", "Fim de Semana" and "Viagem" cannot be deleted).
+ *  - Travel mode: turning the plane on switches by itself to the "Viagem" profile; turning off goes back
  *    (TravelMode.setTravelMode).
  */
 
-/** A linha de 22dp: perfil ativo à esquerda, total de HOJE (EUR) à direita. */
+/** The 22dp row: active profile on the left, TODAY total (EUR) on the right. */
 internal fun MainActivity.buildInfoRow(): View {
     val row = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -44,7 +44,7 @@ internal fun MainActivity.buildInfoRow(): View {
     return row
 }
 
-/** Atualiza «perfil ▾» e «Hoje: x EUR» (chamar depois de gravar/apagar/desfazer/voltar à app). */
+/** Updates "profile v" and "Today: x EUR" (call after saving/deleting/undoing/returning to the app). */
 internal fun MainActivity.refreshInfoRow() {
     val pl = profileLabel ?: return
     val tl = todayLabel ?: return
@@ -55,7 +55,7 @@ internal fun MainActivity.refreshInfoRow() {
     tl.text = t(R.string.today_line, fmt(tot.first))
 }
 
-/** Muda o perfil ativo: recarrega as categorias e refaz a barra. Perfil inexistente → «Dia a Dia». */
+/** Switches the active profile: reloads the categories and rebuilds the bar. Missing profile -> "Dia a Dia". */
 internal fun MainActivity.switchProfile(id: Long) {
     val db = Expenses.get(this).readableDatabase
     val target = if (profileExists(db, id)) id else PROFILE_DEFAULT_ID
@@ -68,7 +68,7 @@ internal fun MainActivity.switchProfile(id: Long) {
     refreshInfoRow()
 }
 
-/** Seletor rápido de perfis. */
+/** Quick profile picker. */
 internal fun MainActivity.openProfilePicker() {
     val db = Expenses.get(this).readableDatabase
     val profiles = queryProfiles(db)
@@ -86,7 +86,7 @@ internal fun MainActivity.openProfilePicker() {
     }
 }
 
-/** Gestão: lista de perfis (tocar abre as ações) + «Novo perfil». */
+/** Management: profile list (tap opens the actions) + "New profile". */
 internal fun MainActivity.openProfilesManager() {
     val db = Expenses.get(this).readableDatabase
     val profiles = queryProfiles(db)
@@ -100,7 +100,7 @@ internal fun MainActivity.openProfilesManager() {
         wrap.addView(uiBtn(t(R.string.profile_new), UI_OK).apply {
             setOnClickListener {
                 closeSheet()
-                // «Novo perfil» = cópia do perfil ativo (categorias e subcategorias), para não começar vazio
+                // "New profile" = copy of the active profile (categories and subcategories), so it does not start empty
                 askProfileName(t(R.string.profile_new), "", null) { nome ->
                     duplicateProfile(Expenses.get(this@openProfilesManager).writableDatabase, active, nome)
                     toast(t(R.string.profile_created))
@@ -111,7 +111,7 @@ internal fun MainActivity.openProfilesManager() {
     }
 }
 
-/** Ações sobre um perfil (diálogo centrado padrão). */
+/** Actions on a profile (standard centered dialog). */
 private fun MainActivity.profileActions(p: CategoryProfile) {
     uiDialog { wrap, dismiss ->
         wrap.addView(TextView(this).apply {
@@ -157,8 +157,8 @@ private fun MainActivity.profileActions(p: CategoryProfile) {
 }
 
 /**
- * Pede o nome de um perfil. [ownName] = o nome que o perfil JÁ tem (ao editar, manter o mesmo
- * nome é válido); nos outros casos null: qualquer nome existente (sem maiúsculas) é recusado.
+ * Asks for a profile name. [ownName] = the name the profile ALREADY has (when editing, keeping the same
+ * name is valid); otherwise null: any existing name (case-insensitive) is rejected.
  */
 private fun MainActivity.askProfileName(title: String, initial: String, ownName: String?, onOk: (String) -> Unit) {
     var field: EditText? = null
@@ -189,7 +189,7 @@ private fun MainActivity.askProfileName(title: String, initial: String, ownName:
         }
         wrap.addView(uiBtnRow(cancel, ok), LinearLayout.LayoutParams(MP, WC))
     }
-    // A activity usa stateAlwaysHidden: pedir o teclado explicitamente para o campo de texto.
+    // The activity uses stateAlwaysHidden: ask for the keyboard explicitly for the text field.
     dlg.window?.setSoftInputMode(
         WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
     field?.postDelayed({

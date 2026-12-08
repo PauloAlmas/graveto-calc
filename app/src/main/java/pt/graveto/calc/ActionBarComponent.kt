@@ -14,21 +14,21 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * ActionBarComponent — a barra de CATEGORIAS (ícones desenhados em código, CatGlyphs).
+ * ActionBarComponent - the CATEGORY bar (icons drawn in code, CatGlyphs).
  *
- * LAYOUT (08-11): as categorias PRINCIPAIS do perfil ativo vão num HorizontalScrollView (scroll
- * horizontal normal, com fim — não infinito); o divisor e as 3 ações (Lápis · ⊞ · +) ficam FIXAS
- * à direita. Uma categoria com SUBCATEGORIAS mostra um pontinho e, ao tocar, abre um popup rápido
- * para escolher a subcategoria (ou a própria principal).
+ * LAYOUT (08-11): the MAIN categories of the active profile go in a HorizontalScrollView (normal,
+ * finite horizontal scroll); the divider and the 3 actions (Pencil / grid / +) stay FIXED
+ * on the right. A category with SUBCATEGORIES shows a small dot and, on tap, opens a quick popup
+ * to choose the subcategory (or the main one itself).
  *
- * MODO ORGANIZAR (substitui o «arrastar + editar ao largar», que se confundia):
- *  - Fora do modo: tocar numa categoria GRAVA a despesa (como sempre).
- *  - LONG PRESS numa categoria entra no modo (anéis brancos + faixa «Organizar … [Concluir]»); o
- *    mesmo toque pode continuar logo em arrasto. Largar depois de arrastar SÓ move: nunca edita.
- *  - No modo: ARRASTAR move (os vizinhos afastam-se; a ordem é gravada na base ao largar),
- *    arrastar para CIMA da barra (zona do caixote) e largar REMOVE (com confirmação),
- *    TOCAR abre a edição. Tocar não grava despesas. «Concluir» (ou «voltar») sai.
- *  - Nas 3 ações o long press abre o editor completo (vc73).
+ * ORGANIZE MODE (replaces "drag + edit on release", which was confusing):
+ *  - Outside the mode: tapping a category SAVES the expense (as always).
+ *  - LONG PRESS on a category enters the mode (white rings + "Organize ... [Done]" strip); the
+ *    same touch can continue straight into a drag. Releasing after a drag ONLY moves: never edits.
+ *  - In the mode: DRAGGING moves (neighbours make room; the order is saved to the database on release),
+ *    dragging ABOVE the bar (trash zone) and releasing REMOVES (with confirmation),
+ *    TAPPING opens the editor. Tapping does not save expenses. "Done" (or "back") exits.
+ *  - On the 3 actions, long press opens the full editor (vc73).
  */
 
 internal fun MainActivity.buildActionBar(): View {
@@ -36,7 +36,7 @@ internal fun MainActivity.buildActionBar(): View {
         orientation = LinearLayout.HORIZONTAL
         setBackgroundColor(0xFF1E1E1E.toInt())
         setPadding(0, 0, 0, 0)
-        clipChildren = false; clipToPadding = false   // sombra dos ícones não é cortada
+        clipChildren = false; clipToPadding = false   // the icon shadow is not clipped
     }
     actionBar = bar
     fillActionBar(bar)
@@ -44,13 +44,13 @@ internal fun MainActivity.buildActionBar(): View {
 }
 
 internal fun MainActivity.refreshActionBar() {
-    barDragging = false   // rede de segurança: nunca deixar o modo arrasto «preso» se a barra for refeita
+    barDragging = false   // safety net: never leave drag mode "stuck" if the bar is rebuilt
     dismissSubPopup()
     actionBar?.let { it.removeAllViews(); fillActionBar(it) }
 }
 
 private fun MainActivity.fillActionBar(bar: LinearLayout) {
-    val tops = topLevelCats(categories)               // só as principais; as subs vivem no popup
+    val tops = topLevelCats(categories)               // top-level only; the subs live in the popup
     val catRow = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         clipChildren = false; clipToPadding = false
@@ -84,7 +84,7 @@ private fun MainActivity.tapFeedback(v: View) {
     v.bounce()
 }
 
-/** As 3 ações FLAT (sem bola): 0 = Lápis (nota), 1 = ⊞ (todas as categorias), 2 = + (nova). */
+/** The 3 FLAT actions (no ball): 0 = Pencil (note), 1 = grid (all categories), 2 = + (new). */
 private fun MainActivity.toolSlot(kind: Int): View {
     val circle = CatGlyphView(this).apply {
         background = null
@@ -93,44 +93,44 @@ private fun MainActivity.toolSlot(kind: Int): View {
             0 -> {
                 icon = R.drawable.ic_cat_pencil
                 contentDescription = t(R.string.ui_000)
-                setOnClickListener { tapFeedback(it); showNoteDialog() }          // modal «Adicionar nota»
+                setOnClickListener { tapFeedback(it); showNoteDialog() }          // "Add note" modal
             }
             1 -> {
                 icon = R.drawable.ic_cat_zgrid
                 contentDescription = t(R.string.ui_001)
-                setOnClickListener { tapFeedback(it); openAllCategoriesSheet() }  // TODAS as categorias
+                setOnClickListener { tapFeedback(it); openAllCategoriesSheet() }  // ALL categories
             }
             else -> {
                 icon = R.drawable.ic_cat_plus
                 contentDescription = t(R.string.ui_002)
-                setOnClickListener { tapFeedback(it); openNewCategorySheet() }    // nova categoria
+                setOnClickListener { tapFeedback(it); openNewCategorySheet() }    // new category
             }
         }
         setOnLongClickListener {
             if (haptic) it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-            openCategoryEditor()                                                   // editor completo
+            openCategoryEditor()                                                   // full editor
             true
         }
     }
     val slot = FrameLayout(this)
     slot.addView(circle, FrameLayout.LayoutParams(dp(34), dp(34), Gravity.CENTER))
-    slot.setOnClickListener { circle.performClick() }                              // alvo = slot inteiro
+    slot.setOnClickListener { circle.performClick() }                              // target = whole slot
     slot.setOnLongClickListener { circle.performLongClick() }
     return slot
 }
 
-/** Uma categoria PRINCIPAL da barra (toque = gravar/abrir subcategorias; long press = organizar). */
+/** A MAIN category of the bar (tap = save/open subcategories; long press = organize). */
 private fun MainActivity.categorySlot(
     i: Int, cat: CatDef, catSlots: ArrayList<FrameLayout>, scroll: HorizontalScrollView
 ): FrameLayout {
     val slot = FrameLayout(this).apply { clipChildren = false; clipToPadding = false }
-    var dragging = false        // a arrastar ESTA categoria agora
+    var dragging = false        // dragging THIS category right now
     var startRawX = 0f
     var startScrollX = 0
     var dragTo = i
     var overTrash = false
     val hasSubs = childrenOf(categories, cat.nome).isNotEmpty()
-    fun beginDrag() {           // «levanta» o ícone; gestos globais desligados (barDragging)
+    fun beginDrag() {           // "lifts" the icon; global gestures off (barDragging)
         dragging = true; dragTo = i; overTrash = false; barDragging = true
         startScrollX = scroll.scrollX
         slot.parent?.requestDisallowInterceptTouchEvent(true)
@@ -143,32 +143,32 @@ private fun MainActivity.categorySlot(
     val circle = CatGlyphView(this).apply {
         background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL; setColor(cat.cor)
-            if (barOrganize) setStroke(dp(2), 0xFFFFFFFF.toInt())     // anel = modo organizar
+            if (barOrganize) setStroke(dp(2), 0xFFFFFFFF.toInt())     // ring = organize mode
         }
-        icon = cat.icon                       // glifo desenhado em código (CatGlyphs)
+        icon = cat.icon                       // glyph drawn in code (CatGlyphs)
         glyphColor = 0xFF1B1E24.toInt(); glyphScale = 0.64f; strokeUnits = 2.1f
-        badge = hasSubs                       // pontinho: «tem subcategorias»
+        badge = hasSubs                       // small dot: "has subcategories"
         contentDescription = cat.nome
-        elevation = dp(2).toFloat()           // sombra suave = profundidade (Paulo 16:18:10)
+        elevation = dp(2).toFloat()           // soft shadow = depth (Paulo 16:18:10)
         addTapRipple()
         setOnClickListener {
-            if (barOrganize) { editCategoryByName(cat.nome); return@setOnClickListener }   // rede de segurança
+            if (barOrganize) { editCategoryByName(cat.nome); return@setOnClickListener }   // safety net
             tapFeedback(it)
             if (hasSubs) { showSubPopup(it, cat); return@setOnClickListener }              // escolher a subcategoria
-            // Grava (com a nota pendente, se houver) e mostra a pílula «Guardado».
-            // Glow de borda branca 1 s SÓ quando a gravação é aceite.
+            // Saves (with the pending note, if any) and shows the "Saved" pill.
+            // 1 s white border glow ONLY when the save is accepted.
             if (saveExpense(cat.nome)) {
                 (it.background as? GradientDrawable)?.let { bg ->
                     bg.setStroke(dp(2), 0xFFFFFFFF.toInt())
                     it.postDelayed({ bg.setStroke(0, 0xFFFFFFFF.toInt()) }, 1000)
                 }
-                showCategoryTooltip(it, cat.nome)   // balão com o nome (Paulo 17:16:02)
+                showCategoryTooltip(it, cat.nome)   // balloon with the name (Paulo 17:16:02)
             }
         }
         setOnLongClickListener {
             if (haptic) it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-            // Entra no modo ORGANIZAR e o mesmo toque pode continuar em arrasto.
-            // Largar NUNCA abre a edição (editar = tocar, já dentro do modo).
+            // Enters ORGANIZE mode and the same touch can continue into a drag.
+            // Releasing NEVER opens the editor (edit = tap, already inside the mode).
             enterOrganize()
             beginDrag()
             true
@@ -176,25 +176,25 @@ private fun MainActivity.categorySlot(
     }
     slot.addView(circle, FrameLayout.LayoutParams(dp(38), dp(38), Gravity.CENTER))
 
-    // O alvo do toque é a BOLA (filha do slot): o listener tem de ir nas duas vistas.
+    // The tap target is the BALL (child of the slot): the listener must go on both views.
     val dragTouch = View.OnTouchListener { _, ev ->
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 startRawX = ev.rawX
                 if (barOrganize) {
-                    barDragging = true                       // o toque é NOSSO (sem gestos globais)
+                    barDragging = true                       // the touch is OURS (no global gestures)
                     slot.parent?.requestDisallowInterceptTouchEvent(true)
-                    scroll.requestDisallowInterceptTouchEvent(true)   // arrastar > deslizar a barra
+                    scroll.requestDisallowInterceptTouchEvent(true)   // dragging beats bar scrolling
                 }
-                barOrganize                                  // fora do modo: não consome (toque/long press/scroll normais)
+                barOrganize                                  // outside the mode: not consumed (tap/long press/scroll normal)
             }
             MotionEvent.ACTION_MOVE -> {
                 if (!barOrganize && !dragging) false
                 else {
-                    // modo organizar: o arrasto começa ao mexer mais que o «slop» (sem long press)
+                    // organize mode: the drag starts after moving past the "slop" (no long press)
                     if (!dragging && Math.abs(ev.rawX - startRawX) > ViewConfiguration.get(this).scaledTouchSlop) beginDrag()
                     if (dragging) {
-                        // junto das bordas da barra, desliza-a para chegar às categorias escondidas
+                        // near the bar edges, scrolls it to reach the hidden categories
                         val sl = IntArray(2); scroll.getLocationOnScreen(sl)
                         if (ev.rawX < sl[0] + dp(40)) scroll.scrollBy(-dp(10), 0)
                         else if (ev.rawX > sl[0] + scroll.width - dp(40)) scroll.scrollBy(dp(10), 0)
@@ -204,12 +204,12 @@ private fun MainActivity.categorySlot(
                         dragTo = (i + Math.round(dx / w)).coerceIn(0, catSlots.size - 1)
                         catSlots.forEachIndexed { j, other ->
                             if (other !== slot) other.translationX = when {
-                                dragTo > i && j in (i + 1)..dragTo -> -w          // os vizinhos afastam-se
+                                dragTo > i && j in (i + 1)..dragTo -> -w          // the neighbours make room
                                 dragTo < i && j in dragTo until i -> w
                                 else -> 0f
                             }
                         }
-                        // para CIMA da barra = zona do caixote (largar aqui remove a categoria)
+                        // ABOVE the bar = trash zone (releasing here removes the category)
                         val barLoc = IntArray(2); actionBar?.getLocationOnScreen(barLoc)
                         val over = ev.rawY < barLoc[1] - dp(30)
                         if (over != overTrash) { overTrash = over; setTrashActive(over) }
@@ -221,8 +221,8 @@ private fun MainActivity.categorySlot(
                 val up = ev.actionMasked == MotionEvent.ACTION_UP
                 when {
                     dragging -> {
-                        // Largar depois de arrastar: SÓ move/grava a ordem (ou remove, no caixote).
-                        // Nunca abre a edição.
+                        // Releasing after a drag: ONLY moves/saves the order (or removes, in the trash).
+                        // Never opens the editor.
                         dragging = false; barDragging = false
                         slot.parent?.requestDisallowInterceptTouchEvent(false)
                         val to = dragTo
@@ -230,15 +230,15 @@ private fun MainActivity.categorySlot(
                         hideTrashZone()
                         organizeBanner?.visibility = View.VISIBLE
                         if (!remove && up && to != i) {
-                            categories = moveTopLevel(categories, i, to)    // principais + as suas subs
-                            saveCategories()                                // nova ordem na BASE ao largar
+                            categories = moveTopLevel(categories, i, to)    // mains + their subs
+                            saveCategories()                                // new order to the DATABASE on release
                         }
-                        slot.post { refreshActionBar() }                    // refaz a barra: posições e escalas repostas
+                        slot.post { refreshActionBar() }                    // rebuilds the bar: positions and scales restored
                         if (remove) askRemoveCategory(cat.nome)
                         true
                     }
                     barOrganize -> {
-                        // Modo organizar + toque (sem arrastar) = EDITAR esta categoria
+                        // Organize mode + tap (no drag) = EDIT this category
                         barDragging = false
                         if (up) editCategoryByName(cat.nome)
                         true
@@ -252,20 +252,20 @@ private fun MainActivity.categorySlot(
     circle.setOnTouchListener(dragTouch)
     slot.setOnTouchListener(dragTouch)
 
-    // vc74: alvo de toque = SLOT INTEIRO (qualquer pixel do quadrado) — delega nos listeners da bola.
+    // vc74: tap target = WHOLE SLOT (any pixel of the square) - delegates to the ball listeners.
     slot.setOnClickListener { circle.performClick() }
     slot.setOnLongClickListener { circle.performLongClick() }
     return slot
 }
 
-/** Abre a edição da categoria (índice na lista completa, que inclui as subcategorias). */
+/** Opens the category editor (index in the full list, which includes subcategories). */
 private fun MainActivity.editCategoryByName(nome: String) {
     val idx = categories.indexOfFirst { it.nome == nome }
     if (idx >= 0) showEditCategoryDialog(idx)
 }
 
-/** Remove uma categoria (e as suas subcategorias) do perfil ativo — depois de confirmar.
- * Os registos já gravados ficam intactos (guardam o nome da categoria). */
+/** Removes a category (and its subcategories) from the active profile - after confirming.
+ * Already saved records stay intact (they store the category name). */
 internal fun MainActivity.askRemoveCategory(nome: String) {
     val subs = childrenOf(categories, nome).size
     val msg = if (subs > 0) t(R.string.cat_remove_msg_subs, nome, subs) else t(R.string.cat_remove_msg, nome)
@@ -273,17 +273,17 @@ internal fun MainActivity.askRemoveCategory(nome: String) {
         categories = categories.filter { it.nome != nome && it.parent != nome }.toMutableList()
         saveCategories()
         refreshActionBar()
-        editorGridBox?.let { fillEditorGrid(it) }   // editor aberto: a grelha atualiza
+        editorGridBox?.let { fillEditorGrid(it) }   // editor open: the grid refreshes
         toast(t(R.string.cat_removed))
     }
 }
 
-// ------------------------------------------------------------ modo organizar
+// ------------------------------------------------------------ organize mode
 
 /** Anel branco em todas as categorias (percorre a barra, incluindo o scroll). */
 private fun MainActivity.ringCategories(v: View) {
     if (v is CatGlyphView) {
-        (v.background as? GradientDrawable)?.setStroke(dp(2), 0xFFFFFFFF.toInt())   // as 3 ações não têm bola
+        (v.background as? GradientDrawable)?.setStroke(dp(2), 0xFFFFFFFF.toInt())   // the 3 actions have no ball
         return
     }
     if (v is ViewGroup) for (k in 0 until v.childCount) ringCategories(v.getChildAt(k))
@@ -297,7 +297,7 @@ internal fun MainActivity.enterOrganize() {
     showOrganizeBanner()
 }
 
-/** Sai do modo organizar («Concluir» ou «voltar»): tira a faixa e refaz a barra sem anéis. */
+/** Leaves organize mode ("Done" or "back"): removes the strip and rebuilds the bar without rings. */
 internal fun MainActivity.exitOrganize() {
     barOrganize = false
     barDragging = false
@@ -379,11 +379,11 @@ internal fun MainActivity.dismissSubPopup() {
     subPopup = null
 }
 
-/** Popup rápido por cima da barra: a própria principal + as suas subcategorias. Escolher grava. */
+/** Quick popup above the bar: the top-level itself + its subcategories. Choosing saves. */
 private fun MainActivity.showSubPopup(anchor: View, parent: CatDef) {
     dismissSubPopup()
     val items = listOf(parent) + childrenOf(categories, parent.nome)
-    val scrim = FrameLayout(this).apply { setOnClickListener { dismissSubPopup() } }   // toque fora fecha
+    val scrim = FrameLayout(this).apply { setOnClickListener { dismissSubPopup() } }   // tap outside closes
     val panel = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         background = uiRounded(0xF2232328.toInt(), 16)
@@ -427,9 +427,9 @@ private fun MainActivity.showSubPopup(anchor: View, parent: CatDef) {
 }
 
 /**
- * Balão do long press (Paulo 16:18:10): pílula escura ancorada ligeiramente
- * ACIMA do ícone premido — nunca na base do ecrã nem sobre o teclado.
- * Posição calculada no código a partir das coordenadas reais do ícone
+ * Long-press balloon (Paulo 16:18:10): dark pill anchored slightly
+ * ABOVE the pressed icon - never at the bottom of the screen nor over the keyboard.
+ * Position computed in code from the icon's real coordinates
  * (Toast.setGravity seria ignorado no target atual). Auto-esconde em 1,5 s.
  */
 internal fun MainActivity.showAnchorTip(anchor: View, text: String) {
@@ -454,13 +454,13 @@ internal fun MainActivity.showAnchorTip(anchor: View, text: String) {
     tipHandler.postDelayed({ if (tipView === tip) { contentBox.removeView(tip); tipView = null } }, 1500)
 }
 
-/** Tooltip do nome da categoria (Paulo 17:16:02): balão escuro com texto branco
- * e seta a apontar para o ícone, ANCORADO ACIMA dele, no espaço entre a lista
- * e a barra — não tapa o teclado (abaixo) nem a pílula «Guardado» (topo).
- * Só aparece em gravação ACEITE (dentro do if saveExpense) — nunca confirma
- * falha nem dispara insert duplo; Lápis e «+» não têm balão.
- * Auto-dispensa em 1,8 s (janela pedida 1,5–2 s). Sem recursos novos (a seta é
- * um quadrado rodado 45°) para manter os IDs estáveis dos ícones na base. */
+/** Category-name tooltip (Paulo 17:16:02): dark balloon with white text
+ * and an arrow pointing at the icon, ANCHORED ABOVE it, in the space between the list
+ * and the bar - it covers neither the keyboard (below) nor the "Saved" pill (top).
+ * It only appears on an ACCEPTED save (inside the if saveExpense) - it never confirms
+ * failure nor fires a double insert; Pencil and "+" have no balloon.
+ * Auto-dismisses in 1.8 s (requested window 1.5-2 s). No new resources (the arrow is
+ * a square rotated 45 degrees) to keep the database icon IDs stable. */
 internal fun MainActivity.showCategoryTooltip(anchor: View, nome: String) {
     catTooltip?.let { contentBox.removeView(it) }; catTooltip = null
     val cor = 0xE6121216.toInt()
@@ -469,9 +469,9 @@ internal fun MainActivity.showCategoryTooltip(anchor: View, nome: String) {
         gravity = Gravity.CENTER_HORIZONTAL
         elevation = dp(6).toFloat()
         addView(TextView(this@showCategoryTooltip).apply {
-            // COMPACTO (Paulo 17:50:07): fonte menor + padding mínimo para não
-            // tapar o valor da última moeda; seta continua ligada ao ícone.
-            // Nomes longos: largura máxima + ellipsize (acessibilidade).
+            // COMPACT (Paulo 17:50:07): smaller font + minimal padding so it does not
+            // cover the last currency's value; the arrow stays attached to the icon.
+            // Long names: max width + ellipsize (accessibility).
             text = nome; textSize = 12f; setTextColor(Color.WHITE)
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             background = GradientDrawable().apply { setColor(cor); cornerRadius = dp(8).toFloat() }
@@ -481,29 +481,29 @@ internal fun MainActivity.showCategoryTooltip(anchor: View, nome: String) {
         }, LinearLayout.LayoutParams(WC, WC))
         addView(View(this@showCategoryTooltip).apply {
             background = GradientDrawable().apply { setColor(cor) }
-            rotation = 45f                      // quadrado rodado = seta a apontar para o ícone
+            rotation = 45f                      // rotated square = arrow pointing at the icon
         }, LinearLayout.LayoutParams(dp(7), dp(7)).apply { topMargin = -dp(3) })
     }
     contentBox.addView(bubble, FrameLayout.LayoutParams(WC, WC))
     catTooltip = bubble
     bubble.post { positionCatTooltip(anchor) }
-    // Esbate a partir de 1,8 s e REMOVE aos 2,0 s — janela pedida (1,5–2 s).
-    // Handler do main looper (como a pílula «Guardado»): View.postDelayed de uma
-    // view ainda não anexada pode ficar retido; aqui a remoção é garantida e não
-    // depende do callback da animação.
+    // Fades from 1.8 s and REMOVES at 2.0 s - the requested window (1.5-2 s).
+    // Handler on the main looper (like the "Saved" pill): View.postDelayed on a
+    // not-yet-attached view can get stuck; here removal is guaranteed and does
+    // not depend on the animation callback.
     snackHandler.postDelayed({ if (catTooltip === bubble) bubble.animate().alpha(0f).setDuration(200).start() }, 1800)
     snackHandler.postDelayed({
         if (catTooltip === bubble) { contentBox.removeView(bubble); catTooltip = null }
     }, 2000)
 }
 
-/** Posiciona o balão COMPACTO (Paulo 17:50:07) por soma da árvore até ao
- * contentBox (equivale a getLocationOnScreen relativo no dispositivo; não
- * depende de janela e é testável). NUNCA tapa o numeral da última moeda:
- * se o balão cruzar horizontalmente o valor da última linha, desce o mínimo
- * necessário para libertar os glifos (fundo do texto = fundo da vista −
- * descida da fonte); a seta continua ligada ao ícone (pode sobrepor-lhe o
- * topo até 6dp). Sem cruzamento horizontal mantém-se 3dp acima do ícone. */
+/** Positions the COMPACT balloon (Paulo 17:50:07) by summing up the tree to the
+ * contentBox (equivalent to relative getLocationOnScreen on the device; does not
+ * depend on a window and is testable). NEVER covers the last currency's numeral:
+ * if the balloon horizontally overlaps the last row's value, it moves down the minimum
+ * needed to free the glyphs (text bottom = view bottom minus
+ * font descent); the arrow stays attached to the icon (it may overlap its
+ * top by up to 6dp). Without horizontal overlap it stays 3dp above the icon. */
 internal fun MainActivity.positionCatTooltip(anchor: View) {
     val bubble = catTooltip ?: return
     fun treeX(v: View): Float {
@@ -523,24 +523,24 @@ internal fun MainActivity.positionCatTooltip(anchor: View) {
     var ty = top - bubble.height - dp(3).toFloat()
     val ultima = amountViews.lastOrNull()
     if (ultima != null) {
-        // A vista do valor é WRAP_CONTENT sem padding → a largura da vista É o
-        // span dos glifos (col sem gravity → alinhado à esquerda). Só desce
-        // quando o balão cobre mesmo o texto.
+        // The value view is WRAP_CONTENT with no padding -> the view width IS the
+        // glyph span (column without gravity -> left-aligned). It only moves down
+        // when the balloon actually covers the text.
         val gL = treeX(ultima) + ultima.totalPaddingLeft
         val gR = treeX(ultima) + ultima.width - ultima.totalPaddingRight
         val bL = bubble.translationX; val bR = bL + bubble.width
-        if (bR > gL && bL < gR) {   // cruzamento horizontal com o numeral
+        if (bR > gL && bL < gR) {   // horizontal overlap with the numeral
             val txtBottom = treeY(ultima) + ultima.height - ultima.paint.descent()
             ty = ty.coerceAtLeast(txtBottom + dp(2))
-                .coerceAtMost(top - bubble.height + dp(6))   // seta sempre ligada
+                .coerceAtMost(top - bubble.height + dp(6))   // arrow always attached
         }
     }
     bubble.translationY = ty.coerceAtLeast(dp(4).toFloat())
-    // CORREÇÃO (bug 21:14, ronda visual): nas categorias das pontas o balão é
-    // clampado à margem e a seta (filha centrada) ficava a apontar para o
-    // ícone errado (desvio medido: 99px). A seta compensa o clamp e fica
-    // SEMPRE centrada no ícone-âncora (contrato Paulo 17:50:07), sem sair
-    // do corpo do balão.
+    // FIX (21:14 bug, visual round): on the edge categories the balloon is
+    // clamped to the margin and the arrow (a centered child) ended up pointing at the
+    // wrong icon (measured offset: 99px). The arrow compensates for the clamp and stays
+    // ALWAYS centered on the anchor icon (Paulo 17:50:07 contract), without leaving
+    // the balloon body.
     val seta = (bubble as? ViewGroup)?.getChildAt(1)
     if (seta != null && bubble.width > 0 && seta.width > 0) {
         val desvio = cx - (bubble.translationX + bubble.width / 2f)

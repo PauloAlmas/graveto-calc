@@ -7,30 +7,30 @@ import android.widget.*
 import java.util.*
 
 /**
- * KeypadComponent — o teclado numérico.
+ * KeypadComponent - the numeric keypad.
  *
- * Bloco ISOLADO do teclado: construção das teclas e a lógica de entrada
- * (key/eval). O redesenho faz-se SÓ neste ficheiro, sem tocar na lista de
- * moedas nem nos gestos.
+ * ISOLATED keypad block: key construction and the input logic
+ * (key/eval). Redesigns happen ONLY in this file, without touching the currency
+ * list or the gestures.
  *
- * Layout ATUAL (vc36) — grelha rígida de Paulo 15:11:45 + 15:12:30:
- * 4 colunas EXATAS com weight=1 em todos os botões (25% largura), margens
- * uniformes dp2, cornerRadius 16dp, 5 linhas:
- * 789÷ / 456× / 123− / ,0 00+ / ⌫C= (o «=» verde #00C853 ocupa 2 colunas).
- * Números #2C2C2C, operadores #4A4A4A. Partilha fora do teclado (preservada).
+ * CURRENT layout (vc36) - rigid grid from Paulo 15:11:45 + 15:12:30:
+ * EXACTLY 4 columns with weight=1 on all buttons (25% width), uniform
+ * dp2 margins, 16dp cornerRadius, 5 rows:
+ * 789/ 456* 123- ,0 00+ and backspace/C/= (the green #00C853 "=" takes 2 columns).
+ * Numbers #2C2C2C, operators #4A4A4A. Sharing outside the keypad (preserved).
  */
 
-// ------------------------------------------------------------ calculadora
+// ------------------------------------------------------------ calculator
 internal fun MainActivity.eval(s0: String): Double? = LiveExpression.evaluate(s0)
 
-// dp fracionário (geometria medida da maquete 019v3, densidade real do dispositivo 1.75)
+// fractional dp (geometry measured from mock 019v3, real device density 1.75)
 internal fun MainActivity.dpf(v: Float) = (v * resources.displayMetrics.density).toInt()
 
 internal fun MainActivity.key(k: String) {
-    // Valor mantido após gravar (Paulo 16:14:10): a PRIMEIRA tecla de um novo
-    // número (dígito, «00» ou «,») inicia um NOVO número — não acrescenta ao
-    // valor guardado. Operadores, «=», «⌫» e «C» mantêm a semântica sobre o
-    // valor visível (continuar o cálculo / editar / limpar) e retomam a edição.
+    // Amount kept after saving (Paulo 16:14:10): the FIRST key of a new
+    // number (digit, "00" or ",") starts a NEW number - it does not append to the
+    // saved amount. Operators, "=", backspace and "C" keep their semantics on the
+    // visible amount (continue the calculation / edit / clear) and resume editing.
     if (awaitingNewInput) {
         awaitingNewInput = false
         if (k != "⌫" && k != "C" && k != "=" && k != "+" && k != "−" && k != "×" && k != "÷") {
@@ -76,7 +76,7 @@ private fun MainActivity.keyButton(label: String, color: Int, size: Float, bold:
 }
 
 internal fun MainActivity.buildKeypad(): View {
-    val digits = 0xFF2C2C2C.toInt()      // números (cor exata indicada por Paulo)
+    val digits = 0xFF2C2C2C.toInt()      // digits (exact colour specified by Paulo)
     val ops    = 0xFF4A4A4A.toInt()      // operadores (cor exata indicada por Paulo)
     val green  = 0xFF00C853.toInt()      // «=» (cor exata indicada por Paulo)
     val margin = dp(2)
@@ -87,8 +87,8 @@ internal fun MainActivity.buildKeypad(): View {
         setPadding(dp(6), dp(2), dp(6), dp(2))
     }
 
-    // Grelha rígida 4 col × 5 linhas (Paulo 15:11:45 + 15:12:30): weight=1 em TODOS os
-    // botões (25% da largura), margens uniformes dp2, cornerRadius 16dp.
+    // Rigid 4-col x 5-row grid (Paulo 15:11:45 + 15:12:30): weight=1 on ALL
+    // buttons (25% of the width), uniform dp2 margins, 16dp cornerRadius.
     val rows = listOf(
         listOf("7", "8", "9", "÷"),
         listOf("4", "5", "6", "×"),
@@ -105,9 +105,9 @@ internal fun MainActivity.buildKeypad(): View {
         pad.addView(line, LinearLayout.LayoutParams(MP, 0, 1f))
     }
 
-    // Linha 5 (Paulo 15:12:30): [⌫][C][= verde a ocupar as 2 colunas da direita].
-    // Partilha REMOVIDA do teclado a pedido — função share() e ic_share.xml preservados
-    // no código para reposicionamento futuro (ex: topo), sem ação agora.
+    // Row 5 (Paulo 15:12:30): [backspace][C][green = taking the 2 right columns].
+    // Sharing REMOVED from the keypad on request - share() function and ic_share.xml preserved
+    // in the code for future repositioning (e.g. top), with no action now.
     val base = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
     base.addView(keyButton("⌫", digits, 27.5f, false) { key("⌫") },
         LinearLayout.LayoutParams(0, MP, 1f).apply { setMargins(margin, margin, margin, margin) })

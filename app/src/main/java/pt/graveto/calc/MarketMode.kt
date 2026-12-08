@@ -27,22 +27,23 @@ import kotlin.math.abs
 import kotlin.math.min
 
 /**
- * MarketMode — «Modo Mercado» (balcão de mercados/viagens) + «Frases do Mercado».
+ * MarketMode - "Market Mode" (market/travel counter) + "Market Phrases".
  *
- * MODO MERCADO: ecrã por cima de tudo (como o Modo Viagem, vive em navFrame) que o VENDEDOR usa:
- *  - cartão branco com a frase na língua da moeda ativa + significado em português (deslizar ou tocar
- *    muda de frase; lápis abre o gestor; altifalante só aparece se o telemóvel tiver voz TTS para o idioma);
- *  - valor gigante com o código da moeda e, em baixo, a conversão para a moeda base;
- *  - teclado simples: 0-9, 000, C e ⌫ (sem operadores, só inteiros).
- *  Cadeado: bloqueia a saída (X e «voltar») contra toques acidentais. Ao sair com valor > 0 o valor
- *  passa para o visor da calculadora principal (mesma moeda), pronto para registar a despesa.
+ * MARKET MODE: a screen above everything (like Travel Mode, it lives in navFrame) that the VENDOR uses:
+ *  - white card with the phrase in the active currency's language + meaning in Portuguese (swiping or
+ *    tapping changes the phrase; the pencil opens the manager; the speaker only appears if the phone
+ *    has a TTS voice for the language);
+ *  - giant amount with the currency code and, below, the conversion to the base currency;
+ *  - simple keypad: 0-9, 000, C and backspace (no operators, integers only).
+ *  Padlock: locks the exit (X and "back") against accidental taps. On exit with amount > 0 the amount
+ *  moves to the main calculator display (same currency), ready to record the expense.
  *
- * FRASES DO MERCADO: lista por idioma com adicionar / editar / apagar; guardadas em SharedPreferences
- * (MarketPhrases.kt) e incluídas no backup JSON. Tradução: Intent para a app Google Tradutor (sem SDKs).
- * Tudo desenhado em código (zero recursos de imagem), 100 % offline.
+ * MARKET PHRASES: per-language list with add / edit / delete; stored in SharedPreferences
+ * (MarketPhrases.kt) and included in the JSON backup. Translation: Intent to the Google Translate app (no SDKs).
+ * Everything drawn in code (zero image resources), 100% offline.
  */
 
-/** Estado de uma sessão do Modo Mercado (vive enquanto o ecrã está aberto). */
+/** State of a Market Mode session (lives while the screen is open). */
 internal class MarketSession(val code: String, val langKey: String) {
     var digits = ""
     var phraseIdx = 0
@@ -64,7 +65,7 @@ private const val MARKET_KEY_LIGHT = 0xFF7C7C7C.toInt()
 private const val MARKET_RED = 0xFFE53935.toInt()
 private const val MARKET_MAX_DIGITS = 12
 
-// ------------------------------------------------------------------ abrir / fechar
+// ------------------------------------------------------------------ open / close
 
 internal fun MainActivity.openMarketMode() {
     if (market != null) return
@@ -79,7 +80,7 @@ internal fun MainActivity.openMarketMode() {
     val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     root.addView(col, FrameLayout.LayoutParams(MP, MP))
 
-    // cabeçalho azul com cantos de baixo redondos
+    // blue header with rounded bottom corners
     val head = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         background = GradientDrawable().apply {
@@ -104,10 +105,10 @@ internal fun MainActivity.openMarketMode() {
     }
     bar.addView(close, FrameLayout.LayoutParams(dp(52), dp(52), Gravity.END or Gravity.CENTER_VERTICAL).apply { marginEnd = dp(6) })
     head.addView(bar, LinearLayout.LayoutParams(MP, dp(56)))
-    head.addView(View(this), LinearLayout.LayoutParams(MP, dp(44)))      // espaço onde o cartão sobe
+    head.addView(View(this), LinearLayout.LayoutParams(MP, dp(44)))      // space where the card rises
     col.addView(head, LinearLayout.LayoutParams(MP, WC))
 
-    // cartão branco da frase
+    // white phrase card
     val card = FrameLayout(this).apply {
         background = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = dp(16).toFloat() }
         elevation = dp(4).toFloat()
@@ -143,7 +144,7 @@ internal fun MainActivity.openMarketMode() {
         }
     }
     card.addView(pencil, FrameLayout.LayoutParams(dp(40), dp(40), Gravity.END or Gravity.BOTTOM))
-    // deslizar na horizontal ou tocar: troca de frase
+    // horizontal swipe or tap: changes the phrase
     var downX = 0f; var downY = 0f
     card.setOnTouchListener { _, ev ->
         when (ev.actionMasked) {
@@ -159,7 +160,7 @@ internal fun MainActivity.openMarketMode() {
     }
     col.addView(card, LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(12), -dp(36), dp(12), 0) })
 
-    // valor + conversão
+    // amount + conversion
     val disp = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
     s.amountView = TextView(this).apply {
         setTextColor(Color.WHITE); gravity = Gravity.END; setSingleLine()
@@ -173,7 +174,7 @@ internal fun MainActivity.openMarketMode() {
     disp.addView(s.convView, LinearLayout.LayoutParams(MP, WC))
     col.addView(disp, LinearLayout.LayoutParams(MP, 0, 1f))
 
-    // teclado
+    // keypad
     col.addView(buildMarketKeypad(s), LinearLayout.LayoutParams(MP, 0, 2.3f).apply { setMargins(dp(10), 0, dp(10), dp(10)) })
 
     navFrame.addView(root, FrameLayout.LayoutParams(MP, MP))
@@ -211,7 +212,7 @@ internal fun MarketSession.applyKey(k: String): Boolean {
         "C" -> digits = ""
         "⌫" -> digits = digits.dropLast(1)
         else -> {
-            if (digits.isEmpty() && k.all { it == '0' }) return true       // sem zeros à esquerda
+            if (digits.isEmpty() && k.all { it == '0' }) return true       // no leading zeros
             if (digits.length + k.length > MARKET_MAX_DIGITS) return false
             digits += k
         }
@@ -225,7 +226,7 @@ private fun MainActivity.marketKey(k: String) {
     marketRefreshDisplay()
 }
 
-/** 50000 → «50.000» (agrupamento por milhares com ponto, como no mockup). */
+/** 50000 -> "50.000" (thousands grouping with a dot, as in the mockup). */
 internal fun marketGroup(digits: String): String =
     (if (digits.isEmpty()) "0" else digits).reversed().chunked(3).joinToString(".").reversed()
 
@@ -252,7 +253,7 @@ private fun MainActivity.marketStep(delta: Int) {
     marketRefreshCard()
 }
 
-/** Recarrega as frases (podem ter mudado no gestor) e redesenha o cartão. */
+/** Reloads the phrases (they may have changed in the manager) and redraws the card. */
 internal fun MainActivity.marketRefreshCard() {
     val s = market ?: return
     s.phrases = MarketPhrases.load(prefs, s.langKey)
@@ -275,7 +276,7 @@ private fun MainActivity.marketToggleLock() {
     toast(t(if (s.locked) R.string.market_lock_on else R.string.market_lock_off))
 }
 
-/** «X» e «voltar»: sair (se não estiver bloqueado). */
+/** "X" and "back": exit (if not locked). */
 internal fun MainActivity.marketBack() {
     val s = market ?: return
     if (s.locked) { toast(t(R.string.market_locked_hint)); return }
@@ -291,7 +292,7 @@ internal fun MainActivity.closeMarketMode() {
     window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     shutdownMarketTts()
     if (v > 0.0) {
-        // o valor segue para o visor da calculadora (mesma moeda, que continua selecionada)
+        // the amount moves to the calculator display (same currency, still selected)
         val idx = selected.indexOf(s.code)
         if (idx >= 0) sel = idx
         retainedValue = v
@@ -300,7 +301,7 @@ internal fun MainActivity.closeMarketMode() {
     renderConverter()
 }
 
-// ------------------------------------------------------------------ voz (TextToSpeech do sistema)
+// ------------------------------------------------------------------ voice (system TextToSpeech)
 
 private fun MainActivity.ensureMarketTts() {
     if (marketTts != null) return
@@ -341,7 +342,7 @@ private fun MainActivity.marketSpeak() {
     } catch (e: Exception) { }
 }
 
-// ------------------------------------------------------------------ Frases do Mercado (gestor)
+// ------------------------------------------------------------------ Market Phrases (manager)
 
 internal fun MainActivity.openPhrasesManager(initialLang: String? = null) {
     if (phrasesView != null) return
@@ -408,7 +409,7 @@ internal fun MainActivity.openPhrasesManager(initialLang: String? = null) {
             }, LinearLayout.LayoutParams(dp(44), dp(44)))
             list.addView(item, LinearLayout.LayoutParams(MP, WC).apply { bottomMargin = dp(8) })
         }
-        // botões
+        // buttons
         val btns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP; setPadding(0, dp(8), 0, dp(16)) }
         btns.addView(TextView(this).apply {
             text = "+  " + t(R.string.phrases_add); textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
@@ -453,7 +454,7 @@ internal fun MainActivity.closePhrasesManager() {
     phrasesView?.let { navFrame.removeView(it) }
     phrasesView = null
     hideKeyboardSafe()
-    marketRefreshCard()           // se o Modo Mercado está por baixo, mostra já as frases novas
+    marketRefreshCard()           // if Market Mode is underneath, show the new phrases right away
 }
 
 private fun MainActivity.hideKeyboardSafe() {
@@ -463,7 +464,7 @@ private fun MainActivity.hideKeyboardSafe() {
     } catch (e: Exception) { }
 }
 
-/** Diálogo «Nova frase» / «Editar frase»: dois campos (local + significado). */
+/** "New phrase" / "Edit phrase" dialog: two fields (local + meaning). */
 private fun MainActivity.phraseDialog(langKey: String, old: MarketPhrase?, onSave: (MarketPhrase) -> Unit) {
     uiDialog { wrap, dismiss ->
         wrap.addView(TextView(this).apply {
@@ -491,7 +492,7 @@ private fun MainActivity.phraseDialog(langKey: String, old: MarketPhrase?, onSav
     }
 }
 
-/** Botão do gestor: pede o texto e abre o Google Tradutor com o idioma de destino. */
+/** Manager button: asks for the text and opens Google Translate with the target language. */
 private fun MainActivity.translateDialog(langKey: String) {
     uiDialog { wrap, dismiss ->
         val input = uiInput(t(R.string.phrases_translate_text_hint))
@@ -504,13 +505,13 @@ private fun MainActivity.translateDialog(langKey: String) {
     }
 }
 
-/** Código de idioma do Google Tradutor para a chave de idioma da app. */
+/** Google Translate language code for the app language key. */
 internal fun translateTarget(langKey: String): String = if (langKey == "zh") "zh-CN" else langKey
 
 /**
- * Abre a app Google Tradutor (Intent nativa, sem SDKs) com o texto e o idioma de destino.
- * Os extras de idioma não são documentados pela Google: se a app os ignorar, o utilizador escolhe o
- * idioma lá. Sem a app instalada abre o site do Google Tradutor no navegador.
+ * Opens the Google Translate app (native Intent, no SDKs) with the text and the target language.
+ * The language extras are not documented by Google: if the app ignores them, the user picks the
+ * language there. Without the app installed it opens the Google Translate website in the browser.
  */
 internal fun MainActivity.openGoogleTranslate(text: String, langKey: String) {
     val to = translateTarget(langKey)
@@ -531,7 +532,7 @@ internal fun MainActivity.openGoogleTranslate(text: String, langKey: String) {
     }
 }
 
-// ------------------------------------------------------------------ ícones desenhados em código
+// ------------------------------------------------------------------ code-drawn icons
 
 internal class MarketIcon(context: Context, kind: Kind) : View(context) {
     enum class Kind { LOCK_OPEN, LOCK, CLOSE, SPEAKER, PENCIL, TRASH, BACK }

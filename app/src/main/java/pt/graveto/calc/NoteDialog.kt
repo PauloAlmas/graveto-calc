@@ -11,16 +11,16 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * NoteDialog — modal «Adicionar nota» (gatilho: ícone Lápis na barra).
+ * NoteDialog - "Add note" modal (trigger: the bar Pencil icon).
  *
- * REGRA UI (Paulo 07-11 15:33): AlertDialog PEQUENO e CENTRADO com o fundo
- * escurecido (dim), NÃO BottomSheet. Campo com placeholder «Ex: Almoço com
- * João...» e botões preenchidos: «Cancelar» cinza, «Guardar» verde.
- * A nota fica em memória (pendingNote) e entra na PRÓXIMA gravação de despesa;
- * depois de gravar é limpa. Não é persistida sozinha.
- * Preservado da vc71: ao fechar, o teclado do sistema é escondido (layout
- * principal nunca fica comprimido) e o Toast «Nota guardada!» sai no TOPO
- * 250 ms depois do fecho, durante 3,5 s.
+ * UI RULE (Paulo 07-11 15:33): SMALL, CENTERED AlertDialog with a dimmed
+ * background, NOT a BottomSheet. Field with a "E.g. Lunch with
+ * John..." placeholder and filled buttons: grey "Cancel", green "Save".
+ * The note stays in memory (pendingNote) and goes into the NEXT expense save;
+ * after saving it is cleared. It is not persisted on its own.
+ * Preserved from vc71: on close, the system keyboard is hidden (the main
+ * layout never stays squashed) and the "Note saved!" Toast comes out at the TOP
+ * 250 ms after closing, for 3.5 s.
  */
 internal fun MainActivity.showNoteDialog() {
     val v = currentValue() ?: 0.0
@@ -34,7 +34,7 @@ internal fun MainActivity.showNoteDialog() {
     }
 }
 
-/** Diálogo genérico de adicionar/editar nota com o valor/título no topo. */
+/** Generic add/edit note dialog with the amount/title at the top. */
 internal fun MainActivity.showRecordNoteDialog(
     title: String,
     initialNote: String,
@@ -50,7 +50,7 @@ internal fun MainActivity.showRecordNoteDialog(
         gravity = Gravity.CENTER
         setPadding(0, 0, 0, dp(14))
     })
-    val input = uiInput(t(R.string.ui_074)).apply {      // campo padrão (Ui.kt)
+    val input = uiInput(t(R.string.ui_074)).apply {      // standard field (Ui.kt)
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
         setText(initialNote); setSelection(text.length)
     }

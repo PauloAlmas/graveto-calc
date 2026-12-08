@@ -71,8 +71,8 @@ class CalcAmountEditor @JvmOverloads constructor(context: Context, attrs: Attrib
                     val outline=android.graphics.Path()
                     outline.addRoundRect(0f,0f,this.width.toFloat(),this.height.toFloat(),this.height/2f,this.height/2f,android.graphics.Path.Direction.CW)
                     canvas.save(); canvas.clipPath(outline)
-                    // Janela com folga: centra no cursor, mas PARA nas pontas (sem metades vazias).
-                    // Tudo medido em pixels — sem contagem fixa de caracteres.
+                    // Window with slack: centers on the cursor, but STOPS at the ends (no empty halves).
+                    // Everything measured in pixels - no fixed character counting.
                     val fullWidth=lensPaint.measureText(lensAmount)
                     val padX=22*density
                     val start=if(fullWidth+2*padX<=this.width) (this.width-fullWidth)/2f
@@ -103,8 +103,8 @@ class CalcAmountEditor @JvmOverloads constructor(context: Context, attrs: Attrib
         val x=rawX-loc[0]-totalPaddingLeft+scrollX
         val y=rawY-loc[1]-totalPaddingTop+scrollY
         val line=textLayout.getLineForVertical(y.toInt())
-        // 026 (sugestão direta de Paulo 15:27:30): folga de UM glifo «0» para cada
-        // lado — antes eram 6dp fixos e os toques nas pontas caíam fora (sem lupa).
+        // 026 (Paulo's direct suggestion 15:27:30): slack of ONE "0" glyph on each
+        // side - before it was a fixed 6dp and taps near the ends fell outside (no lens).
         val folga = paint.measureText("0")
         return y>=textLayout.getLineTop(line) && y<=textLayout.getLineBottom(line) &&
             x>=textLayout.getLineLeft(line)-folga && x<=textLayout.getLineRight(line)+folga
@@ -118,7 +118,7 @@ class CalcAmountEditor @JvmOverloads constructor(context: Context, attrs: Attrib
         if(selectionStart != selectionEnd && selectionStart >= 0) return super.onTouchEvent(event)
         when(event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                if(!hitsNumber(event.rawX,event.rawY)) return false // fora do numero: toque pertence a celula/sheet, nunca ao editor (lupa so na edicao)
+                if(!hitsNumber(event.rawX,event.rawY)) return false // outside the number: the touch belongs to the cell/sheet, never to the editor (lens only while editing)
                 downX=event.x; downY=event.y; downAt=event.eventTime; cursorDragging=false
                 removeCallbacks(hold); postDelayed(hold,ViewConfiguration.getLongPressTimeout().toLong())
                 requestFocus(); return true

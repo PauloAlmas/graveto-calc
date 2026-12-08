@@ -17,11 +17,11 @@ import java.util.zip.ZipFile
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
 
-/** Ações do menu lateral para exportar/importar definições.
- *  Funções de nível superior acessíveis de NavDrawer.kt.
+/** Side-menu actions for exporting/importing settings.
+ *  Top-level functions called from NavDrawer.kt.
  */
 
-/** Exporta definições atuais para JSON e partilha via Android SHARE. */
+/** Exports current settings to JSON and shares via Android SHARE. */
 internal fun MainActivity.exportSettingsFile() {
     val prefs = getSharedPreferences("graveto", Context.MODE_PRIVATE)
     val expenseLabel = prefs.getString("mm_expense_label", "Despesa") ?: "Despesa"
@@ -32,7 +32,7 @@ internal fun MainActivity.exportSettingsFile() {
         put("mm_supported_currencies", mmCur)
     }.toString()
 
-    // Salvar em cacheDir/exports/ e partilhar
+    // Save to cacheDir/exports/ and share
     val nome = "graveto-definicoes-" + SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) + ".json"
     val dir = File(cacheDir, "exports").apply { mkdirs() }
     val f = File(dir, nome)
@@ -52,7 +52,7 @@ internal fun MainActivity.exportSettingsFile() {
     }
 }
 
-/** Abre seletor de ficheiros para importar definições. */
+/** Opens a file picker to import settings. */
 internal fun MainActivity.importSettingsFile() {
     uiConfirm(
         t(R.string.import_settings),
@@ -71,7 +71,7 @@ internal fun MainActivity.importSettingsFile() {
     }
 }
 
-/** Chamado por MainActivity.onActivityResult para importação de definições. */
+/** Called by MainActivity.onActivityResult for settings import. */
 internal fun MainActivity.handleImportResult(requestCode: Int, resultCode: Int, data: Intent?) {
     if (requestCode != 4203 || resultCode != Activity.RESULT_OK) return
     val uri = data?.data ?: return
@@ -96,7 +96,7 @@ internal fun MainActivity.handleImportResult(requestCode: Int, resultCode: Int, 
     }
 }
 
-/** Após importar definições: recarregar UI e validar. */
+/** After importing settings: reload UI and validate. */
 internal fun MainActivity.afterImportSettings() {
     toast(t(R.string.import_done), 2000)
 }
@@ -130,10 +130,10 @@ internal data class MMImportResult(
     val currencies: List<String> = emptyList()
 )
 
-/** Importa contas e categorias do ficheiro exportado pelo Money Manager.
- *  Suporta XLSX (ZIP+XML), CSV e TSV.
- *  Extrai contas/categorias apenas de linhas onde Receita/Despesa == "Despesa" (ou vazio).
- *  Dentro de transação SQLite: limpa categorias, importa ordenadas por frequência, atualiza perfis. */
+/** Imports accounts and categories from the file exported by Money Manager.
+ *  Supports XLSX (ZIP+XML), CSV and TSV.
+ *  Extracts accounts/categories only from rows where Receita/Despesa == "Despesa" (or empty).
+ *  Inside a SQLite transaction: clears categories, imports them ordered by frequency, updates profiles. */
 internal fun MainActivity.handleImportMMResult(requestCode: Int, resultCode: Int, data: Intent?) {
     if (requestCode != 4204 || resultCode != Activity.RESULT_OK) return
     val uri = data?.data ?: return
@@ -224,7 +224,7 @@ internal fun importMMStructureFromBytes(context: Context, bytes: ByteArray): MMI
     val typeFreq = LinkedHashMap<String, Int>()
     var firstAccount: String? = null
 
-    // 1ª passagem: frequências de tipo para aprender o rótulo de despesa (universal, sem lista de idiomas)
+    // 1st pass: type frequencies to learn the expense label (universal, no language list)
     for (r in 1 until rows.size) {
         val row = rows[r]
         val kind = if (colType >= 0 && colType < row.size) row[colType].trim() else ""
@@ -239,8 +239,8 @@ internal fun importMMStructureFromBytes(context: Context, bytes: ByteArray): MMI
         }
     }
     if (learnedExpenseLabel == null && typeFreq.isNotEmpty()) {
-        // Universal: quando só há 1-2 tipos, a despesa é o mais frequente (ou o único).
-        // Sem hardcodes de idioma (funciona para مصروف/支出/etc).
+        // Universal: when there are only 1-2 types, the expense one is the most frequent (or the only one).
+        // No language hardcodes (works for مصروف/支出/etc).
         learnedExpenseLabel = typeFreq.entries.sortedByDescending { it.value }.first().key
     }
     val expenseLabel = learnedExpenseLabel ?: (context.getSharedPreferences("graveto", Context.MODE_PRIVATE).getString("mm_expense_label", "Despesa") ?: "Despesa")
@@ -265,7 +265,7 @@ internal fun importMMStructureFromBytes(context: Context, bytes: ByteArray): MMI
 
     val orderedCategories = catFreq.entries.sortedByDescending { it.value }.map { it.key }
 
-    // guarda o rótulo literal aprendido (universal) para exportação
+    // stores the learned literal label (universal) for exporting
     context.getSharedPreferences("graveto", Context.MODE_PRIVATE).edit()
         .putString("mm_expense_label", expenseLabel)
         .apply()
@@ -306,7 +306,7 @@ internal fun importMMStructureFromBytes(context: Context, bytes: ByteArray): MMI
             }
         }
 
-        // Remove perfis vazios antigos sem despesas (exceto importados e built-ins com despesas)
+        // Removes old empty profiles without expenses (except imported ones and built-ins with expenses)
         val toDelete = ArrayList<Long>()
         val pc = db.rawQuery("SELECT id FROM profiles", null)
         while (pc.moveToNext()) {
@@ -322,7 +322,7 @@ internal fun importMMStructureFromBytes(context: Context, bytes: ByteArray): MMI
             db.delete("profiles", "id = ?", arrayOf(pid.toString()))
         }
 
-        // Limpa categorias para evitar "salada" antigo+novo (expenses ficam intactas)
+        // Clears categories to avoid an old+new "salad" (expenses stay intact)
         db.delete("categories", null, null)
 
         val targetProfileId = if (importedIds.contains(activeId)) activeId else (importedIds.firstOrNull() ?: activeProfileId(context))

@@ -14,23 +14,23 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Backup — «Fazer backup da base de dados» / «Restaurar backup» (Definições, v0.1.49).
+ * Backup — "Back up the database" / "Restore backup" (Settings, v0.1.49).
  *
- * FORMATO: um ficheiro .json legível e independente da versão do SQLite/da app:
+ * FORMAT: a readable .json file, independent of the SQLite/app version:
  *   { format:"graveto-backup", version:1, exportedAt, appVersion, activeProfile,
  *     profiles:[{id,nome,isDefault}],
  *     categories:[{profile,pos,nome,parent(nome|null),icon,iconKey,cor}],
  *     expenses:[{id,valor,moeda,categoria,dataHora,nota,valorEur|null,profileId|null}],
- *     phrases:{<idioma>:[{l,p}]}  (opcional: frases do Modo Mercado, só se personalizadas) }
- * O ícone leva também uma CHAVE estável («cart», «food»…): os ints de R.drawable podem mudar entre
- * compilações; ao restaurar a chave tem prioridade (os ícones novos usam ints estáveis 9001+).
+ *     phrases:{<lang>:[{l,p}]}  (optional: Market mode phrases, only if customized) }
+ * Each icon also carries a stable KEY ("cart", "food"...): R.drawable ints can change between
+ * builds; on restore the key wins (newer icons use stable ints 9001+).
  *
- * DESTINO/ORIGEM: Storage Access Framework (ACTION_CREATE_DOCUMENT / ACTION_OPEN_DOCUMENT) — o
- * utilizador escolhe onde guardar/ler, sem permissões de armazenamento.
+ * SOURCE/DESTINATION: Storage Access Framework (ACTION_CREATE_DOCUMENT / ACTION_OPEN_DOCUMENT) -
+ * the user picks where to save/read, with no storage permissions.
  *
- * RESTAURO: o ficheiro é lido e VALIDADO por inteiro antes de tocar na base; depois SUBSTITUI
- * perfis, categorias e despesas numa única transação (se algo falhar, nada muda). Não inclui
- * preferências da app (ordem das 5 moedas, favoritas, taxas personalizadas, idioma).
+ * RESTORE: the file is read and fully VALIDATED before the database is touched; then it REPLACES
+ * profiles, categories and expenses in a single transaction (if anything fails, nothing changes).
+ * App preferences are not included (the 5-currency order, favourites, custom rates, language).
  */
 
 internal const val BACKUP_FORMAT = "graveto-backup"
@@ -47,12 +47,12 @@ internal class BackupData(
     val profiles: List<CategoryProfile>,
     val categories: Map<Long, List<CatDef>>,
     val expenses: List<BackupExpense>,
-    /** Frases do Modo Mercado (JSON do objeto «phrases»); null = o backup não as traz (versões antigas). */
+    /** Market mode phrases (JSON of the "phrases" object); null = backup does not carry them (older versions). */
     val phrases: String? = null)
 
-// ------------------------------------------------------------ chaves estáveis dos ícones
+// ------------------------------------------------------------ stable icon keys
 
-/** Ícones antigos (R.drawable) → chave estável. */
+/** Legacy icons (R.drawable) mapped to a stable key. */
 private fun iconKeys(): Map<Int, String> = mapOf(
     R.drawable.ic_cat_cart to "cart", R.drawable.ic_cat_food to "food",
     R.drawable.ic_cat_hygiene to "hygiene", R.drawable.ic_cat_health to "health",
@@ -65,9 +65,9 @@ private fun iconKeys(): Map<Int, String> = mapOf(
     R.drawable.ic_cat_zplate to "plate", R.drawable.ic_cat_zexchange to "exchange",
     R.drawable.ic_cat_pencil to "pencil", R.drawable.ic_cat_plus to "plus", R.drawable.ic_cat_zgrid to "grid")
 
-// ------------------------------------------------------------ exportar
+// ------------------------------------------------------------ export
 
-/** Lê a base e devolve o JSON do backup. */
+/** Reads the database and returns the backup JSON. */
 internal fun buildBackupJson(ctx: Context, appVersion: String): String {
     val db = Expenses.get(ctx).readableDatabase
     val keys = iconKeys()
@@ -106,18 +106,18 @@ internal fun buildBackupJson(ctx: Context, appVersion: String): String {
         }
     }
     root.put("expenses", exps)
-    // Frases do Modo Mercado (só se foram personalizadas): campo novo, aditivo, versão do formato igual
+    // Market mode phrases (only if customized): new additive field, same format version
     MarketPhrases.rawForBackup(ctx.getSharedPreferences("graveto", Context.MODE_PRIVATE))?.let {
         try { root.put("phrases", JSONObject(it)) } catch (e: Exception) { }
     }
     return root.toString(1)
 }
 
-// ------------------------------------------------------------ ler e validar
+// ------------------------------------------------------------ read and validate
 
 /**
- * Interpreta e VALIDA o texto de um backup. Lança [IllegalArgumentException] (ou JSONException) se
- * não for um backup do Graveto Calc válido — antes de a base ser tocada.
+ * Parses and fully VALIDATES backup text. Throws [IllegalArgumentException] (or JSONException)
+ * if it is not a valid Graveto Calc backup - before the database is touched.
  */
 internal fun parseBackup(text: String): BackupData {
     val root = JSONObject(text)
@@ -176,9 +176,9 @@ internal fun parseBackup(text: String): BackupData {
         root.optLong("activeProfile", PROFILE_DEFAULT_ID), profiles, cats, expenses, phrasesJson)
 }
 
-// ------------------------------------------------------------ restaurar
+// ------------------------------------------------------------ restore
 
-/** Substitui perfis, categorias e despesas pelos do backup — TUDO numa só transação. */
+/** Replaces profiles, categories and expenses with the backup ones - ALL in one transaction. */
 internal fun restoreBackup(ctx: Context, data: BackupData) {
     val db = Expenses.get(ctx).writableDatabase
     db.beginTransaction()
@@ -191,7 +191,7 @@ internal fun restoreBackup(ctx: Context, data: BackupData) {
                 put("id", p.id); put("nome", p.nome); put("is_default", if (p.isDefault) 1 else 0)
             })
         }
-        seedBuiltinProfiles(db)                       // garante «Dia a Dia», «Fim de Semana» e «Viagem»
+        seedBuiltinProfiles(db)                       // ensures "Dia a Dia", "Fim de Semana" and "Viagem"
         for ((pid, list) in data.categories) persistCategories(db, list, pid)
         for (e in data.expenses) {
             val cv = ContentValues().apply {
@@ -204,15 +204,15 @@ internal fun restoreBackup(ctx: Context, data: BackupData) {
         }
         db.setTransactionSuccessful()
     } finally { db.endTransaction() }
-    // Frases do Modo Mercado: só se o backup as traz; um backup antigo não apaga as atuais
+    // Market mode phrases: only if the backup carries them; an old backup keeps the current ones
     if (data.phrases != null) {
         ctx.getSharedPreferences("graveto", Context.MODE_PRIVATE).edit().putString(MarketPhrases.PREF_KEY, data.phrases).apply()
     }
 }
 
-// ------------------------------------------------------------ lado da Activity (Definições)
+// ------------------------------------------------------------ Activity side (Settings)
 
-/** «Fazer backup»: pede ao utilizador onde guardar o .json. */
+/** "Back up": asks the user where to save the .json. */
 internal fun MainActivity.startBackupExport() {
     val nome = "graveto-backup-" + SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) + ".json"
     val i = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
@@ -244,7 +244,7 @@ private fun MainActivity.writeBackup(uri: Uri) {
     try {
         val ver = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (e: Exception) { "" }
         val json = buildBackupJson(this, ver)
-        val check = parseBackup(json)                  // o que exportamos TEM de ser restaurável
+        val check = parseBackup(json)                  // what we export MUST be restorable
         val out = contentResolver.openOutputStream(uri, "wt") ?: throw IOException("sem destino")
         out.use { it.write(json.toByteArray(Charsets.UTF_8)) }
         toast(t(R.string.backup_done, check.expenses.size, check.profiles.size), 4500)
@@ -280,7 +280,7 @@ private fun MainActivity.readBackupAndConfirm(uri: Uri) {
     }
 }
 
-/** Depois de restaurar: perfil ativo válido, categorias, barra e «Hoje» recarregados. */
+/** After a restore: valid active profile, categories, bar and "Today" reloaded. */
 private fun MainActivity.afterRestore(data: BackupData) {
     val db = Expenses.get(this).readableDatabase
     val ativo = if (profileExists(db, data.activeProfile)) data.activeProfile else PROFILE_DEFAULT_ID
