@@ -37,7 +37,7 @@ class DrawerTest {
         val f = Expenses::class.java.getDeclaredField("db"); f.isAccessible = true
         (f.get(Expenses) as? ExpenseDb)?.close(); f.set(Expenses, null)
         ctx.deleteDatabase("graveto.db")
-        ctx.getSharedPreferences("graveto", Context.MODE_PRIVATE).edit().clear().commit()
+        ctx.getSharedPreferences("graveto", Context.MODE_PRIVATE).edit().clear().putString("language", "pt").commit()  // testes escritos para a UI em PT (0.1.64: defeito passou a EN)
     }
 
     private fun novaMain(): MainActivity {
