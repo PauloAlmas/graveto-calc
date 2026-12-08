@@ -1,5 +1,5 @@
 GRAVETO CALC - VERSAO ATUAL
-versionName: 0.1.65
-versionCode: 93
+versionName: 0.1.66
+versionCode: 94
 Data desta versao: 2026-12-09
-Nome interno: vc93 (chave debug fixa: debug.keystore + keystore.properties fora do git, guardados na pasta Chaves do Drive almasadventures e no Degoo; build falha se a keystore faltar; sem alteracao de comportamento)
+Nome interno: vc94 (nome visivel da app: EN "One-Tap Travel Expense Log", PT "Despesas de Viagem num Toque"; mesma chave debug fixa da 0.1.65; sem outras alteracoes)

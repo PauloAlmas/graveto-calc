@@ -18,9 +18,8 @@ android {
         applicationId = "pt.graveto.calc"
         minSdk = 24
         targetSdk = 34
-        versionCode = 93
-        versionName = "0.1.65"
-        manifestPlaceholders["appLabel"] = "Graveto Calc"
+        versionCode = 94
+        versionName = "0.1.66"
     }
 
     signingConfigs {
@@ -44,7 +43,6 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
-            manifestPlaceholders["appLabel"] = "Graveto Calc Debug"
         }
         release {
             if (ksFile.exists()) signingConfig = signingConfigs.getByName("release")

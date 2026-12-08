@@ -1,0 +1,6 @@
+GRAVETO CALC 0.1.66 (vc94) - 2026-12-09
+
+- Nome visivel da app (icone/launcher) passa a vir de strings.xml (app_name):
+  EN "One-Tap Travel Expense Log" (por defeito), PT "Despesas de Viagem num Toque".
+- Mesma chave debug fixa da 0.1.65 (instala por cima).
+- Sem outras alteracoes.

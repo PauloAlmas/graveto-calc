@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name">One-Tap Travel Expense Log</string>
   <string name="ui_000">Add note</string>
   <string name="ui_001">All categories</string>
   <string name="ui_002">New category</string>

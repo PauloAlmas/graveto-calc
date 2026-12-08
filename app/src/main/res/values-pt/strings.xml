@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name">Despesas de Viagem num Toque</string>
     <string name="ui_000">Adicionar nota</string>
     <string name="ui_001">Todas as categorias</string>
     <string name="ui_002">Nova categoria</string>
