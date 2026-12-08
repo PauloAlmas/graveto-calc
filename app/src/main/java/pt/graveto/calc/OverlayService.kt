@@ -180,7 +180,7 @@ class OverlayService : Service() {
             val homeIdx = prefs.getInt("travelHomeIdx", 1).coerceIn(0, 1)
             codes = arrayOf(travel[1 - homeIdx], travel[homeIdx])
         } else {
-            val normal = prefs.getString("sel", "THB,EUR,BRL,CNY,LAK")!!.split(",").filter { it.isNotBlank() }
+            val normal = prefs.getString("sel", "USD,EUR,GBP,JPY,CNY")!!.split(",").filter { it.isNotBlank() }
             codes = arrayOf(normal.firstOrNull { it != "EUR" } ?: "USD", "EUR")
         }
         // Categorias PRINCIPAIS do perfil ativo: as mais usadas primeiro, depois as restantes (a barra desliza).

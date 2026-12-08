@@ -1,12 +1,8 @@
 package pt.graveto.calc
 
 import android.animation.ValueAnimator
-import android.app.Activity
 import android.content.Context
-import android.app.AlertDialog
 import android.content.Intent
-import android.content.SharedPreferences
-import android.os.Bundle
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
@@ -14,13 +10,8 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.*
 import android.widget.*
-import org.json.JSONArray
-import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.*
-import kotlin.math.abs
 
 /**
  * CalculatorScreen — o ecrã principal.

@@ -1,7 +1,6 @@
 package pt.graveto.calc
 
 import android.content.Context
-import android.content.res.Resources
 import android.content.Intent
 import android.net.Uri
 import java.io.File
@@ -202,11 +201,11 @@ internal fun MainActivity.exportCsvFile(): File? {
         // BOM FF FE + corpo em UTF-16 LE: é assim que o Money Manager lê o .txt
         val corpo = buildCsv(rows, csvLookup(this), expenseLabel).toByteArray(Charsets.UTF_16LE)
         f.writeBytes(byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + corpo)
-        if (f.length() == 0L) throw java.io.IOException("ficheiro vazio")
+        if (f.length() == 0L) throw java.io.IOException("empty file")
         f
     } catch (e: Exception) {
         f.delete()
-        toast("Falha ao exportar: ${e.message ?: "erro"}")
+        toast(t(R.string.export_failed_msg, e.message ?: "erro"))
         null
     }
 }
@@ -217,8 +216,8 @@ internal fun MainActivity.shareCsv(f: File) {
     val i = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_STREAM, uri)
-        putExtra(Intent.EXTRA_SUBJECT, "Graveto Calc — registos")
+        putExtra(Intent.EXTRA_SUBJECT, t(R.string.share_records_subject))
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    startActivity(Intent.createChooser(i, "Exportar registos"))
+    startActivity(Intent.createChooser(i, t(R.string.export_title)))
 }

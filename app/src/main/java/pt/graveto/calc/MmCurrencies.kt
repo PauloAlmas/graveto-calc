@@ -71,7 +71,7 @@ internal fun readCurrencyTable(db: SQLiteDatabase): Set<String> {
         val ix = it.getColumnIndex("name")
         while (it.moveToNext()) cols.add(it.getString(ix))
     }
-    if (cols.isEmpty()) throw IllegalArgumentException("Tabela CURRENCY nao encontrada")
+    if (cols.isEmpty()) throw IllegalArgumentException("CURRENCY table not found")
     val up = cols.map { it.uppercase(Locale.ROOT) }
     var isoIdx = -1
     for (want in listOf("ISO", "CURRENCY_ISO", "ISO_CODE", "CURRENCY_CODE", "CODE")) {
@@ -79,7 +79,7 @@ internal fun readCurrencyTable(db: SQLiteDatabase): Set<String> {
         if (k >= 0) { isoIdx = k; break }
     }
     if (isoIdx < 0) isoIdx = up.indexOfFirst { it.contains("ISO") }
-    if (isoIdx < 0) throw IllegalArgumentException("Coluna ISO nao encontrada em CURRENCY")
+    if (isoIdx < 0) throw IllegalArgumentException("ISO column not found in CURRENCY")
     val isoName = cols[isoIdx]
     val delIdx = up.indexOf("IS_DEL")
     val delName: String? = if (delIdx >= 0) cols[delIdx] else null
@@ -111,13 +111,11 @@ internal fun MainActivity.exportWithCurrencyCheck(onExport: () -> Unit) {
     val supported = loadMmSupportedCurrencies(this)
     val missing = if (supported.isEmpty()) emptyList() else missingMmCurrencies(listExpenses(this), supported)
     if (missing.isEmpty()) { onExport(); return }
-    val msg = "O Money Manager nao tem estas moedas: " + missing.joinToString(", ") +
-        ".\n\nOs registos nessas moedas podem falhar ou ficar com a moeda errada na importacao. " +
-        "Cria-as no Money Manager antes, ou exporta mesmo assim."
+    val msg = t(R.string.mm_missing_message, missing.joinToString(", "))
     AlertDialog.Builder(this)
-        .setTitle("Moedas em falta")
+        .setTitle(t(R.string.mm_missing_title))
         .setMessage(msg)
-        .setPositiveButton("Exportar mesmo assim") { d, _ -> d.dismiss(); onExport() }
-        .setNegativeButton("Cancelar") { d, _ -> d.dismiss() }
+        .setPositiveButton(t(R.string.mm_export_anyway)) { d, _ -> d.dismiss(); onExport() }
+        .setNegativeButton(t(R.string.ui_006)) { d, _ -> d.dismiss() }
         .show()
 }

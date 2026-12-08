@@ -1,19 +1,10 @@
 package pt.graveto.calc
 
-import android.animation.ValueAnimator
-import android.app.Activity
-import android.app.AlertDialog
-import android.content.Intent
 import android.content.ContentValues
 import android.content.Context
 import android.content.SharedPreferences
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
-import android.os.Bundle
-import android.text.Editable
-import android.text.InputType
-import android.text.TextWatcher
-import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.*
 import android.widget.*
@@ -23,7 +14,6 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.*
-import kotlin.math.abs
 
 /**
  * DatabaseModule — lógica de guardar os dados.
@@ -48,7 +38,7 @@ internal fun MainActivity.loadState() {
     } else {
         // valores INDICATIVOS (aproximados) só para a 1.ª abertura sem rede
         perEur.putAll(mapOf("EUR" to 1.0, "THB" to 37.5, "BRL" to 6.12, "CNY" to 7.5,
-            "LAK" to 24920.0, "USD" to 1.10, "GBP" to 0.85))
+            "LAK" to 24920.0, "USD" to 1.10, "GBP" to 0.85, "JPY" to 160.0))
     }
     val c = prefs.getString("customs", "[]")!!
     val arr = JSONArray(c)
@@ -59,7 +49,7 @@ internal fun MainActivity.loadState() {
     // Ordem das moedas: ORIGEM = base SQLite kv.sel (Paulo 17:06:24). Se a base
     // ainda não tem a chave, importa a ordem legada das prefs (aditivo — a chave
     // das prefs fica intacta) e semeia a base.
-    normalSelected.addAll(loadCurrencyOrder(this, prefs.getString("sel", "THB,EUR,BRL,CNY,LAK")!!))
+    normalSelected.addAll(loadCurrencyOrder(this, prefs.getString("sel", "USD,EUR,GBP,JPY,CNY")!!))
     prefs.getString("favs", "")!!.split(",").filter { it.isNotBlank() }.forEach { favs.add(it) }
     expr = prefs.getString("lastExpression", "") ?: ""
     // Modo viagem (07-11): lista própria de 2 moedas [país, nossa]; vazia até ser ligado 1.ª vez.
