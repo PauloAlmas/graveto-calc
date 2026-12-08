@@ -75,9 +75,10 @@ tasks.register("checkDebugKeystore") {
     doLast {
         if (!rootProject.file("debug.keystore").exists()) {
             throw GradleException(
-                "debug.keystore missing in the project root. The Calc debug key is fixed: " +
-                "copy debug.keystore + keystore.properties into the project root " +
-                "(see CONTRIBUTING.md) before building."
+                "debug.keystore missing in the project root / em falta na raiz do projecto. " +
+                "The Calc debug key is fixed / a chave debug do Calc e fixa: copy / copiar " +
+                "debug.keystore + keystore.properties into the project root / para a raiz " +
+                "(see / ver CONTRIBUTING.md) before building / antes de compilar."
             )
         }
     }
