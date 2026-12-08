@@ -1,0 +1,10 @@
+GRAVETO CALC 0.1.65 (vc93) - 2026-12-09
+
+- Chave de assinatura debug FIXA a partir desta versao (Paulo, 9 Dez 2026: "mesma chave debug sempre").
+  - debug.keystore + keystore.properties NUNCA no git; copias na pasta Chaves do Drive
+    almasadventures e no Degoo (password em ficheiro separado).
+  - O build FALHA se debug.keystore faltar na raiz do projecto (tarefa checkDebugKeystore).
+  - As builds 0.1.63-newkey e 0.1.64-newkey foram assinadas com chaves geradas por ambiente
+    (diferentes entre si e da chave "Graveto Debug" de 0.1.47-0.1.51); instalar esta versao
+    exige desinstalar a anterior uma ultima vez.
+- Sem alteracao de comportamento da app.
