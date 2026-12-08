@@ -272,8 +272,8 @@ private fun MainActivity.addNavSwitchRow(box: LinearLayout, kind: DrawerIcon.Kin
 /** Diálogo de escolha de formato de exportação (CSV vs Money Manager .tsv). */
 internal fun MainActivity.showExportDialog() {
     dialogSheet(t(R.string.export_title)) { wrap ->
-        wrap.addView(uiRow(t(R.string.export_csv), null) { closeSheet(); exportCsvFile()?.let { shareCsv(it) } }, LinearLayout.LayoutParams(MP, WC))
-        wrap.addView(uiRow(t(R.string.export_tsv), null) { closeSheet(); exportCsvFile()?.let { shareMoneyManagerTsv(it) } }, LinearLayout.LayoutParams(MP, WC))
+        wrap.addView(uiRow(t(R.string.export_csv), null) { closeSheet(); exportWithCurrencyCheck { exportCsvFile()?.let { shareCsv(it) } } }, LinearLayout.LayoutParams(MP, WC))
+        wrap.addView(uiRow(t(R.string.export_tsv), null) { closeSheet(); exportWithCurrencyCheck { exportCsvFile()?.let { shareMoneyManagerTsv(it) } } }, LinearLayout.LayoutParams(MP, WC))
     }
 }
 

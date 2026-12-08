@@ -27,8 +27,11 @@ import org.xmlpull.v1.XmlPullParserFactory
 internal fun MainActivity.exportSettingsFile() {
     val prefs = getSharedPreferences("graveto", Context.MODE_PRIVATE)
     val expenseLabel = prefs.getString("mm_expense_label", "Despesa") ?: "Despesa"
+    val mmCur = org.json.JSONArray()
+    for (c in loadMmSupportedCurrencies(this)) mmCur.put(c)
     val json = org.json.JSONObject().apply {
         put("mm_expense_label", expenseLabel)
+        put("mm_supported_currencies", mmCur)
     }.toString()
 
     // Salvar em cacheDir/exports/ e partilhar
@@ -83,6 +86,12 @@ internal fun MainActivity.handleImportResult(requestCode: Int, resultCode: Int, 
         if (label.isNotEmpty()) {
             getSharedPreferences("graveto", Context.MODE_PRIVATE).edit().putString("mm_expense_label", label).apply()
         }
+        val arr = obj.optJSONArray("mm_supported_currencies")
+        if (arr != null) {
+            val list = ArrayList<String>()
+            for (k in 0 until arr.length()) list.add(arr.optString(k, ""))
+            if (list.isNotEmpty()) saveMmSupportedCurrencies(this, list)
+        }
         toast("Definições importadas", 2000)
     } catch (e: Exception) {
         toast("Erro ao ler ficheiro: " + (e.message ?: "erro"), 4000)
@@ -119,7 +128,8 @@ internal data class MMImportResult(
     val accounts: List<String>,
     val categories: List<String>,
     val activeProfileName: String,
-    val expenseLabel: String
+    val expenseLabel: String,
+    val currencies: List<String> = emptyList()
 )
 
 /** Importa contas e categorias do ficheiro exportado pelo Money Manager.
@@ -136,6 +146,24 @@ internal fun MainActivity.handleImportMMResult(requestCode: Int, resultCode: Int
     }
     if (bytes == null || bytes.isEmpty()) {
         toast("Ficheiro vazio ou ilegível", 3000)
+        return
+    }
+    if (isSqliteBytes(bytes)) {
+        try {
+            val codes = readMmCurrenciesFromSqlite(this, bytes)
+            if (codes.isEmpty()) {
+                toast("Sem moedas ativas na tabela CURRENCY", 4000)
+                return
+            }
+            saveMmSupportedCurrencies(this, codes)
+            AlertDialog.Builder(this)
+                .setTitle("Moedas do Money Manager")
+                .setMessage("Moedas ativas (" + codes.size + "):\n" + codes.joinToString(", "))
+                .setPositiveButton("OK") { d, _ -> d.dismiss() }
+                .show()
+        } catch (e: Exception) {
+            toast("Erro ao ler backup: " + (e.message ?: "erro"), 4000)
+        }
         return
     }
     try {
@@ -164,6 +192,10 @@ internal fun MainActivity.handleImportMMResult(requestCode: Int, resultCode: Int
             }
             append("\nPerfil ativo: ")
             append(result.activeProfileName)
+            if (result.currencies.isNotEmpty()) {
+                append("\n\nMoedas no ficheiro: ")
+                append(result.currencies.joinToString(", "))
+            }
         }
         AlertDialog.Builder(this)
             .setTitle("Estrutura importada")
@@ -187,6 +219,8 @@ internal fun importMMStructureFromBytes(context: Context, bytes: ByteArray): MMI
     val colAcc = header.indexOfFirst { it == "conta" || it == "account" }
     val colCat = header.indexOfFirst { it == "categoria" || it == "category" }
     val colType = header.indexOfFirst { it == "receita/despesa" || it == "income/expense" || it == "type" }
+    val colCur = header.indexOfFirst { it == "currency" || it == "moeda" }
+    val fileCurrencies = currenciesFromRows(rows, colCur)
     if (colAcc < 0 || colCat < 0) throw IllegalArgumentException("Colunas Conta/Categoria não encontradas")
 
     val accounts = LinkedHashSet<String>()
@@ -239,6 +273,9 @@ internal fun importMMStructureFromBytes(context: Context, bytes: ByteArray): MMI
     context.getSharedPreferences("graveto", Context.MODE_PRIVATE).edit()
         .putString("mm_expense_label", expenseLabel)
         .apply()
+    if (fileCurrencies.isNotEmpty()) {
+        saveMmSupportedCurrencies(context, loadMmSupportedCurrencies(context) + fileCurrencies)
+    }
 
     val db = Expenses.get(context).writableDatabase
     var activeId: Long = activeProfileId(context)
@@ -326,7 +363,7 @@ internal fun importMMStructureFromBytes(context: Context, bytes: ByteArray): MMI
     } finally {
         db.endTransaction()
     }
-    return MMImportResult(accounts.toList(), orderedCategories, activeName, expenseLabel)
+    return MMImportResult(accounts.toList(), orderedCategories, activeName, expenseLabel, fileCurrencies.toList())
 }
 
 private fun pickIconForCategory(name: String): Int {
