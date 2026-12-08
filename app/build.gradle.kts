@@ -18,8 +18,8 @@ android {
         applicationId = "pt.graveto.calc"
         minSdk = 24
         targetSdk = 34
-        versionCode = 92
-        versionName = "0.1.64"
+        versionCode = 93
+        versionName = "0.1.65"
         manifestPlaceholders["appLabel"] = "Graveto Calc"
     }
 
@@ -30,11 +30,14 @@ android {
             keyAlias = ks.getProperty("keyAlias")
             keyPassword = ks.getProperty("keyPassword")
         }
-        if (rootProject.file("debug.keystore").exists()) named("debug") {
-            storeFile = rootProject.file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+        // Chave debug FIXA do Calc (Paulo, 9 Dez 2026: "mesma chave debug sempre").
+        // debug.keystore e keystore.properties ficam FORA do git: copias na pasta
+        // Chaves do Drive almasadventures e no Degoo. Se faltarem, o build FALHA.
+        named("debug") {
+            storeFile = rootProject.file(ks.getProperty("storeFile", "debug.keystore"))
+            storePassword = ks.getProperty("storePassword", "android")
+            keyAlias = ks.getProperty("keyAlias", "androiddebugkey")
+            keyPassword = ks.getProperty("keyPassword", "android")
         }
     }
 
@@ -66,3 +69,17 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.11.1")
 }
+
+// Chave debug fixa (Paulo, 9 Dez 2026): falhar cedo e com mensagem clara se faltar.
+tasks.register("checkDebugKeystore") {
+    doLast {
+        if (!rootProject.file("debug.keystore").exists()) {
+            throw GradleException(
+                "debug.keystore em falta na raiz do projecto. A chave debug do Calc e fixa: " +
+                "copiar debug.keystore + keystore.properties da pasta Chaves do Drive " +
+                "almasadventures antes de compilar."
+            )
+        }
+    }
+}
+tasks.named("preBuild") { dependsOn("checkDebugKeystore") }
