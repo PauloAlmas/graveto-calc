@@ -87,25 +87,25 @@ class CorrecoesTest {
     @Test
     fun display_semCotacaoMostraTraco() {
         val act = novaMain()
-        act.perEur.clear(); act.perEur["EUR"] = 1.0; act.perEur["THB"] = 38.52
+        act.perEur.clear(); act.perEur["EUR"] = 1.0; act.perEur["USD"] = 1.10
         act.expr = "10"; act.refreshAmounts()
         // SEM bombear o looper aqui: a sandbox tem rede e uma resposta da API
         // pendente repovoaria perEur com taxas reais, tornando o teste floco.
         // refreshAmounts é síncrono; as asserções correm antes de qualquer post.
-        // selected=[THB,EUR,BRL,CNY,LAK], sel=0 (THB): EUR tem taxa; BRL/CNY/LAK não
+        // selected=[USD,EUR,GBP,JPY,CNY], sel=0 (USD): EUR tem taxa; GBP/JPY/CNY não
         val textos = act.amountViews.map { it.text.toString() }
         println("DISPLAY $textos")
-        assertEquals("0,26", textos[1])   // EUR: 10 THB / 38,52 = 0,2596 → «0,26»
-        assertEquals("—", textos[2])      // BRL sem taxa
-        assertEquals("—", textos[3])      // CNY sem taxa
-        assertEquals("—", textos[4])      // LAK sem taxa
+        assertEquals("9,09", textos[1])   // EUR: 10 USD / 1,10 = 9,0909 → «9,09»
+        assertEquals("—", textos[2])      // GBP sem taxa
+        assertEquals("—", textos[3])      // JPY sem taxa
+        assertEquals("—", textos[4])      // CNY sem taxa
         // gravação continua a guardar valor_eur=NULL para moeda sem taxa
-        val bIdx = act.selected.indexOf("BRL")
+        val bIdx = act.selected.indexOf("GBP")
         // select() recusa trocar para moeda sem taxa com valor ≠ 0 (proteção 27-11):
         // limpa o valor para a troca ser livre e depois repõe os 10 para gravar.
         act.expr = ""; act.refreshAmounts()
         act.select(bIdx)
-        assertEquals("BRL", act.selected[act.sel])
+        assertEquals("GBP", act.selected[act.sel])
         act.expr = "10"; act.refreshAmounts()
         assertTrue(act.saveExpense("Supermercado"))
         val c = Expenses.get(ctx).readableDatabase.rawQuery(
