@@ -8,15 +8,15 @@ import java.util.*
 import kotlin.math.abs
 
 /**
- * BottomSheet — folhas de categorias («Guardar rápido» e «Todas as categorias»).
+ * BottomSheet - category sheets ("Quick save" and "All categories").
  *
- * Tocar numa categoria guarda a despesa na base SQLite (DatabaseModule) e mostra
- * a pílula «Guardado / Desfazer». O gatilho do toque simples continua DESATIVADO
- * (sheetTapTrigger); a folha abre agora por DUPLO TOQUE na linha da moeda.
+ * Tapping a category saves the expense to the SQLite database (DatabaseModule) and shows
+ * the "Saved / Undo" pill. The single-tap trigger stays DISABLED
+ * (sheetTapTrigger); the sheet now opens by DOUBLE-TAPPING the currency row.
  */
 
-/** Célula de categoria (bola colorida com glifo + nome). A célula é um LinearLayout
- * vertical [bola, nome] clicável — o toque devolve a categoria. */
+/** Category cell (coloured ball with glyph + name). The cell is a vertical
+ * clickable LinearLayout [ball, name] - the tap returns the category. */
 internal fun MainActivity.categoryCell(cat: CatDef, onPick: (CatDef) -> Unit): View {
     val cell = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
@@ -42,8 +42,8 @@ internal fun MainActivity.categoryCell(cat: CatDef, onPick: (CatDef) -> Unit): V
     return cell
 }
 
-/** Grelha de 4 colunas com TODAS as categorias (partilhada pelas folhas «Todas as
- * categorias» e «Guardar rápido»). */
+/** 4-column grid with ALL the categories (shared by the "All categories"
+ * and "Quick save" sheets). */
 internal fun MainActivity.categoryGrid(cats: List<CatDef>, onPick: (CatDef) -> Unit): View {
     val cols = 4
     val grid = LinearLayout(this).apply {
@@ -64,10 +64,10 @@ internal fun MainActivity.categoryGrid(cats: List<CatDef>, onPick: (CatDef) -> U
 }
 
 /**
- * DUPLO TOQUE na linha de uma moeda → folha «Guardar rápido» (ativada em 07-11):
- * mostra o valor e o equivalente nas outras moedas, um campo de nota e a grelha de
- * TODAS as categorias. Tocar numa categoria guarda (com a nota) e fecha — o registo
- * completo num só gesto, sem passar pelo Lápis.
+ * DOUBLE TAP on a currency row -> "Quick save" sheet (enabled on 07-11):
+ * shows the amount and the equivalent in the other currencies, a note field and the grid of
+ * ALL categories. Tapping a category saves (with the note) and closes - the complete
+ * record in a single gesture, without going through the Pencil.
  */
 internal fun MainActivity.openSheet() {
     if (sheet != null || !onConverter || drawer != null) return
@@ -94,7 +94,7 @@ internal fun MainActivity.openSheet() {
     panel.addView(note, LinearLayout.LayoutParams(MP, dp(46)).apply { setMargins(dp(20), dp(2), dp(20), dp(6)) })
     val grid = categoryGrid(categories) { cat ->
         pendingNote = note.text.toString().trim()
-        if (saveExpense(cat.nome)) closeSheet()   // falha/duplo toque: a folha fica (saveExpense já avisa se for erro)
+        if (saveExpense(cat.nome)) closeSheet()   // failure/double tap: the sheet stays (saveExpense already warns on error)
     }
     panel.addView(ScrollView(this).apply { addView(grid, LinearLayout.LayoutParams(MP, WC)) },
         LinearLayout.LayoutParams(MP, 0, 1f))
@@ -102,8 +102,8 @@ internal fun MainActivity.openSheet() {
 }
 
 
-// «⊞» da barra: folha com a grelha de TODAS as categorias; toque numa grava com o
-// valor atual e fecha. Reutiliza sheet/scrim/closeSheet genéricos.
+// The bar grid button: sheet with the grid of ALL categories; tapping one saves with the
+// current amount and closes. Reuses the generic sheet/scrim/closeSheet.
 internal fun MainActivity.openAllCategoriesSheet() {
     if (sheet != null || drawer != null || !onConverter) return
     val cats = loadCategoriesFromDb(this)
@@ -119,11 +119,11 @@ internal fun MainActivity.closeSheet() {
     val panel = sheet ?: return
     val dim = scrim
     sheet = null; scrim = null
-    refreshInfoRow()      // «Hoje: x EUR»: o Histórico pode ter apagado registos
-    // vc71 (Paulo 07-11 13:12, revisao main): fechar o teclado do SISTEMA ao
-    // fechar a folha — com adjustResize o layout principal fica esmagado
-    // enquanto o IME estiver aberto (visto na captura: teclado sobre o
-    // teclado numérico apos guardar a nota).
+    refreshInfoRow()      // "Today: x EUR": History may have deleted records
+    // vc71 (Paulo 07-11 13:12, main review): close the SYSTEM keyboard when
+    // closing the sheet - with adjustResize the main layout stays squashed
+    // while the IME is open (seen in the screenshot: keyboard over the
+    // numeric keypad after saving the note).
     (getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
         .hideSoftInputFromWindow(panel.windowToken, 0)
     dim?.animate()?.alpha(0f)?.setDuration(180)?.start()

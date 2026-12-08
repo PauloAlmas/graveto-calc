@@ -11,13 +11,13 @@ import java.util.*
 import kotlin.math.abs
 
 /**
- * CurrencyListComponent — a lista de moedas do topo.
+ * CurrencyListComponent - the top currency list.
  *
- * Constrói e atualiza as linhas de moedas (bandeira, nome, valor), a linha
- * selecionada (gradiente + aro pulsante) e as conversões/formatação de valores.
+ * Builds and updates the currency rows (flag, name, amount), the selected
+ * row (gradient + pulsing ring) and the conversions/amount formatting.
  */
 
-// ------------------------------------------------------------ moedas
+// ------------------------------------------------------------ currencies
 internal fun MainActivity.rateOf(c: String): Double? =
     perEur[c] ?: customs.firstOrNull { it.sym == c }?.let { cu -> perEur[cu.base]?.times(cu.rate) }
 
@@ -46,15 +46,15 @@ internal fun MainActivity.fmt(v: Double): String = AmountEditing.display(v)
 
 internal fun MainActivity.fmtRaw(v: Double): String = AmountEditing.raw(v)
 
-/** AUTO-SHRINK (Paulo 17:10:54/56, crítico): o valor NUNCA sai pela margem
- * direita — o tamanho do texto desce até caber na largura disponível da célula
- * (mín. 12sp; reticências como rede de segurança nas linhas não editáveis).
- * Só muda o TAMANHO VISUAL: o valor numérico e a precisão ficam intactos.
- * Aplica-se também ao editor da linha selecionada (caret/lupa acompanham o
- * Layout do próprio editor, por isso ajustam-se ao novo tamanho). */
-/** Matemática do auto-shrink, isolada para teste unitário exato (px reais):
- * se o texto medido à base não couber na largura disponível, reduz em
- * proporção até ao mínimo. Nunca toca no valor numérico — só no tamanho. */
+/** AUTO-SHRINK (Paulo 17:10:54/56, critical): the amount NEVER spills past the
+ * right margin - the text size drops until it fits the cell's available width
+ * (min 12sp; ellipsizing as a safety net on the non-editable rows).
+ * It only changes the VISUAL SIZE: the numeric value and precision stay intact.
+ * Also applies to the selected row's editor (caret/lens follow the editor's own
+ * Layout, so they adjust to the new size). */
+/** Auto-shrink maths, isolated for exact unit testing (real px):
+ * if the text measured at the base size does not fit the available width, shrink it
+ * proportionally down to the minimum. Never touches the numeric value - only the size. */
 internal fun shrinkTextSize(baseSp: Float, availPx: Float, measuredPx: Float, minSp: Float = 12f): Float =
     if (availPx > 0f && measuredPx > availPx) (baseSp * availPx / measuredPx).coerceAtLeast(minSp) else baseSp
 
@@ -75,9 +75,9 @@ internal fun MainActivity.refreshAmounts() {
     titleViews.getOrNull(sel)?.text = if(LiveExpression.isCalculation(expr)) "${selected[sel]} ${fmt(value)}" else "${selected[sel]} ${name(selected[sel])}"
     amountViews.forEachIndexed { i, view ->
         if(i != sel) {
-            // CORREÇÃO (bug display 059): sem taxa NUNCA mostrar 0,00 (enganador)
-            // — mostra «—» (glifo escolhido: decisão minha a validar). O valor
-            // gravado continua valor_eur=NULL; só muda a APRESENTAÇÃO.
+            // FIX (display bug 059): no rate must NEVER show 0.00 (misleading)
+            // - shows a dash (chosen glyph: my decision, to be validated). The saved
+            // value stays valor_eur=NULL; only the PRESENTATION changes.
             view.text = conv(value, selected[sel], selected[i])?.let { fmt(it) } ?: "—"
             fitValueText(view)
         }
@@ -89,8 +89,8 @@ internal fun MainActivity.select(i: Int) {
     if (i == sel) return
     val v = currentValue() ?: 0.0
     val nv = conv(v, selected[sel], selected[i])
-    // Sem taxa E com valor digitado: NÃO troca de linha — o número nunca zera nem
-    // muda de moeda em silêncio (27-11). Com valor 0/vazio a troca é livre.
+    // No rate AND an amount typed: do NOT switch rows - the number never zeroes nor
+    // changes currency in silence (27-11). With a 0/empty amount the switch is free.
     if (nv == null && v != 0.0) { toast(t(R.string.ui_080)); return }
     sel = i
     retainedValue = nv ?: 0.0
@@ -98,9 +98,9 @@ internal fun MainActivity.select(i: Int) {
     renderConverter(); saveState()
 }
 
-/** Toque numa linha: o 1.º seleciona-a; um 2.º toque (≤ 320 ms) na MESMA linha abre a
- * folha «Guardar rápido» (valor + nota + todas as categorias). Toques no número
- * (editor) não passam por aqui: o duplo toque no número continua a selecionar tudo. */
+/** Tap on a row: the 1st selects it; a 2nd tap (<= 320 ms) on the SAME row opens the
+ * "Quick save" sheet (amount + note + all categories). Taps on the number
+ * (editor) do not go through here: double-tapping the number still selects all. */
 internal fun MainActivity.rowTap(i: Int) {
     val now = android.os.SystemClock.uptimeMillis()
     val dbl = i == lastRowTapIdx && now - lastRowTapAt < 320
@@ -114,10 +114,10 @@ internal fun MainActivity.renderConverter() {
     rowsBox.removeAllViews(); rowViews.clear(); amountViews.clear(); titleViews.clear(); activeEditor = null; placeholderView = null
     val v = currentValue() ?: 0.0
     val n = selected.size
-    // ---- Drag & drop de moedas (Paulo 17:06:24): LONG PRESS na zona da
-    // BANDEIRA/NOME levanta a linha (elevation); arrastar na vertical reordena;
-    // ao largar, a ordem é persistida na BASE (kv.sel) e a lista re-renderiza.
-    // O valor/número (editor+lupa) e o toque-select ficam intactos.
+    // ---- Currency drag & drop (Paulo 17:06:24): LONG PRESS on the
+    // FLAG/NAME zone lifts the row (elevation); dragging vertically reorders;
+    // on release, the order is persisted to the DATABASE (kv.sel) and the list re-renders.
+    // The amount/number (editor+lens) and tap-select stay intact.
     var dragIdx = -1; var dragTarget = -1; var dragRawY0 = 0f; var rowH = 0
     for (i in 0 until n) {
         val c = selected[i]
@@ -137,11 +137,11 @@ internal fun MainActivity.renderConverter() {
                 selRowBg = g
             } else setBackgroundColor(bg)
             setOnClickListener { rowTap(i) }
-            // Swipe Up/Down na célula (Paulo 15:51:13 + 17:54:22): UP abre a Visão
-            // Rápida REAL; DOWN (07-11, substitui o «Fixar Moeda» que não fazia nada)
-            // repõe o valor do ÚLTIMO registo — «repetir último» (TravelMode.kt).
-            // Não dispara durante drag de reordenação (dragIdx>=0) nem interfere
-            // com toque (select), editor, lupa ou gestos horizontais.
+            // Swipe Up/Down on the cell (Paulo 15:51:13 + 17:54:22): UP opens the REAL
+            // Quick View; DOWN (07-11, replaces the "Pin Currency" that did nothing)
+            // restores the LAST record's amount - "repeat last" (TravelMode.kt).
+            // It does not fire during a reorder drag (dragIdx>=0) nor interfere
+            // with tap (select), editor, lens or horizontal gestures.
             var gDownX = 0f; var gDownY = 0f; var gDownT = 0L; var gFling = false
             setOnTouchListener { _, ev ->
                 when (ev.actionMasked) {
@@ -169,25 +169,25 @@ internal fun MainActivity.renderConverter() {
             textSize = if (travelMode) 15f else 13f; setTextColor(0xB3FFFFFF.toInt()); setSingleLine()
         }
         titleViews.add(rowTitle); col.addView(rowTitle)
-        // Zona de arrasto: bandeira + nome (nunca o valor — preserva editor/lupa/select).
-        // Tocar na bandeira/nome também seleciona (e conta para o duplo toque).
+        // Drag zone: flag + name (never the amount - preserves editor/lens/select).
+        // Tapping the flag/name also selects (and counts towards the double tap).
         for (grip in listOf(flagView, rowTitle)) grip.setOnClickListener { rowTap(i) }
-        // Arrastar = reordenar (long press na bandeira/nome). Em modo viagem (2 linhas) troca a
-        // ordem e a identidade país/nossa acompanha (travelHomeIdx); a ordem é persistida.
+        // Drag = reorder (long press on flag/name). In travel mode (2 rows) it swaps the
+        // order and the country/home identity follows (travelHomeIdx); the order is persisted.
         for (grip in listOf(flagView, rowTitle)) {
             grip.setOnLongClickListener {
                 if (dragIdx < 0) {
                     dragIdx = i; dragTarget = i; rowH = row.height
-                    row.elevation = dp(8).toFloat()   // a linha «levanta» (Paulo 17:06:24)
+                    row.elevation = dp(8).toFloat()   // the row "lifts" (Paulo 17:06:24)
                     if (haptic) it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                     true
                 } else false
             }
             grip.setOnTouchListener { gv, ev ->
                 when (ev.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> { dragRawY0 = ev.rawY; false }  // não consome: long press/toque seguem normais
+                    MotionEvent.ACTION_DOWN -> { dragRawY0 = ev.rawY; false }  // not consumed: long press/tap proceed normally
                     MotionEvent.ACTION_MOVE -> if (dragIdx >= 0) {
-                        row.parent.requestDisallowInterceptTouchEvent(true)   // o scroll não rouba o arrasto
+                        row.parent.requestDisallowInterceptTouchEvent(true)   // the scroll does not steal the drag
                         val dy = ev.rawY - dragRawY0
                         row.translationY = dy
                         if (rowH > 0) {
@@ -208,14 +208,14 @@ internal fun MainActivity.renderConverter() {
                             val from = dragIdx; val to = dragTarget
                             dragIdx = -1; dragTarget = -1
                             if (ev.actionMasked == MotionEvent.ACTION_UP && to in selected.indices && to != from) {
-                                val selCode = selected[sel]              // a MOEDA selecionada mantém-se (identidade, não índice)
+                                val selCode = selected[sel]              // the SELECTED currency is kept (identity, not index)
                                 val moved = selected.removeAt(from)
                                 selected.add(to, moved)
                                 if (travelMode && selected.size == 2) travelHomeIdx = 1 - travelHomeIdx
                                 sel = selected.indexOf(selCode).coerceAtLeast(0)
-                                saveState()                              // persiste ordem na BASE (kv.sel) + espelho legado
+                                saveState()                              // persists order in the DATABASE (kv.sel) + legacy mirror
                             }
-                            renderConverter()                            // lista atualiza imediatamente
+                            renderConverter()                            // list updates immediately
                             true
                         } else false
                     }
@@ -242,15 +242,15 @@ internal fun MainActivity.renderConverter() {
                 override fun afterTextChanged(e: Editable?) {
                     if(!updatingEditor) { retainedValue = null; expr = e.toString().replace(',','.'); refreshAmounts(); saveState(); pausePulseAtMax() }
                     placeholderView?.visibility = if (e.isNullOrBlank()) android.view.View.VISIBLE else android.view.View.GONE
-                    fitValueText(this@apply)   // a linha selecionada também faz auto-shrink (Paulo 17:10:54)
+                    fitValueText(this@apply)   // the selected row also auto-shrinks (Paulo 17:10:54)
                 }
             })
             activeEditor = this
         } else TextView(this).apply {
             textSize = amountSp(); setTextColor(Color.WHITE); setSingleLine()
-            ellipsize = android.text.TextUtils.TruncateAt.END   // rede de segurança ao shrink
+            ellipsize = android.text.TextUtils.TruncateAt.END   // safety net for the shrink
             setTypeface(typeface, android.graphics.Typeface.BOLD)
-            text = conv(v, selected[sel], c)?.let { fmt(it) } ?: "—"   // sem taxa: «—», nunca 0,00 (bug display 059)
+            text = conv(v, selected[sel], c)?.let { fmt(it) } ?: "—"   // no rate: "-", never 0.00 (display bug 059)
             setOnClickListener { rowTap(i) }
             post { fitValueText(this) }
         }

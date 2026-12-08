@@ -16,18 +16,18 @@ import java.text.SimpleDateFormat
 import java.util.*
 
 /**
- * DatabaseModule — lógica de guardar os dados.
+ * DatabaseModule - data persistence logic.
  *
- * Carrega e guarda o estado da app em SharedPreferences («graveto»): taxas,
- * moedas personalizadas, linha selecionada, favoritos e expressão em edição.
- * Inclui também a atualização das taxas de câmbio (rede) e o seu cache local.
+ * Loads and saves the app state in SharedPreferences ("graveto"): rates,
+ * custom currencies, selected row, favourites and the expression being edited.
+ * Also includes exchange-rate updating (network) and its local cache.
  *
- * E a gravação de DESPESAS em base SQLite própria («graveto.db», tabela
- * «expenses»: id, valor, moeda, categoria, data_hora, nota), com anular (undo).
- * A listagem das despesas guardadas entra no HistoryScreen (fase futura).
+ * Plus EXPENSE storage in the app's own SQLite database ("graveto.db", table
+ * "expenses": id, valor, moeda, categoria, data_hora, nota), with undo.
+ * Listing the saved expenses belongs to the HistoryScreen (future phase).
  */
 
-// ------------------------------------------------------------ estado
+// ------------------------------------------------------------ state
 internal fun MainActivity.loadState() {
     prefs = getSharedPreferences("graveto", Context.MODE_PRIVATE)
     val r = prefs.getString("rates", null)
@@ -36,7 +36,7 @@ internal fun MainActivity.loadState() {
         o.keys().forEach { perEur[it] = o.getDouble(it) }
         updated = prefs.getString("updated", updated)!!
     } else {
-        // valores INDICATIVOS (aproximados) só para a 1.ª abertura sem rede
+        // INDICATIVE (approximate) values only for the first launch without network
         perEur.putAll(mapOf("EUR" to 1.0, "THB" to 37.5, "BRL" to 6.12, "CNY" to 7.5,
             "LAK" to 24920.0, "USD" to 1.10, "GBP" to 0.85, "JPY" to 160.0))
     }
@@ -46,13 +46,13 @@ internal fun MainActivity.loadState() {
         val o = arr.getJSONObject(i)
         customs.add(MainActivity.Custom(o.getString("s"), o.getString("n"), o.getString("b"), o.getDouble("r")))
     }
-    // Ordem das moedas: ORIGEM = base SQLite kv.sel (Paulo 17:06:24). Se a base
-    // ainda não tem a chave, importa a ordem legada das prefs (aditivo — a chave
-    // das prefs fica intacta) e semeia a base.
+    // Currency order: SOURCE OF TRUTH = SQLite kv.sel (Paulo 17:06:24). If the
+    // database does not have the key yet, imports the legacy order from prefs
+    // (additive - the prefs key stays intact) and seeds the database.
     normalSelected.addAll(loadCurrencyOrder(this, prefs.getString("sel", "USD,EUR,GBP,JPY,CNY")!!))
     prefs.getString("favs", "")!!.split(",").filter { it.isNotBlank() }.forEach { favs.add(it) }
     expr = prefs.getString("lastExpression", "") ?: ""
-    // Modo viagem (07-11): lista própria de 2 moedas [país, nossa]; vazia até ser ligado 1.ª vez.
+    // Travel mode (07-11): own 2-currency list [country, home]; empty until first turned on.
     prefs.getString("travelList", "")!!.split(",").filter { it.isNotBlank() }.take(2).forEach { travelSelected.add(it) }
     if (travelSelected.size < 2) travelSelected.clear()
     normalSel = prefs.getInt("activeCell",0).coerceIn(0,(normalSelected.size-1).coerceAtLeast(0))
@@ -65,15 +65,15 @@ internal fun MainActivity.loadState() {
     savedCursor = prefs.getInt("lastCursor",expr.length).coerceIn(0,expr.length)
     base = prefs.getString("base", "EUR")!!
     haptic = prefs.getBoolean("haptic", true)
-    clearAfterSave = prefs.getBoolean("clearAfterSave", true)   // 066: defeito LIGADO
-    loadCategories()    // categorias persistidas (defeito = lista aprovada, UI igual até edição)
+    clearAfterSave = prefs.getBoolean("clearAfterSave", true)   // 066: default ON
+    loadCategories()    // persisted categories (default = approved list, UI unchanged until edited)
 }
 
 internal fun MainActivity.saveState() {
     val arr = JSONArray()
     customs.forEach { arr.put(JSONObject().put("s", it.sym).put("n", it.name).put("b", it.base).put("r", it.rate)) }
     prefs.edit().putString("customs", arr.toString())
-        .putString("sel", normalSelected.joinToString(","))   // espelho legado; a ORIGEM é kv.sel na base
+        .putString("sel", normalSelected.joinToString(","))   // legacy mirror; the SOURCE OF TRUTH is kv.sel in the database
         .putString("travelList", travelSelected.joinToString(","))
         .putBoolean("travelMode", travelMode)
         .putInt("travelSel", if (travelMode) sel else travelSel)
@@ -88,24 +88,24 @@ internal fun MainActivity.saveState() {
     saveCurrencyOrder(this, normalSelected.joinToString(","))
 }
 
-/** Ordem das moedas na base (kv.sel) — origem única (Paulo 17:06:24). */
+/** Currency order in the database (kv.sel) - single source of truth (Paulo 17:06:24). */
 internal fun saveCurrencyOrder(ctx: android.content.Context, order: String) {
     Expenses.get(ctx).writableDatabase.execSQL(
         "INSERT OR REPLACE INTO kv (key, value) VALUES ('sel', ?)", arrayOf(order))
 }
 
-/** Lê a ordem da base; se a chave ainda não existir, usa o legado das prefs
- * (importação ADITIVA — nada é apagado) e semeia a base. */
+/** Reads the order from the database; if the key does not exist yet, uses the
+ * prefs legacy (ADDITIVE import - nothing is deleted) and seeds the database. */
 internal fun loadCurrencyOrder(ctx: android.content.Context, legacySel: String): List<String> {
     val db = Expenses.get(ctx).writableDatabase
     db.rawQuery("SELECT value FROM kv WHERE key='sel'", null).use {
         if (it.moveToFirst()) return it.getString(0).split(",")
     }
-    saveCurrencyOrder(ctx, legacySel)   // semeia a base; prefs ficam intactas
+    saveCurrencyOrder(ctx, legacySel)   // seeds the database; prefs stay intact
     return legacySel.split(",")
 }
 
-// ------------------------------------------------------------ rede
+// ------------------------------------------------------------ network
 internal fun MainActivity.refresh() {
     if(refreshing) return
     refreshing=true
@@ -130,17 +130,17 @@ internal fun MainActivity.refresh() {
         } catch (e: Exception) {
             runOnUiThread { refreshing=false; if(!onConverter) renderRates(); toast(t(R.string.ui_053)) }
         }
-    }.apply { isDaemon = true }.start()   // neutro no Android; nos testes JVM
-    // uma espera de DNS sem rede não impede o worker de terminar
+    }.apply { isDaemon = true }.start()   // neutral on Android; in JVM tests
+    // a DNS wait without network does not stop the worker from ending
 }
 
-// ------------------------------------------------------------ gravação de despesas (SQLite)
+// ------------------------------------------------------------ expense storage (SQLite)
 
 /**
- * Base de dados SQLite das despesas.
- * Tabela «expenses»: id, valor, moeda, categoria, data_hora, nota.
- * Singleton simples: abre na primeira utilização e acompanha a vida da app.
- * NÃO toca nas SharedPreferences existentes (estado da app fica intacto).
+ * SQLite database of the expenses.
+ * Table "expenses": id, valor, moeda, categoria, data_hora, nota.
+ * Simple singleton: opens on first use and lives with the app.
+ * Does NOT touch the existing SharedPreferences (app state stays intact).
  */
 internal class ExpenseDb(private val appCtx: Context) : SQLiteOpenHelper(appCtx, "graveto.db", null, 7) {
     override fun onCreate(db: SQLiteDatabase) {
@@ -152,42 +152,42 @@ internal class ExpenseDb(private val appCtx: Context) : SQLiteOpenHelper(appCtx,
                 "categoria TEXT NOT NULL, " +
                 "data_hora INTEGER NOT NULL, " +
                 "nota TEXT NOT NULL DEFAULT '', " +
-                "valor_eur REAL, " +        // EUR à taxa do MOMENTO da gravação; NULL se sem taxa
-                "profile_id INTEGER)"       // perfil ativo no momento do registo (v5); NULL = antigo
+                "valor_eur REAL, " +        // EUR at the rate of the MOMENT of saving; NULL if no rate
+                "profile_id INTEGER)"       // active profile at record time (v5); NULL = old record
         )
         db.execSQL("CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
         createProfilesTable(db)
         createCategoriesTable(db)
         seedBuiltinProfiles(db)
-        seedProfileCategories(db)           // «Fim de Semana» e «Viagem»; «Dia a Dia» semeia-se no 1.º load
+        seedProfileCategories(db)           // "Fim de Semana" and "Viagem"; "Dia a Dia" is seeded on the 1st load
     }
     override fun onUpgrade(db: SQLiteDatabase, oldV: Int, newV: Int) {
         if (oldV < 2) db.execSQL("ALTER TABLE expenses ADD COLUMN valor_eur REAL")
-        // Registos antigos ficam com valor_eur NULL — NUNCA preenchidos com conversão posterior.
+        // Old records keep valor_eur NULL - NEVER backfilled with a later conversion.
         if (oldV < 3) db.execSQL("CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
-        // v5: perfis + categorias com id/perfil/pai + expenses.profile_id. Corre ANTES dos passos
-        // antigos abaixo, que já usam o esquema novo (perfil 1 = «Dia a Dia»).
+        // v5: profiles + categories with id/profile/parent + expenses.profile_id. Runs BEFORE the
+        // old steps below, which already use the new schema (profile 1 = "Dia a Dia").
         if (oldV < 5) migrateToProfiles(db, hadCategories = oldV >= 3)
         if (oldV < 3) {
-            // Migração NÃO destrutiva das prefs legadas (Paulo 16:59:30): importa
-            // nomes/cores/ícones/ordem existentes; a chave das prefs fica intacta.
+            // NON-destructive migration of the legacy prefs (Paulo 16:59:30): imports
+            // existing names/colours/icons/order; the prefs key stays intact.
             importLegacyCategories(appCtx, db)
         }
         if (oldV < 4) {
-            // Categorias de viagem (Paulo 05-11 22:08): INSERT OR IGNORE no FIM da
-            // lista — preserva SEMPRE ordem/nomes/cores existentes e os registos.
+            // Travel categories (Paulo 05-11 22:08): INSERT OR IGNORE at the END of the
+            // list - ALWAYS preserves existing order/names/colours and the records.
             seedTravelCategories(db)
         }
-        if (oldV < 5) seedProfileCategories(db)   // «Fim de Semana» e «Viagem» (se vazios)
-        // v6 (Paulo 03-12-2026): nomes iguais aos do Money Manager. Só em bases já na v5 (a dele).
+        if (oldV < 5) seedProfileCategories(db)   // "Fim de Semana" and "Viagem" (if empty)
+        // v6 (Paulo 03-12-2026): names matching Money Manager. Only on databases already at v5 (his).
         if (oldV == 5) renameCategoriesToMoneyManager(db)
-        // v7 (Paulo 03-12-2026): ordem da entrada rápida pela frequência do export do Money Manager.
+        // v7 (Paulo 03-12-2026): quick-entry order by frequency from the Money Manager export.
         if (oldV in 5..6) reorderQuickEntryMM(db)
     }
 }
 
-/** Seed aditivo das categorias de viagem NO PERFIL «DIA A DIA»: ignora nomes existentes
- * (UNIQUE perfil+nome) e acrescenta as novas com pos a seguir à última — ordem do utilizador intacta. */
+/** Additive seed of the travel categories IN THE "DIA A DIA" PROFILE: ignores existing names
+ * (UNIQUE profile+name) and appends the new ones after the last position - user order intact. */
 internal fun seedTravelCategories(db: SQLiteDatabase) {
     travelCategories().forEach { c ->
         db.execSQL("INSERT OR IGNORE INTO categories (profile_id, nome, icon, cor, pos) " +
@@ -202,40 +202,40 @@ internal object Expenses {
 }
 
 /**
- * Guarda uma despesa: valor da linha em edição, moeda da linha selecionada,
- * categoria tocada, data/hora atual e nota (vazia nesta fase — edição futura).
- * Mostra a barra «Despesa Registada / Desfazer». Protegido contra duplo toque acidental.
+ * Saves an expense: amount of the row being edited, currency of the selected row,
+ * tapped category, current date/time and note (empty at this phase - future editing).
+ * Shows the "Saved / Undo" bar. Protected against accidental double taps.
  */
 internal fun MainActivity.saveExpense(categoria: String): Boolean {
     val now = System.currentTimeMillis()
-    // Debounce 400 ms POR ÍCONE (Paulo 16:14:10, faixa 300–500): toques acidentais
-    // no MESMO ícone são ignorados; cliques intencionais >400 ms gravam cada um
-    // uma despesa nova, mesmo com o mesmo valor (ex: 3 cafés iguais).
+    // 400 ms debounce PER ICON (Paulo 16:14:10, 300-500 range): accidental taps
+    // on the SAME icon are ignored; intentional clicks >400 ms each save
+    // a new expense, even with the same amount (e.g. 3 identical coffees).
     if (now - (lastTapAt[categoria] ?: 0L) < 400) return false
-    val v = valueForSaving() ?: return false                  // expressão que não avalia: NÃO grava resultado anterior (07-11)
-    if (v == 0.0) return false                                // valor 0 NÃO grava (Paulo 06-11)
-    val moeda = selected.getOrNull(sel) ?: base               // moeda da linha selecionada
-    // Mesma moeda (EUR em EUR): guarda só UMA vez — sem duplicar valor_eur (Paulo 06-11).
-    val valorEur = if (moeda == "EUR") null else conv(v, moeda, "EUR")?.takeIf { it.isFinite() }   // taxa do MOMENTO da gravação
-    if (!insertExpense(this, now, v, moeda, categoria, pendingNote, valorEur)) {   // nota do modal Lápis
+    val v = valueForSaving() ?: return false                  // expression that does not evaluate: do NOT save a previous result (07-11)
+    if (v == 0.0) return false                                // amount 0 is NOT saved (Paulo 06-11)
+    val moeda = selected.getOrNull(sel) ?: base               // currency of the selected row
+    // Same currency (EUR in EUR): store only ONCE - without duplicating valor_eur (Paulo 06-11).
+    val valorEur = if (moeda == "EUR") null else conv(v, moeda, "EUR")?.takeIf { it.isFinite() }   // rate of the MOMENT of saving
+    if (!insertExpense(this, now, v, moeda, categoria, pendingNote, valorEur)) {   // note from the Pencil modal
         toast(t(R.string.ui_049))
         return false
     }
     lastTapAt[categoria] = now
-    lastExpenseId = now                                       // id visível no aviso «Guardado»
-    // 066 (Paulo 02:26): «Limpar valor após guardar» (Definições, defeito ON).
-    // ON: o valor da moeda ativa volta a vazio depois de guardar; OFF: mantém
-    // (comportamento 16:14:10). AwaitingNewInput continua: a 1.ª tecla inicia
-    // um NOVO número em ambos os casos.
+    lastExpenseId = now                                       // id shown in the "Saved" notice
+    // 066 (Paulo 02:26): "Clear amount after saving" (Settings, default ON).
+    // ON: the active currency amount goes back to empty after saving; OFF: keeps it
+    // (16:14:10 behaviour). AwaitingNewInput continues: the 1st key starts
+    // a NEW number in both cases.
     if (clearAfterSave) {
-        // Paulo 06-11 06:45 (ponto 13): o valor ANTIGO faz fade out (350ms) e
-        // SÓ DEPOIS aparece o 0,00 — o cérebro regista o guardar. Os dados já
-        // ficam limpos de imediato (teclas durante a animação não se perdem).
+        // Paulo 06-11 06:45 (point 13): the OLD amount fades out (350ms) and
+        // ONLY THEN does 0,00 appear - the brain registers the save. The data is
+        // cleared immediately (keys pressed during the animation are not lost).
         expr = ""; retainedValue = null; lastValidResult = 0.0
         val ev = activeEditor
         if (ev != null) {
             ev.animate().alpha(0f).setDuration(700).withEndAction {
-                if (expr.isEmpty()) {   // tecla durante o fade: o novo valor fica
+                if (expr.isEmpty()) {   // key pressed during the fade: the new amount stays
                     updatingEditor = true; ev.setText(""); updatingEditor = false
                     refreshAmounts()
                 }
@@ -245,27 +245,27 @@ internal fun MainActivity.saveExpense(categoria: String): Boolean {
         saveState()
     }
     awaitingNewInput = true
-    pendingNote = ""                                          // a nota é de UMA gravação só
-    refreshInfoRow()                                          // «Hoje: x EUR» atualiza de imediato
+    pendingNote = ""                                          // the note belongs to ONE save only
+    refreshInfoRow()                                          // "Today: x EUR" updates immediately
     showSavedSnack(now, v, moeda, categoria)
-    // 06-11 06:45 (ponto 13): o pulso 90/140ms dos dois casos é SUBSTITUÍDO —
-    // ON: fade 350ms acima; OFF: valor fica SEM qualquer animação.
-    // A confirmação visual continua na pílula «Guardado» (snackbar).
+    // 06-11 06:45 (point 13): the 90/140ms pulse of both cases is REPLACED -
+    // ON: 350ms fade above; OFF: amount stays WITHOUT any animation.
+    // The visual confirmation remains in the "Saved" pill (snackbar).
     return true
 }
 
-/** Lista todos os registos, mais recentes primeiro (para Histórico / Visão Rápida). */
-/** Renomeia a categoria em TODOS os registos do histórico (escolha explícita do
- * utilizador ao renomear na folha Editar): só a coluna «categoria» muda —
- * valores, moedas, datas, notas e valor_eur ficam intactos. Devolve as linhas tocadas. */
+/** Lists all records, newest first (for History / Quick View). */
+/** Renames the category in ALL history records (explicit user choice when
+ * renaming in the Edit sheet): only the "categoria" column changes -
+ * amounts, currencies, dates, notes and valor_eur stay intact. Returns the touched rows. */
 internal fun renameExpensesCategory(db: SQLiteDatabase, oldNome: String, newNome: String): Int {
     if (oldNome == newNome) return 0
     val cv = ContentValues().apply { put("categoria", newNome) }
     return db.update("expenses", cv, "categoria = ?", arrayOf(oldNome))
 }
 
-/** Renomeia a categoria SÓ nos registos do perfil [profileId] (registos antigos, profile_id NULL,
- * contam como «Dia a Dia»). Evita mexer no histórico de outro perfil com a mesma categoria. */
+/** Renames the category ONLY in the records of profile [profileId] (old records, profile_id NULL,
+ * count as "Dia a Dia"). Avoids touching another profile's history that shares the same category. */
 internal fun renameExpensesCategoryInProfile(db: SQLiteDatabase, oldNome: String, newNome: String, profileId: Long): Int {
     if (oldNome == newNome) return 0
     val cv = ContentValues().apply { put("categoria", newNome) }
@@ -294,12 +294,12 @@ internal fun listExpenses(ctx: android.content.Context): List<ExpenseRow> {
     return out
 }
 
-/** Apaga UM registo por id (swipe do Histórico). */
+/** Deletes ONE record by id (History swipe). */
 internal fun deleteExpense(ctx: android.content.Context, id: Long) {
     Expenses.get(ctx).writableDatabase.delete("expenses", "id = ?", arrayOf(id.toString()))
 }
 
-/** Atualiza a nota de UM registo por id (swipe direito / edição rápida do Histórico). */
+/** Updates the note of ONE record by id (right swipe / History quick edit). */
 internal fun updateExpenseNote(ctx: android.content.Context, id: Long, nota: String): Boolean {
     val cv = ContentValues().apply {
         put("nota", nota)
@@ -309,23 +309,23 @@ internal fun updateExpenseNote(ctx: android.content.Context, id: Long, nota: Str
     } catch (e: Exception) { false }
 }
 
-/** Apaga TODOS os registos — só via «Limpar Tudo» com confirmação. */
+/** Deletes ALL records - only via "Clear All" with confirmation. */
 internal fun deleteAllExpenses(ctx: android.content.Context) {
     Expenses.get(ctx).writableDatabase.delete("expenses", null, null)
 }
 
-/** Apaga SÓ os registos dentro de [ini, fim) — «Limpar Hoje/Ontem» (05-11 21:35),
- * com o MESMO critério de intervalo usado pela lista e pela contagem X. */
+/** Deletes ONLY the records inside [ini, fim) - "Clear Today/Yesterday" (05-11 21:35),
+ * with the SAME interval criterion used by the list and by the X count. */
 internal fun deleteExpensesInRange(ctx: android.content.Context, ini: Long, fim: Long) {
     Expenses.get(ctx).writableDatabase.delete("expenses", "data_hora >= ? AND data_hora < ?",
         arrayOf(ini.toString(), fim.toString()))
 }
 
-/** Grava UMA despesa (usado pela app e pela janela flutuante). Devolve false se a base falhar. */
+/** Saves ONE expense (used by the app and the floating window). Returns false if the database fails. */
 internal fun insertExpense(
     ctx: android.content.Context, id: Long, valor: Double, moeda: String,
     categoria: String, nota: String, valorEur: Double?,
-    profileId: Long = activeProfileId(ctx)          // perfil ativo no momento do registo
+    profileId: Long = activeProfileId(ctx)          // active profile at record time
 ): Boolean {
     val cv = ContentValues().apply {
         put("id", id); put("valor", valor); put("moeda", moeda)
@@ -339,7 +339,7 @@ internal fun insertExpense(
     } catch (e: Exception) { false }
 }
 
-/** Nomes das [n] categorias mais usadas (mais registos primeiro; empate = a mais recente). */
+/** Names of the [n] most used categories (most records first; tie = the most recent). */
 internal fun topCategoryNames(ctx: android.content.Context, n: Int): List<String> {
     val out = ArrayList<String>()
     val c = Expenses.get(ctx).readableDatabase.rawQuery(
@@ -349,7 +349,7 @@ internal fun topCategoryNames(ctx: android.content.Context, n: Int): List<String
     return out
 }
 
-/** Apaga EXATAMENTE o filtro do Histórico: período [ini, fim) e, se houver, só essa categoria. */
+/** Deletes EXACTLY the History filter: period [ini, fim) and, if any, only that category. */
 internal fun deleteExpensesFiltered(ctx: android.content.Context, ini: Long, fim: Long, categoria: String?) {
     val db = Expenses.get(ctx).writableDatabase
     if (categoria == null) {
@@ -360,17 +360,17 @@ internal fun deleteExpensesFiltered(ctx: android.content.Context, ini: Long, fim
     }
 }
 
-/** Arredonda a 2 casas EXATAMENTE como o export (String.format %.2f): a app e o
- * ficheiro mostram sempre o mesmo valor por linha (Paulo 27-11). */
+/** Rounds to 2 places EXACTLY like the export (String.format %.2f): the app and the
+ * file always show the same amount per line (Paulo 27-11). */
 internal fun round2Export(v: Double): Double = String.format(Locale.US, "%.2f", v).toDouble()
 
-/** Soma de valores EUR linha a linha JÁ arredondados como no export — o total na app
- * bate certo com a soma do ficheiro (Paulo 27-11: 234,09 = 234,09, nunca 234,11). */
+/** Sum of EUR amounts line by line ALREADY rounded as in the export - the app total
+ * matches the file sum (Paulo 27-11: 234.09 = 234.09, never 234.11). */
 internal fun sumEurLineRounded(values: List<Double>): Double = values.fold(0.0) { a, v -> a + round2Export(v) }
 
-/** Total em EUR e nº de registos num intervalo [ini, fim) — EUR em EUR = o valor;
- * outra moeda = só o valor_eur gravado no ato (sem taxa não soma).
- * Soma linha a linha JÁ arredondada como o export (Paulo 27-11) — nunca a soma crua. */
+/** Total in EUR and record count in an interval [ini, fim) - EUR in EUR = the amount;
+ * other currency = only the valor_eur saved at the time (no rate, no sum).
+ * Line-by-line sum ALREADY rounded like the export (Paulo 27-11) - never the raw sum. */
 internal fun totalEurInRange(ctx: android.content.Context, ini: Long, fim: Long): Pair<Double, Int> {
     val c = Expenses.get(ctx).readableDatabase.rawQuery(
         "SELECT CASE WHEN moeda = 'EUR' THEN valor ELSE COALESCE(valor_eur, 0) END " +
@@ -383,7 +383,7 @@ internal fun totalEurInRange(ctx: android.content.Context, ini: Long, fim: Long)
     }
 }
 
-/** Formata o valor para o aviso: 2 casas com vírgula, zeros finais cortados (1,33 · 900,3 · 5). */
+/** Formats the amount for the notice: 2 places with a comma, trailing zeros cut (1,33 / 900,3 / 5). */
 internal fun fmtValorSnack(v: Double): String {
     var t = String.format(Locale.US, "%.2f", v).replace('.', ',')
     if (t.contains(',')) t = t.trimEnd('0').trimEnd(',')
@@ -391,11 +391,11 @@ internal fun fmtValorSnack(v: Double): String {
 }
 
 /**
- * Aviso «Guardado: <valor> <moeda> - <categoria> / Desfazer» (5 s), branco de
- * cantos arredondados (referência 15:44:37), NO TOPO logo abaixo da barra azul,
- * a flutuar sobre a lista (Paulo 16:14:07). A moeda mostrada é a do PRÓPRIO
- * registo (linha selecionada) — nunca o código EUR colado a outro montante.
- * Cada aviso transporta o SEU id: «Desfazer» apaga apenas o registo visível.
+ * "Saved: <amount> <currency> - <category> / Undo" notice (5 s), white with
+ * rounded corners (15:44:37 reference), AT THE TOP just below the blue bar,
+ * floating over the list (Paulo 16:14:07). The currency shown is the record's
+ * OWN (selected row) - never the EUR code glued to another amount.
+ * Each notice carries its OWN id: "Undo" deletes only the visible record.
  */
 internal fun MainActivity.showSavedSnack(id: Long, v: Double, moeda: String, categoria: String) {
     snackView?.let { contentBox.removeView(it) }; snackView = null
@@ -414,15 +414,15 @@ internal fun MainActivity.showSavedSnack(id: Long, v: Double, moeda: String, cat
     bar.addView(TextView(this).apply {
         text = t(R.string.ui_047); textSize = 15f; setTextColor(0xFF1E7BD6.toInt()); setPadding(dp(16), 0, dp(8), 0)
         setOnClickListener {
-            deleteExpense(this@showSavedSnack, id)            // apaga SÓ o registo deste aviso
+            deleteExpense(this@showSavedSnack, id)            // deletes ONLY this notice's record
             refreshInfoRow()
             if (lastExpenseId == id) lastExpenseId = -1L
             if (snackView === bar) { contentBox.removeView(bar); snackView = null }
         }
     }, LinearLayout.LayoutParams(WC, MP))
-    // PÍLULA flutuante (Paulo 16:25:03): wrap-content centrado, margens laterais,
-    // cantos de pílula — não cobre a lista toda nem a 1.ª moeda de lado a lado.
-    // Largura máxima = ecrã − 32dp, com o texto elipsado: «Desfazer» fica SEMPRE visível.
+    // Floating PILL (Paulo 16:25:03): centered wrap-content, side margins,
+    // pill corners - does not cover the whole list nor the 1st currency edge to edge.
+    // Max width = screen - 32dp, with ellipsized text: "Undo" is ALWAYS visible.
     contentBox.addView(bar, FrameLayout.LayoutParams(WC, dp(48), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(6) })
     bar.post {
         val maxW = contentBox.width - dp(32)
@@ -430,7 +430,7 @@ internal fun MainActivity.showSavedSnack(id: Long, v: Double, moeda: String, cat
     }
     snackView = bar
     bar.translationY = -dp(60).toFloat()
-    bar.animate().translationY(0f).setDuration(200).start()  // desliza de cima
+    bar.animate().translationY(0f).setDuration(200).start()  // slides in from the top
     snackHandler.postDelayed({
         if (snackView === bar) {
             snackView = null
@@ -440,8 +440,8 @@ internal fun MainActivity.showSavedSnack(id: Long, v: Double, moeda: String, cat
     }, 5000)
 }
 
-/** Graveto → nome exacto no Money Manager do Paulo (strings do xlsx dele). Sem equivalente
- * claro, ficam como estão: Café, Compras, Turismo, Atividades, Entretenimento, Geral,
+/** Graveto -> exact name in Paulo's Money Manager (strings from his xlsx). Without a clear
+ * equivalent, they stay as they are: Café, Compras, Turismo, Atividades, Entretenimento, Geral,
  * Taxas e Impostos, Lavandaria, Taxas de Câmbio. */
 internal val MM_RENAMES: List<Pair<String, String>> = listOf(
     "Comida de Rua" to "Comida \uD83C\uDF2E",
@@ -454,8 +454,8 @@ internal val MM_RENAMES: List<Pair<String, String>> = listOf(
     "Transporte" to "\uD83D\uDE96 Transport",
     "Voos" to "\u2708\uFE0F Avi\u00E3o")
 
-/** Renomeia, em CADA perfil, categorias e registos. Não apaga nada: se o nome novo já existir
- * no perfil, a categoria antiga fica como está (o UNIQUE perfil+nome não se viola). */
+/** Renames, in EACH profile, categories and records. Deletes nothing: if the new name already
+ * exists in the profile, the old category stays as is (the UNIQUE profile+name is not violated). */
 internal fun renameCategoriesToMoneyManager(db: SQLiteDatabase) {
     val profiles = ArrayList<Long>()
     db.rawQuery("SELECT DISTINCT profile_id FROM categories", null).use { while (it.moveToNext()) profiles.add(it.getLong(0)) }
@@ -469,8 +469,8 @@ internal fun renameCategoriesToMoneyManager(db: SQLiteDatabase) {
     }
 }
 
-/** Entrada rápida (barra e «+»), por esta ordem e com os nomes originais do Money Manager
- * (Paulo, WhatsApp 03-12-2026 20:44). Strings copiadas do export dele. */
+/** Quick entry (bar and "+"), in this order and with the original Money Manager names
+ * (Paulo, WhatsApp 03-12-2026 20:44). Strings copied from his export. */
 internal val MM_QUICK_ORDER: List<CatDef> = listOf(
     CatDef("Comida \uD83C\uDF2E", R.drawable.ic_cat_food, 0xFFE53935.toInt()),
     CatDef("Bebidas \uD83C\uDF7E", R.drawable.ic_cat_zdrink, 0xFF8E24AA.toInt()),
@@ -482,8 +482,8 @@ internal val MM_QUICK_ORDER: List<CatDef> = listOf(
     CatDef("\uD83E\uDDE5 Vestu\u00E1rio e Cal\u00E7ado", R.drawable.ic_cat_shirt, 0xFF3949AB.toInt()),
     CatDef("\uD83D\uDE96 Transport", R.drawable.ic_cat_bus, 0xFF00897B.toInt()))
 
-/** Põe as 9 do Money Manager no início da lista de CADA perfil (cria as que faltam; «Roupa» passa a
- * «Vestuário e Calçado», com os registos). Não apaga nem renomeia mais nada; as outras ficam a seguir, pela ordem atual. */
+/** Puts the 9 Money Manager ones at the start of EACH profile's list (creates the missing ones; "Roupa" becomes
+ * "Vestuário e Calçado", records included). Deletes and renames nothing else; the rest follow in the current order. */
 internal fun reorderQuickEntryMM(db: SQLiteDatabase) {
     val vest = MM_QUICK_ORDER[7].nome
     val profiles = ArrayList<Long>()

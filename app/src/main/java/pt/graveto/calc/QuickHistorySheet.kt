@@ -8,13 +8,13 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * QuickHistorySheet — «Visão Rápida» (deslizar para CIMA numa moeda).
+ * QuickHistorySheet - "Quick View" (swipe UP on a currency).
  *
- * Folha padronizada (Ui.kt): pega, linha com as 4 primeiras categorias (filtro rápido —
- * tocar filtra a lista por essa categoria, tocar de novo remove o filtro; não
- * destrutivo), os últimos 5 registos REAIS da base («valor moeda — pílula com a
- * categoria na cor da categoria») e «Ver histórico completo ›», que abre a folha
- * do Histórico (já não um ecrã inteiro).
+ * Standardized sheet (Ui.kt): handle, row with the first 4 categories (quick filter -
+ * tapping filters the list by that category, tapping again removes the filter; non-
+ * destructive), the last 5 REAL records from the database ("amount currency - pill with the
+ * category in the category colour") and "Open full history >", which opens the
+ * History sheet (no longer a full screen).
  */
 
 internal fun MainActivity.showQuickHistory() {
@@ -27,7 +27,7 @@ internal fun MainActivity.showQuickHistory() {
 
     var filtro: String? = null
     val listBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-    val chipsCats = topLevelCats(categories).take(4)   // 4 primeiras PRINCIPAIS do perfil ativo — acompanha edições/reordenação
+    val chipsCats = topLevelCats(categories).take(4)   // first 4 TOP-LEVEL of the active profile - follows edits/reordering
     val defsAll = allCategoryDefs(this)
     val iconViews = HashMap<String, CatGlyphView>()
 
@@ -63,7 +63,7 @@ internal fun MainActivity.showQuickHistory() {
         }
     }
 
-    // Linha dos 4 ícones (filtro rápido — tocar alterna; aro branco = ativo)
+    // Row of the 4 icons (quick filter - tap toggles; white ring = active)
     val iconRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
     chipsCats.forEach { cat ->
         val cell = LinearLayout(this).apply { gravity = Gravity.CENTER }
@@ -87,7 +87,7 @@ internal fun MainActivity.showQuickHistory() {
     body.addView(iconRow, LinearLayout.LayoutParams(MP, WC).apply { bottomMargin = dp(12) })
     body.addView(listBox, LinearLayout.LayoutParams(MP, WC))
 
-    // «Ver histórico completo ›» → abre a folha do Histórico
+    // "Open full history >" -> opens the History sheet
     body.addView(TextView(this).apply {
         text = t(R.string.ui_076); textSize = 14f; setTextColor(UI_ACCENT)
         setTypeface(typeface, Typeface.BOLD)

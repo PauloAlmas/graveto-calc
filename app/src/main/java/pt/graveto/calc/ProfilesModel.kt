@@ -5,29 +5,29 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 
 /**
- * ProfilesModel — PERFIS DE CONTEXTO das categorias (08-11).
+ * ProfilesModel - context PROFILES of the categories (08-11).
  *
- * Um perfil é um conjunto próprio de categorias (com subcategorias): «Dia a Dia», «Fim de Semana»,
- * «Viagem» (sementes, ids 1–3, não se apagam) e os que o utilizador criar (duplicar / editar /
- * apagar). O perfil ATIVO vive nas preferências («activeProfile»); a barra, a grelha «todas as
- * categorias», o editor e a janela flutuante mostram as categorias do perfil ativo. Cada despesa
- * guarda o `profile_id` do perfil usado no momento do registo (coluna nova em «expenses»).
+ * A profile is its own set of categories (with subcategories): "Dia a Dia", "Fim de Semana",
+ * "Viagem" (seeds, ids 1-3, cannot be deleted) and the ones the user creates (duplicate / rename /
+ * delete). The ACTIVE profile lives in the preferences ("activeProfile"); the bar, the "all
+ * categories" grid, the editor and the floating window show the active profile's categories. Each
+ * expense stores the `profile_id` of the profile used at record time (new column in "expenses").
  *
- * Esquema (base v5):
+ * Schema (database v5):
  *   profiles(id, nome, is_default)
  *   categories(id, profile_id, parent_id, nome, icon, cor, pos, UNIQUE(profile_id, nome))
- *   expenses(..., profile_id)   — NULL nos registos antigos = «Dia a Dia»
- * Implementado sobre SQLite (a app não usa Room): migração aditiva, sem apagar registos.
+ *   expenses(..., profile_id)   - NULL in old records = "Dia a Dia"
+ * Implemented over SQLite (the app does not use Room): additive migration, without deleting records.
  */
 
-internal const val PROFILE_DEFAULT_ID = 1L        // «Dia a Dia»
-internal const val PROFILE_WEEKEND_ID = 2L        // «Fim de Semana»
-internal const val PROFILE_TRAVEL_ID = 3L         // «Viagem»
-internal const val PROFILE_BUILTIN_MAX_ID = 3L    // 1..3: sementes — não se apagam
+internal const val PROFILE_DEFAULT_ID = 1L        // "Dia a Dia"
+internal const val PROFILE_WEEKEND_ID = 2L        // "Fim de Semana"
+internal const val PROFILE_TRAVEL_ID = 3L         // "Viagem"
+internal const val PROFILE_BUILTIN_MAX_ID = 3L    // 1..3: seeds - cannot be deleted
 
 internal data class CategoryProfile(val id: Long, val nome: String, val isDefault: Boolean)
 
-// ------------------------------------------------------------ esquema / sementes
+// ------------------------------------------------------------ schema / seeds
 
 internal fun createCategoriesTable(db: SQLiteDatabase) {
     db.execSQL(
@@ -54,15 +54,15 @@ internal fun createProfilesTable(db: SQLiteDatabase) {
     )
 }
 
-/** Os 3 perfis base (INSERT OR IGNORE: nunca duplica nem sobrepõe nomes editados). */
+/** The 3 base profiles (INSERT OR IGNORE: never duplicates nor overrides renamed ones). */
 internal fun seedBuiltinProfiles(db: SQLiteDatabase) {
     db.execSQL("INSERT OR IGNORE INTO profiles (id, nome, is_default, export_account) VALUES (1, 'Dia a Dia', 1, '')")
     db.execSQL("INSERT OR IGNORE INTO profiles (id, nome, is_default, export_account) VALUES (2, 'Fim de Semana', 0, '')")
     db.execSQL("INSERT OR IGNORE INTO profiles (id, nome, is_default, export_account) VALUES (3, 'Viagem', 0, '')")
 }
 
-/** Categorias iniciais de «Fim de Semana» e «Viagem» (só se o perfil ainda não tem nenhuma).
- * «Dia a Dia» NÃO é semeado aqui: mantém o fluxo antigo (loadCategoriesFromDb). */
+/** Initial categories of "Fim de Semana" and "Viagem" (only if the profile has none yet).
+ * "Dia a Dia" is NOT seeded here: it keeps the old flow (loadCategoriesFromDb). */
 internal fun seedProfileCategories(db: SQLiteDatabase) {
     val seeds = listOf(PROFILE_WEEKEND_ID to weekendCategories(), PROFILE_TRAVEL_ID to travelCategories())
     for ((pid, list) in seeds) {
@@ -80,9 +80,9 @@ internal fun seedProfileCategories(db: SQLiteDatabase) {
 }
 
 /**
- * Migração v4 → v5 (ou criação a partir de bases antigas): cria «profiles», refaz «categories»
- * com id/perfil/pai (a chave deixa de ser o nome), acrescenta «expenses.profile_id» e semeia os
- * perfis. As categorias existentes passam para «Dia a Dia»; os registos antigos também.
+ * Migration v4 -> v5 (or creation from old databases): creates "profiles", rebuilds "categories"
+ * with id/profile/parent (the key stops being the name), adds "expenses.profile_id" and seeds the
+ * profiles. Existing categories move to "Dia a Dia"; old records too.
  */
 internal fun migrateToProfiles(db: SQLiteDatabase, hadCategories: Boolean) {
     createProfilesTable(db)
@@ -98,7 +98,7 @@ internal fun migrateToProfiles(db: SQLiteDatabase, hadCategories: Boolean) {
     seedBuiltinProfiles(db)
 }
 
-// ------------------------------------------------------------ perfil ativo (prefs)
+// ------------------------------------------------------------ active profile (prefs)
 
 internal fun activeProfileId(ctx: Context): Long =
     ctx.getSharedPreferences("graveto", Context.MODE_PRIVATE).getLong("activeProfile", PROFILE_DEFAULT_ID)
@@ -107,7 +107,7 @@ internal fun setActiveProfileId(ctx: Context, id: Long) {
     ctx.getSharedPreferences("graveto", Context.MODE_PRIVATE).edit().putLong("activeProfile", id).apply()
 }
 
-// ------------------------------------------------------------ operações
+// ------------------------------------------------------------ operations
 
 internal fun queryProfiles(db: SQLiteDatabase): List<CategoryProfile> {
     val out = ArrayList<CategoryProfile>()
@@ -127,7 +127,7 @@ internal fun profileName(db: SQLiteDatabase, id: Long): String =
         if (it.moveToFirst()) it.getString(0) else "Dia a Dia"
     }
 
-/** Cria um perfil vazio e devolve o id. Nomes repetidos (sem maiúsculas) devem ser recusados pela UI. */
+/** Creates an empty profile and returns the id. Duplicate names (case-insensitive) must be rejected by the UI. */
 internal fun createProfile(db: SQLiteDatabase, nome: String): Long =
     db.insertOrThrow("profiles", null, ContentValues().apply { put("nome", nome); put("is_default", 0) })
 
@@ -135,15 +135,15 @@ internal fun renameProfile(db: SQLiteDatabase, id: Long, nome: String) {
     db.update("profiles", ContentValues().apply { put("nome", nome) }, "id = ?", arrayOf(id.toString()))
 }
 
-/** Duplica [srcId] (categorias e subcategorias incluídas) para um perfil novo chamado [nome]. */
+/** Duplicates [srcId] (categories and subcategories included) into a new profile called [nome]. */
 internal fun duplicateProfile(db: SQLiteDatabase, srcId: Long, nome: String): Long {
     val newId = createProfile(db, nome)
     persistCategories(db, queryCategories(db, srcId), newId)
     return newId
 }
 
-/** Apaga um perfil PERSONALIZADO e as suas categorias. As despesas gravadas mantêm-se intactas
- * (guardam o nome da categoria e o id do perfil). Os perfis-semente (1–3) não se apagam. */
+/** Deletes a CUSTOM profile and its categories. Saved expenses stay intact
+ * (they store the category name and the profile id). Seed profiles (1-3) cannot be deleted. */
 internal fun deleteProfile(db: SQLiteDatabase, id: Long): Boolean {
     if (id <= PROFILE_BUILTIN_MAX_ID) return false
     db.beginTransaction()
@@ -155,8 +155,8 @@ internal fun deleteProfile(db: SQLiteDatabase, id: Long): Boolean {
     return true
 }
 
-/** Cor/ícone de TODAS as categorias de TODOS os perfis, por nome (perfil ativo tem prioridade).
- * Serve o Histórico: um registo de «Viagem» continua a mostrar o seu ícone com outro perfil ativo. */
+/** Colour/icon of ALL categories of ALL profiles, by name (active profile has priority).
+ * Serves History: a "Viagem" record keeps showing its icon with another profile active. */
 internal fun allCategoryDefs(ctx: Context): Map<String, CatDef> {
     val db = Expenses.get(ctx).readableDatabase
     val active = activeProfileId(ctx)

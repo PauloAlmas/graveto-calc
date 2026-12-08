@@ -13,14 +13,14 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * Ui — sistema visual ÚNICO das janelas (uniformização pedida em 07-11).
+ * Ui - the SINGLE visual system of the windows (uniformization requested on 07-11).
  *
- * REGRA (mantém a de Paulo 07-11 15:33):
- *  - Listas e formulários  → FOLHA INFERIOR (uiSheetShell + uiSheetPresent).
- *  - Confirmações e avisos curtos (Acerca, Nota, Apagar…) → DIÁLOGO PEQUENO CENTRADO
+ * RULE (keeps Paulo's 07-11 15:33 one):
+ *  - Lists and forms      -> BOTTOM SHEET (uiSheetShell + uiSheetPresent).
+ *  - Confirmations and short notices (About, Note, Delete...) -> SMALL CENTERED DIALOG
  *    (uiDialog / uiConfirm).
- * Mesmas cores, mesmos cantos, mesmos botões e mesma pega em todas. Tudo desenhado
- * em código (zero imagens).
+ * Same colours, same corners, same buttons and same handle everywhere. All drawn
+ * in code (zero images).
  */
 
 internal const val UI_SHEET_BG = 0xFF1C1C20.toInt()
@@ -36,11 +36,11 @@ internal const val UI_OK = 0xFF34C759.toInt()
 internal const val UI_DANGER = 0xFFFF3B30.toInt()
 internal const val UI_NEUTRAL = 0xFF3C3C44.toInt()
 
-/** Fundo arredondado de cor única. */
+/** Rounded background of a single colour. */
 internal fun MainActivity.uiRounded(color: Int, radiusDp: Int): GradientDrawable =
     GradientDrawable().apply { setColor(color); cornerRadius = dp(radiusDp).toFloat() }
 
-/** Botão-pílula padrão (46dp). Cores: UI_OK (principal), UI_NEUTRAL (cancelar), UI_DANGER. */
+/** Standard pill button (46dp). Colours: UI_OK (primary), UI_NEUTRAL (cancel), UI_DANGER. */
 internal fun MainActivity.uiBtn(label: String, color: Int): TextView = TextView(this).apply {
     text = label; textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
     setTypeface(typeface, Typeface.BOLD)
@@ -48,7 +48,7 @@ internal fun MainActivity.uiBtn(label: String, color: Int): TextView = TextView(
     addTapRipple()
 }
 
-/** Linha de dois botões iguais [esquerda][direita]. O 2.º filho é SEMPRE o botão principal. */
+/** Row of two equal buttons [left][right]. The 2nd child is ALWAYS the primary button. */
 internal fun MainActivity.uiBtnRow(left: View, right: View): LinearLayout = LinearLayout(this).apply {
     orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
     setPadding(0, dp(12), 0, dp(12))
@@ -56,7 +56,7 @@ internal fun MainActivity.uiBtnRow(left: View, right: View): LinearLayout = Line
     addView(right, LinearLayout.LayoutParams(0, dp(46), 1f).apply { setMargins(dp(6), 0, 0, 0) })
 }
 
-/** Campo de texto padrão (fundo suave, cantos 12dp). Altura sugerida: 48dp. */
+/** Standard text field (soft background, 12dp corners). Suggested height: 48dp. */
 internal fun MainActivity.uiInput(hintText: String): EditText = EditText(this).apply {
     hint = hintText; setHintTextColor(UI_TEXT_FAINT); setTextColor(UI_TEXT); textSize = 15f
     background = GradientDrawable().apply {
@@ -66,17 +66,17 @@ internal fun MainActivity.uiInput(hintText: String): EditText = EditText(this).a
     setSingleLine()
 }
 
-/** Linha divisória fina. */
+/** Thin divider line. */
 internal fun MainActivity.uiDivider(): View = View(this).apply { setBackgroundColor(UI_DIVIDER) }
 
-/** Título de secção pequeno (ex.: «Favoritas»). */
+/** Small section title (e.g. "Favourites"). */
 internal fun MainActivity.uiSection(text: String): TextView = TextView(this).apply {
     this.text = text; textSize = 13f; setTextColor(UI_TEXT_FAINT)
     setTypeface(typeface, Typeface.BOLD)
     setPadding(dp(4), dp(14), 0, dp(6))
 }
 
-/** Linha de lista padrão: texto + detalhe opcional + seta «›». Toque com ondulação. */
+/** Standard list row: text + optional detail + ">" arrow. Tap with ripple. */
 internal fun MainActivity.uiRow(label: String, detail: String?, onTap: () -> Unit): LinearLayout =
     LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -95,7 +95,7 @@ internal fun MainActivity.uiRow(label: String, detail: String?, onTap: () -> Uni
         setOnClickListener { onTap() }
     }
 
-/** Linha com interruptor (Definições). */
+/** Row with a switch (Settings). */
 internal fun MainActivity.uiSwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit): LinearLayout =
     LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -112,18 +112,18 @@ internal fun MainActivity.uiSwitchRow(label: String, checked: Boolean, onChange:
         setOnClickListener { sw.toggle() }
     }
 
-// ------------------------------------------------------------------ folha inferior
+// ------------------------------------------------------------------ bottom sheet
 
-/** Painel + fundo escurecido de uma folha. Ainda NÃO está no ecrã. */
+/** Panel + dimmed background of a sheet. NOT on screen yet. */
 internal class UiSheet(val panel: LinearLayout, val dim: View)
 
-/** Altura de folha em px: fração da área de conteúdo (mínimo 260dp). */
+/** Sheet height in px: fraction of the content area (minimum 260dp). */
 internal fun MainActivity.uiSheetHeight(fraction: Float): Int =
     (contentBox.height * fraction).toInt().coerceAtLeast(dp(260))
 
 /**
- * Cria a folha: fundo, cantos de cima 20dp, pega e (opcional) título centrado.
- * [closer] fecha a folha (toque no fundo escurecido ou arrastar a pega para baixo).
+ * Creates the sheet: background, 20dp top corners, handle and (optional) centered title.
+ * [closer] closes the sheet (tap on the dimmed background or drag the handle down).
  */
 internal fun MainActivity.uiSheetShell(title: String?, closer: () -> Unit): UiSheet {
     val dim = View(this).apply {
@@ -152,7 +152,7 @@ internal fun MainActivity.uiSheetShell(title: String?, closer: () -> Unit): UiSh
     return UiSheet(panel, dim)
 }
 
-/** Arrastar a pega para baixo fecha a folha (> 25% da altura); senão volta ao sítio. */
+/** Dragging the handle down closes the sheet (> 25% of the height); otherwise it springs back. */
 internal fun MainActivity.uiAttachDrag(handle: View, panel: View, onClose: () -> Unit) {
     var startY = 0f
     handle.setOnTouchListener { _, ev ->
@@ -171,10 +171,10 @@ internal fun MainActivity.uiAttachDrag(handle: View, panel: View, onClose: () ->
 }
 
 /**
- * Coloca a folha no ecrã com a animação padrão. [heightPx] pode ser WC (altura do
- * conteúdo). Folha normal → regista em `sheet`/`scrim` (closeSheet fecha);
- * [asEditor] → regista em `editorSheet`/`editorScrim` (o editor de categorias).
- * [trackIme] faz a folha subir/expandir acima do teclado (formulários com texto).
+ * Places the sheet on screen with the standard animation. [heightPx] can be WC (content
+ * height). Normal sheet -> registered in `sheet`/`scrim` (closeSheet closes it);
+ * [asEditor] -> registered in `editorSheet`/`editorScrim` (the category editor).
+ * [trackIme] makes the sheet rise/expand above the keyboard (forms with text).
  */
 internal fun MainActivity.uiSheetPresent(s: UiSheet, heightPx: Int, trackIme: Boolean, asEditor: Boolean = false) {
     contentBox.addView(s.dim, FrameLayout.LayoutParams(MP, MP))
@@ -192,11 +192,11 @@ internal fun MainActivity.uiSheetPresent(s: UiSheet, heightPx: Int, trackIme: Bo
     }
 }
 
-// ------------------------------------------------------------------ diálogo centrado
+// ------------------------------------------------------------------ centered dialog
 
 /**
- * Diálogo PEQUENO e CENTRADO (fundo escurecido), 88% da largura. [build] recebe o
- * contentor e a função de fechar. Usado por Acerca, Nota e confirmações.
+ * SMALL CENTERED dialog (dimmed background), 88% of the width. [build] receives the
+ * container and the close function. Used by About, Note and confirmations.
  */
 internal fun MainActivity.uiDialog(build: (LinearLayout, () -> Unit) -> Unit): android.app.AlertDialog {
     val wrap = LinearLayout(this).apply {
@@ -214,7 +214,7 @@ internal fun MainActivity.uiDialog(build: (LinearLayout, () -> Unit) -> Unit): a
     return dlg
 }
 
-/** Confirmação padrão: título, mensagem, [Cancelar] [confirmar]. */
+/** Standard confirmation: title, message, [Cancel] [confirm]. */
 internal fun MainActivity.uiConfirm(
     title: String, message: String, confirmLabel: String, danger: Boolean, onConfirm: () -> Unit
 ) {

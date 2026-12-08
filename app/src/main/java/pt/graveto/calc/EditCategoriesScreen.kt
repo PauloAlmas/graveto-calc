@@ -18,16 +18,16 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 
 /**
- * EditCategoriesScreen — o editor de categorias e as folhas padronizadas.
+ * EditCategoriesScreen - the category editor and the standardized sheets.
  *
- * Gatilho do editor: LONG PRESS nas ações da barra (Lápis / grelha / +). Folha
- * inferior com grelha de 4 colunas (ícone desenhado em código + nome), célula verde
- * «+» e a barra de paletas (Monochrome / Pastel / Vibrant) que re-tinta TODAS as
- * cores (com confirmação). Reordenar = RecyclerView + ItemTouchHelper: segurar
- * levanta a célula, arrastar reordena, ao LARGAR grava a ordem na base.
- * Toque simples numa célula abre a folha de edição (nome, cor, ícone).
+ * Editor trigger: LONG PRESS on the bar actions (Pencil / grid / +). Bottom
+ * sheet with a 4-column grid (code-drawn icon + name), green "+" cell
+ * and the palette bar (Monochrome / Pastel / Vibrant) that re-tints ALL
+ * colours (with confirmation). Reorder = RecyclerView + ItemTouchHelper: holding
+ * lifts the cell, dragging reorders, on RELEASE the order is saved to the database.
+ * A simple tap on a cell opens the edit sheet (name, colour, icon).
  *
- * Todas as folhas usam o sistema visual de Ui.kt (mesma pega, título, botões).
+ * All sheets use the Ui.kt visual system (same handle, title, buttons).
  */
 
 internal fun MainActivity.openCategoryEditor() {
@@ -47,7 +47,7 @@ internal fun MainActivity.openCategoryEditor() {
     panel.addView(ScrollView(this).apply { addView(gridHolder, LinearLayout.LayoutParams(MP, WC)) },
         LinearLayout.LayoutParams(MP, 0, 1f))
 
-    // Barra de paletas no fundo (desliza na horizontal se não couber)
+    // Palette bar at the bottom (scrolls horizontally if it does not fit)
     val palBar = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
         setPadding(dp(12), dp(8), dp(12), dp(14))
@@ -60,7 +60,7 @@ internal fun MainActivity.openCategoryEditor() {
             addTapRipple()
             setOnClickListener {
                 if (haptic) it.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
-                // Efeito amplo declarado: re-tinta TODAS as categorias — só depois de confirmar.
+                // Declared broad effect: re-tints ALL categories - only after confirming.
                 uiConfirm(t(R.string.palette_title, label), t(R.string.palette_confirm, label),
                     t(R.string.ui_008), false) {
                     applyPalette(palette); fillEditorGrid(gridHolder)
@@ -78,15 +78,15 @@ internal fun MainActivity.openCategoryEditor() {
     fillEditorGrid(gridHolder)
 }
 
-/** (Re)constrói a grelha de 4 colunas: categorias + célula verde «+».
- * RecyclerView + ItemTouchHelper nativo; a ordem persiste na base ao largar. */
+/** (Re)builds the 4-column grid: categories + green "+" cell.
+ * Native RecyclerView + ItemTouchHelper; the order persists to the database on release. */
 internal fun MainActivity.fillEditorGrid(gridHolder: LinearLayout) {
     gridHolder.removeAllViews()
     val cellW = (contentBox.width - dp(24)) / 4
     val adapter = CatGridAdapter(this, cellW, gridHolder)
     val rv = RecyclerView(this).apply {
         layoutManager = GridLayoutManager(this@fillEditorGrid, 4)
-        isNestedScrollingEnabled = false   // vive dentro de um ScrollView: expande toda
+        isNestedScrollingEnabled = false   // lives inside a ScrollView: expands fully
         overScrollMode = View.OVER_SCROLL_NEVER
         this.adapter = adapter
     }
@@ -94,7 +94,7 @@ internal fun MainActivity.fillEditorGrid(gridHolder: LinearLayout) {
         ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT
     ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(dirs, 0) {
         override fun getMovementFlags(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder): Int {
-            // A célula verde «+» (última posição) não arrasta nem é alvo.
+            // The green "+" cell (last position) neither drags nor is a target.
             if (viewHolder.bindingAdapterPosition >= categories.size) return 0
             return makeMovementFlags(dirs, 0)
         }
@@ -102,23 +102,23 @@ internal fun MainActivity.fillEditorGrid(gridHolder: LinearLayout) {
             val from = viewHolder.bindingAdapterPosition
             val to = target.bindingAdapterPosition
             if (from < 0 || to < 0 || from >= categories.size || to >= categories.size) return false
-            java.util.Collections.swap(categories, from, to)   // lista em memória
+            java.util.Collections.swap(categories, from, to)   // in-memory list
             adapter.notifyItemMoved(from, to)
             return true
         }
         override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {}
         override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
             super.clearView(recyclerView, viewHolder)
-            saveCategories()         // grava a nova ordem na base AO LARGAR (já agrupa subs sob o pai)
+            saveCategories()         // saves the new order to the database ON RELEASE (already groups subs under the parent)
             refreshActionBar()
-            recyclerView.post { adapter.notifyDataSetChanged() }   // a lista foi reagrupada
+            recyclerView.post { adapter.notifyDataSetChanged() }   // the list was regrouped
         }
-        override fun isLongPressDragEnabled() = true   // long press nativo inicia o arrasto
+        override fun isLongPressDragEnabled() = true   // native long press starts the drag
     }).attachToRecyclerView(rv)
     gridHolder.addView(rv, LinearLayout.LayoutParams(MP, WC))
 }
 
-/** Adapter da grelha do editor: N categorias + célula verde «+» no fim. */
+/** Adapter of the editor grid: N categories + green "+" cell at the end. */
 private class CatGridAdapter(
     private val act: MainActivity,
     private val cellW: Int,
@@ -144,7 +144,7 @@ private class CatGridAdapter(
         holder.cell.removeAllViews()
         val cat = act.categories.getOrNull(position)
         if (cat != null) {
-            val isSub = cat.parent != null                 // subcategoria: bola menor e «↳ nome»
+            val isSub = cat.parent != null                 // subcategory: smaller ball and "-> name"
             val d = if (isSub) 42 else 52
             holder.cell.addView(CatGlyphView(ctx).apply {
                 background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(cat.cor) }
@@ -157,14 +157,14 @@ private class CatGridAdapter(
                 gravity = Gravity.CENTER; setSingleLine(); maxWidth = cellW - act.dp(6)
                 setPadding(0, act.dp(4), 0, 0)
             })
-            // Toque simples = folha de edição; long press = arrastar (ItemTouchHelper).
+            // Simple tap = edit sheet; long press = drag (ItemTouchHelper).
             holder.cell.setOnClickListener {
                 if (act.haptic) it.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
                 val idx = holder.bindingAdapterPosition
                 if (idx in act.categories.indices) act.showEditCategoryDialog(idx, gridHolder)
             }
         } else {
-            // Célula verde «+» = criar categoria.
+            // Green "+" cell = create category.
             holder.cell.addView(CatGlyphView(ctx).apply {
                 background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(UI_OK) }
                 icon = R.drawable.ic_cat_plus
@@ -179,9 +179,9 @@ private class CatGridAdapter(
     }
 }
 
-/** Folha INFERIOR padronizada (60% da área de conteúdo): pega, título centrado,
- * corpo em ScrollView, sobe do fundo e expande acima do teclado. Usa sheet/scrim:
- * uma folha de cada vez; closeSheet()/fundo/voltar fecham-na. */
+/** Standardized BOTTOM sheet (60% of the content area): handle, centered title,
+ * ScrollView body, rises from the bottom and expands above the keyboard. Uses sheet/scrim:
+ * one sheet at a time; closeSheet()/background/back close it. */
 internal fun MainActivity.dialogSheet(title: String, buildBody: (LinearLayout) -> Unit) {
     if (sheet != null) return
     val h = uiSheetHeight(0.60f)
@@ -196,11 +196,11 @@ internal fun MainActivity.dialogSheet(title: String, buildBody: (LinearLayout) -
 }
 
 /**
- * Formulário comum de categoria (Nova / Editar): pré-visualização viva + nome, «Pertence a» (torna-a
- * SUBCATEGORIA de uma principal), cores (paletas + seletor HSV), ícones POR TEMA (Finanças,
- * Transporte, Compras, Comida, Casa, Saúde, Lazer, Outros) e botões fixos no fundo. O ÚLTIMO filho
- * do painel é a linha [Cancelar][Guardar]. [onSave] recebe (nome aparado, ícone, cor, pai) e faz as
- * validações/gravação. [onDelete] (só ao editar) mostra «Apagar categoria».
+ * Common category form (New / Edit): live preview + name, "Belongs to" (makes it a
+ * SUBCATEGORY of a main one), colours (palettes + HSV picker), icons BY THEME (Finance,
+ * Transport, Shopping, Food, Home, Health, Leisure, Other) and fixed buttons at the bottom. The LAST child
+ * of the panel is the [Cancel][Save] row. [onSave] receives (trimmed name, icon, colour, parent) and does the
+ * validation/saving. [onDelete] (only when editing) shows "Delete category".
  */
 private fun MainActivity.categoryForm(
     title: String, initialName: String, initialIcon: Int, initialCor: Int, initialParent: String?,
@@ -215,7 +215,7 @@ private fun MainActivity.categoryForm(
     val s = uiSheetShell(title) { closeSheet() }
     val panel = s.panel
 
-    // Pré-visualização + nome
+    // Preview + name
     val previewBg = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(newCor) }
     val preview = CatGlyphView(this).apply {
         background = previewBg
@@ -231,7 +231,7 @@ private fun MainActivity.categoryForm(
     nameRow.addView(nameInput, LinearLayout.LayoutParams(0, dp(48), 1f))
     panel.addView(nameRow, LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(20), 0, dp(20), dp(4)) })
 
-    // ---- «Pertence a»: só aparece se houver outra principal e esta não tem subcategorias (1 nível)
+    // ---- "Belongs to": only appears if there is another main category and this one has no subcategories (1 level)
     val candidates = topLevelCats(categories).filter { it.nome != editingName }
     val canHaveParent = candidates.isNotEmpty() && (editingName == null || childrenOf(categories, editingName).isEmpty())
     if (canHaveParent) {
@@ -261,7 +261,7 @@ private fun MainActivity.categoryForm(
         }, LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(20), dp(4), dp(20), 0) })
     }
 
-    // ---- Cor: paletas (swatches) + seletor HSV («arco-íris»). O anel branco marca a escolhida.
+    // ---- Colour: palettes (swatches) + HSV picker ("rainbow"). The white ring marks the chosen one.
     val corViews = ArrayList<View>()
     val hsv = FloatArray(3)
     Color.colorToHSV(newCor, hsv)
@@ -314,7 +314,7 @@ private fun MainActivity.categoryForm(
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         setPadding(0, dp(8), 0, dp(4))
     }
-    // Cor personalizada: a bolinha arco-íris (1.ª) abre/fecha os sliders H/S/V
+    // Custom colour: the rainbow ball (1st) opens/closes the H/S/V sliders
     val rainbow = View(this).apply {
         background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
@@ -338,7 +338,7 @@ private fun MainActivity.categoryForm(
                 previewBg.setColor(cor)
                 corViews.forEach { v -> (v.background as GradientDrawable).setStroke(0, Color.TRANSPARENT) }
                 (it.background as GradientDrawable).setStroke(dp(2), Color.WHITE)
-                // sincroniza os sliders com a cor escolhida (fromUser=false: não dispara o listener)
+                // syncs the sliders with the chosen colour (fromUser=false: does not fire the listener)
                 Color.colorToHSV(cor, hsv)
                 hueBar.progress = hsv[0].toInt().coerceIn(0, 359)
                 satBar.progress = (hsv[1] * 100).toInt()
@@ -351,11 +351,11 @@ private fun MainActivity.categoryForm(
     }
     panel.addView(HorizontalScrollView(this).apply {
         isHorizontalScrollBarEnabled = false
-        addView(corRow, LinearLayout.LayoutParams(WC, WC))   // WC: com MATCH_PARENT a paleta ficaria cortada
+        addView(corRow, LinearLayout.LayoutParams(WC, WC))   // WC: with MATCH_PARENT the palette would be clipped
     }, LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(20), dp(2), dp(20), 0) })
     panel.addView(customPanel, LinearLayout.LayoutParams(MP, WC))
 
-    // ---- Ícones POR TEMA: chips dos temas + grelha só do tema escolhido (vector em código, sem imagens)
+    // ---- Icons BY THEME: theme chips + grid of the chosen theme only (code-drawn vector, no images)
     val themes = iconThemes()
     var themeIdx = themeIndexOf(initialIcon)
     val themeChips = ArrayList<TextView>()
@@ -405,7 +405,7 @@ private fun MainActivity.categoryForm(
     panel.addView(ScrollView(this).apply { addView(wrap, LinearLayout.LayoutParams(MP, WC)) },
         LinearLayout.LayoutParams(MP, 0, 1f))
 
-    // «Apagar categoria» (só ao editar)
+    // "Delete category" (only when editing)
     if (onDelete != null) panel.addView(TextView(this).apply {
         text = t(R.string.cat_delete); textSize = 14f; setTextColor(UI_DANGER)
         setTypeface(typeface, android.graphics.Typeface.BOLD); gravity = Gravity.CENTER
@@ -413,7 +413,7 @@ private fun MainActivity.categoryForm(
         setOnClickListener { onDelete() }
     }, LinearLayout.LayoutParams(MP, WC))
 
-    // Botões fixos no fundo: ÚLTIMO filho do painel; [0] = Cancelar, [1] = Guardar
+    // Fixed buttons at the bottom: LAST child of the panel; [0] = Cancel, [1] = Save
     val cancel = uiBtn(t(R.string.ui_006), UI_NEUTRAL).apply { setOnClickListener { closeSheet() } }
     val save = uiBtn(t(R.string.ui_007), UI_OK).apply {
         setOnClickListener { onSave(nameInput.text.toString().trim(), newIcon, newCor, newParent) }
@@ -421,7 +421,7 @@ private fun MainActivity.categoryForm(
     panel.addView(uiBtnRow(cancel, save), LinearLayout.LayoutParams(MP, WC).apply { setMargins(dp(20), 0, dp(20), 0) })
 
     uiSheetPresent(s, h, true)
-    // Teclado: a activity usa stateAlwaysHidden — pedir foco + IME explicitamente.
+    // Keyboard: the activity uses stateAlwaysHidden - ask for focus + IME explicitly.
     nameInput.post {
         nameInput.requestFocus()
         val imm = getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
@@ -429,9 +429,9 @@ private fun MainActivity.categoryForm(
     }
 }
 
-/** Folha «Editar categoria»: nome, cor, ícone e «Pertence a». Renomear migra TAMBÉM o histórico do
- * PERFIL ATIVO (categoria + registos na MESMA transação; valores/datas/notas intactos) e as
- * subcategorias passam a apontar para o novo nome. */
+/** "Edit category" sheet: name, colour, icon and "Belongs to". Renaming ALSO migrates the history of the
+ * ACTIVE PROFILE (category + records in the SAME transaction; amounts/dates/notes intact) and the
+ * subcategories are pointed at the new name. */
 internal fun MainActivity.showEditCategoryDialog(idx: Int, gridHolder: LinearLayout? = null) {
     if (sheet != null) return
     val cat = categories[idx]
@@ -466,7 +466,7 @@ internal fun MainActivity.showEditCategoryDialog(idx: Int, gridHolder: LinearLay
     }
 }
 
-/** Folha «Nova categoria» (abre pelo «+» da barra e pela célula verde do editor). */
+/** "New category" sheet (opened by the bar "+" and by the editor green cell). */
 internal fun MainActivity.openNewCategorySheet() {
     if (sheet != null) return
     categoryForm(t(R.string.ui_002), "", CAT_ICONS[0], PALETTE_VIBRANT[0], null, null, null) { nome, newIcon, newCor, newParent ->
@@ -476,7 +476,7 @@ internal fun MainActivity.openNewCategorySheet() {
             else -> {
                 categories.add(CatDef(nome, newIcon, newCor, newParent))
                 saveCategories(); refreshActionBar()
-                editorGridBox?.let { fillEditorGrid(it) }   // editor aberto: grelha atualiza
+                editorGridBox?.let { fillEditorGrid(it) }   // editor open: grid refreshes
                 closeSheet()
                 toast(t(R.string.ui_014))
             }
@@ -497,10 +497,10 @@ internal fun MainActivity.closeCategoryEditor() {
 }
 
 /**
- * Folha ancorada ao fundo que sobe e EXPANDE acima do teclado (IME):
- * sem teclado fica com baseHeight (60% padronizado); com teclado ocupa todo
- * o espaço da contentBox acima do IME, para nada ficar cortado/esmagado.
- * isCurrent() deve identificar a folha viva (ex.: { sheet === panel }) para
+ * Bottom-anchored sheet that rises and EXPANDS above the keyboard (IME):
+ * without a keyboard it stays at baseHeight (standard 60%); with a keyboard it takes all
+ * the contentBox space above the IME, so nothing is clipped/squashed.
+ * isCurrent() must identify the live sheet (e.g. { sheet === panel }) so
  * o listener se remover depois de fechar.
  */
 internal fun MainActivity.trackImeAboveKeyboard(

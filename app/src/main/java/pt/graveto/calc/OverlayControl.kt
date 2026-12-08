@@ -12,18 +12,18 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * OverlayControl — lado da ACTIVITY da janela flutuante (OverlayService).
+ * OverlayControl - ACTIVITY side of the floating window (OverlayService).
  *
- * PERMISSÃO «Sobrepor a outras apps» (SYSTEM_ALERT_WINDOW): o Android NÃO a pede sozinho.
- * Fluxo (08-11, depois de a janela não aparecer por cima do Facebook/X):
- *  1. Ao LIGAR a função (menu ou Definições) sem permissão → diálogo que explica porquê e
- *     abre o ecrã certo do sistema («Abrir definições»). «Agora não» desliga a função.
- *  2. Ao voltar (onResume) a permissão é re-verificada VÁRIAS VEZES (~1,5 s): alguns telemóveis
- *     demoram a refletir o «ativado». Se continua em falta → o diálogo volta, desta vez com
- *     «Tentar na mesma» (algumas marcas mentem em canDrawOverlays; o teste real é o addView).
- *  3. `overlayWanted` (pref) lembra que o utilizador quer a janela: ao abrir a app, se estava
- *     ligada, volta a arrancar (ou pede a permissão que entretanto faltou).
- * Nunca arranca sem uma ação do utilizador na vida do pedido (exigência do Android 14).
+ * "Draw over other apps" PERMISSION (SYSTEM_ALERT_WINDOW): Android does NOT ask for it by itself.
+ * Flow (08-11, after the window failed to appear over Facebook/X):
+ *  1. When TURNING ON the feature (menu or Settings) without the permission -> dialog explaining why
+ *     and opening the right system screen ("Open settings"). "Not now" turns the feature off.
+ *  2. On return (onResume) the permission is re-checked SEVERAL TIMES (~1.5 s): some phones
+ *     take a while to reflect the "enabled". If still missing -> the dialog returns, this time with
+ *     "Try anyway" (some brands lie in canDrawOverlays; the real test is addView).
+ *  3. `overlayWanted` (pref) remembers the user wants the window: when the app opens, if it was
+ *     on, it starts again (or asks for the permission that went missing).
+ * It never starts without a user action within the request's lifetime (Android 14 requirement).
  */
 internal fun MainActivity.setOverlayWanted(on: Boolean) {
     prefs.edit().putBoolean("overlayWanted", on).apply()
@@ -31,21 +31,21 @@ internal fun MainActivity.setOverlayWanted(on: Boolean) {
 
 internal fun MainActivity.overlayWanted(): Boolean = prefs.getBoolean("overlayWanted", false)
 
-/** Liga/desliga a janela (menu lateral e Definições). */
+/** Turns the window on/off (side menu and Settings). */
 internal fun MainActivity.toggleOverlay(on: Boolean) {
     if (!on) { setOverlayWanted(false); OverlayService.stop(this); return }
     setOverlayWanted(true)
     if (OverlayService.canDraw(this)) launchOverlayService(true) else askOverlayPermission(false)
 }
 
-/** Arranca o serviço. Se o Android recusar (ex.: restrições de 1.º plano), mostra o motivo.
- * [goBack]: o utilizador acabou de a ligar → a app principal vai para segundo plano
- * (moveTaskToBack) para a janela flutuante ficar sobre o ecrã anterior (Facebook, X…).
- * No arranque automático ao abrir a app NÃO se esconde a app. */
+/** Starts the service. If Android refuses (e.g. foreground restrictions), shows the reason.
+ * [goBack]: the user just turned it on -> the main app goes to the background
+ * (moveTaskToBack) so the floating window sits over the previous screen (Facebook, X...).
+ * On automatic start when the app opens, the app is NOT hidden. */
 internal fun MainActivity.launchOverlayService(goBack: Boolean = false) {
     if (Build.VERSION.SDK_INT >= 33 &&
         checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 77)   // assíncrono; o serviço corre na mesma
+        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 77)   // async; the service runs anyway
     }
     try {
         OverlayService.start(this)
@@ -56,7 +56,7 @@ internal fun MainActivity.launchOverlayService(goBack: Boolean = false) {
     }
 }
 
-/** Diálogo da permissão. [again] = já voltou das definições e continua sem ela. */
+/** Permission dialog. [again] = already returned from settings and still without it. */
 internal fun MainActivity.askOverlayPermission(again: Boolean) {
     uiDialog { wrap, dismiss ->
         wrap.addView(TextView(this).apply {
@@ -84,7 +84,7 @@ internal fun MainActivity.askOverlayPermission(again: Boolean) {
     }
 }
 
-/** Abre o ecrã do sistema «Sobrepor a outras apps» já no Graveto Calc (ou a lista geral). */
+/** Opens the system "Draw over other apps" screen already on Graveto Calc (or the general list). */
 private fun MainActivity.openOverlaySettings() {
     overlayPending = true
     try {
@@ -99,7 +99,7 @@ private fun MainActivity.openOverlaySettings() {
     }
 }
 
-/** Re-verifica a permissão (até 3×, de 0,5 em 0,5 s) antes de desistir e voltar a pedir. */
+/** Re-checks the permission (up to 3x, every 0.5 s) before giving up and asking again. */
 private fun MainActivity.recheckOverlayPermission(attempt: Int) {
     if (OverlayService.canDraw(this)) { launchOverlayService(true); return }
     if (attempt < 3) {
@@ -109,27 +109,27 @@ private fun MainActivity.recheckOverlayPermission(attempt: Int) {
     askOverlayPermission(true)
 }
 
-/** onResume: voltou do ecrã de permissões? / a janela devia estar ligada e não está? */
+/** onResume: back from the permission screen? / the window should be on and is not? */
 internal fun MainActivity.resumeOverlayIfPending() {
     if (overlayPending) {
         overlayPending = false
         recheckOverlayPermission(0)
     } else if (overlayWanted() && !OverlayService.running && !OverlayService.autoTried) {
-        OverlayService.autoTried = true            // 1 tentativa por processo: sem repetições/avisos em ciclo
+        OverlayService.autoTried = true            // 1 attempt per process: no repeats/notices in a loop
         if (OverlayService.canDraw(this)) launchOverlayService() else askOverlayPermission(false)
     }
 }
 
 /**
- * «Expandir» da janela flutuante: a app principal recebe o valor calculado e a moeda onde foi escrito
- * (extras do Intent). A moeda passa a ser a linha selecionada com esse valor; se não estiver na lista
- * ativa, o valor converte-se para a linha atual. Chamado em onCreate e onNewIntent.
+ * "Expand" from the floating window: the main app receives the calculated amount and the currency
+ * where it was typed (Intent extras). That currency becomes the selected row holding the amount;
+ * if it is not in the active list, the amount converts to the current row. Called in onCreate and onNewIntent.
  */
 internal fun MainActivity.applyOverlayHandoff(intent: Intent?) {
     if (intent == null) return
     val raw = intent.getStringExtra(OverlayService.EXTRA_AMOUNT) ?: return
     val code = intent.getStringExtra(OverlayService.EXTRA_CODE) ?: return
-    intent.removeExtra(OverlayService.EXTRA_AMOUNT)       // consumido: não se repete ao recriar a atividade
+    intent.removeExtra(OverlayService.EXTRA_AMOUNT)       // consumed: does not repeat when the activity is recreated
     intent.removeExtra(OverlayService.EXTRA_CODE)
     val v = raw.toDoubleOrNull() ?: return
     if (!onConverter) showTab(true)

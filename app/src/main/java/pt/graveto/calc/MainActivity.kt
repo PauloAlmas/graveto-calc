@@ -15,50 +15,50 @@ internal const val MP = ViewGroup.LayoutParams.MATCH_PARENT
 internal const val WC = ViewGroup.LayoutParams.WRAP_CONTENT
 
 /**
- * MainActivity — ponto de entrada da app.
+ * MainActivity - the app's entry point.
  *
- * Dona do estado partilhado (campos), do ciclo de vida e dos gestos globais
- * (dispatchTouchEvent / onBackPressed). Os blocos funcionais vivem nos
- * componentes: CalculatorScreen, CurrencyListComponent, KeypadComponent,
- * DatabaseModule, TaxasScreen e BottomSheet.
+ * Owns the shared state (fields), the lifecycle and the global gestures
+ * (dispatchTouchEvent / onBackPressed). The functional blocks live in the
+ * components: CalculatorScreen, CurrencyListComponent, KeypadComponent,
+ * DatabaseModule, TaxasScreen and BottomSheet.
  */
 class MainActivity : Activity() {
     override fun attachBaseContext(base: android.content.Context) { super.attachBaseContext(languageContext(base)) }
 
 
-    /** true quando a lista de taxas já foi construída (lateinit só pode ser lida neste ficheiro). */
+    /** true once the rates list has been built (lateinit can only be read in this file). */
     internal fun ratesBoxReady(): Boolean = ::ratesBox.isInitialized
 
     data class Custom(val sym: String, val name: String, val base: String, val rate: Double)
 
     internal lateinit var prefs: SharedPreferences
-    internal val perEur = HashMap<String, Double>()          // unidades de cada moeda por 1 EUR
+    internal val perEur = HashMap<String, Double>()          // units of each currency per 1 EUR
     internal val customs = ArrayList<Custom>()
-    // Lista de moedas ATIVA. Modo normal = as 5 do utilizador (normalSelected);
-    // Modo viagem = só 2 (travelSelected: [moeda do país, a nossa]). O resto do código
-    // continua a usar `selected` sem saber em que modo está (ver TravelMode.kt).
+    // ACTIVE currency list. Normal mode = the user's 5 (normalSelected);
+    // Travel mode = only 2 (travelSelected: [country currency, home one]). The rest of the code
+    // keeps using `selected` without knowing which mode is on (see TravelMode.kt).
     internal val normalSelected = ArrayList<String>()
     internal val travelSelected = ArrayList<String>()
     internal val selected: ArrayList<String> get() = if (travelMode) travelSelected else normalSelected
     internal var travelMode = false
-    // Modo Mercado / Frases do Mercado (MarketMode.kt): ecrãs por cima de tudo, dentro de navFrame
+    // Market Mode / Market Phrases (MarketMode.kt): screens above everything, inside navFrame
     internal var market: MarketSession? = null
     internal var marketView: View? = null
     internal var phrasesView: View? = null
     internal var marketTts: android.speech.tts.TextToSpeech? = null
     internal var marketTtsReady = false
-    internal var normalSel = 0                  // linha selecionada do modo normal enquanto em viagem
-    internal var travelSel = 0                  // linha selecionada do modo viagem enquanto em normal
-    internal var travelHomeIdx = 1              // posição da «nossa moeda» no par de viagem (0/1): acompanha o arrasto
-    internal var barDragging = false            // a arrastar uma categoria na barra: sem gestos globais por baixo
-    internal var profileLabel: TextView? = null   // «Dia a Dia ▾» por cima da barra (ProfilesUi.kt)
-    internal var todayLabel: TextView? = null     // «Hoje: 18,54 EUR»
-    internal var subPopup: View? = null           // popup rápido das subcategorias (ActionBarComponent.kt)
-    internal var trashZone: View? = null          // zona do caixote durante o arrasto de uma categoria
-    internal var barOrganize = false            // MODO ORGANIZAR da barra: arrastar = mover, tocar = editar
-    internal var organizeBanner: View? = null   // faixa «Organizar… [Concluir]» por cima da barra
-    internal var overlayPending = false         // à espera da permissão «sobrepor outras apps» (Definições do sistema)
-    internal var lastRowTapAt = 0L              // duplo toque numa linha (CurrencyListComponent)
+    internal var normalSel = 0                  // selected row of normal mode while travelling
+    internal var travelSel = 0                  // selected row of travel mode while in normal
+    internal var travelHomeIdx = 1              // position of the "home currency" in the travel pair (0/1): follows the drag
+    internal var barDragging = false            // dragging a category in the bar: no global gestures underneath
+    internal var profileLabel: TextView? = null   // "Dia a Dia ▾" above the bar (ProfilesUi.kt)
+    internal var todayLabel: TextView? = null     // "Today: 18.54 EUR"
+    internal var subPopup: View? = null           // quick subcategory popup (ActionBarComponent.kt)
+    internal var trashZone: View? = null          // trash zone while dragging a category
+    internal var barOrganize = false            // bar ORGANIZE MODE: drag = move, tap = edit
+    internal var organizeBanner: View? = null   // "Organize... [Done]" strip above the bar
+    internal var overlayPending = false         // waiting for the "draw over other apps" permission (system Settings)
+    internal var lastRowTapAt = 0L              // double tap on a row (CurrencyListComponent)
     internal var lastRowTapIdx = -1
     internal var pulse: ValueAnimator? = null
     internal var selRowBg: GradientDrawable? = null
@@ -81,10 +81,10 @@ class MainActivity : Activity() {
         if(evaluated != null) lastValidResult = evaluated
         return evaluated ?: lastValidResult
     }
-    // Gravação estrita (correção 07-11, defeito confirmado nas análises Replit/Instinct):
-    // só grava o valor da expressão ATUAL; NUNCA cai no lastValidResult — antes,
-    // uma expressão que não avalia (ex.: 1÷0) gravava o resultado anterior.
-    // Com a linha vazia, usa o valor retido da conversão de moeda (fluxo legítimo).
+    // Strict saving (07-11 fix, default confirmed in the Replit/Instinct reviews):
+    // only saves the CURRENT expression's value; NEVER falls back to lastValidResult - before,
+    // an expression that does not evaluate (e.g. 1/0) saved the previous result.
+    // With the row empty, uses the retained value from the currency conversion (legitimate flow).
     internal fun valueForSaving(): Double? {
         if(expr.isBlank()) return retainedValue?.takeIf { it.isFinite() }
         return eval(expr)?.takeIf { it.isFinite() }
@@ -93,7 +93,7 @@ class MainActivity : Activity() {
     internal val amountViews = ArrayList<TextView>()
     internal var updatingEditor = false
     internal var haptic = true
-    internal var clearAfterSave = true                    // 066 (Paulo 02:26): defeito ON
+    internal var clearAfterSave = true                    // 066 (Paulo 02:26): default ON
     internal var onConverter = true
 
     internal lateinit var tabConv: TopIcon
@@ -116,21 +116,21 @@ class MainActivity : Activity() {
     internal lateinit var contentBox: FrameLayout
     internal val rowViews = ArrayList<View>()
 
-    // Navigation Drawer (vc59, Paulo 05-11-2026 21:30:30): moldura exterior +
-    // painel/scrim do menu lateral — ver NavDrawer.kt.
+    // Navigation Drawer (vc59, Paulo 05-11-2026 21:30:30): outer frame +
+    // side-menu panel/scrim - see NavDrawer.kt.
     internal lateinit var navFrame: FrameLayout
     internal var navDrawer: View? = null
     internal var navScrim: View? = null
 
     internal fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
-    // REGRA GLOBAL (Paulo 16:18:10): avisos temporários NUNCA na base do ecrã
-    // (a palma da mão tapa) — sempre TOPO ou CENTRO. Como Toast.setGravity é
-    // ignorado para text toasts no target atual, o aviso é uma pílula PRÓPRIA
-    // ancorada no código ao topo do contentBox (posição nossa, não do sistema).
+    // GLOBAL RULE (Paulo 16:18:10): temporary notices NEVER at the bottom of the
+    // screen (the palm covers it) - always TOP or CENTRE. Since Toast.setGravity is
+    // ignored for text toasts on the current target, the notice is a custom PILL
+    // anchored in code to the top of contentBox (our position, not the system's).
     internal var toastView: View? = null
     internal val toastHandler = android.os.Handler(android.os.Looper.getMainLooper())
-    internal var tipView: View? = null                         // balão do long press
+    internal var tipView: View? = null                         // long-press balloon
     internal val tipHandler = android.os.Handler(android.os.Looper.getMainLooper())
     internal fun toast(s: String, durMs: Long = 2200) {
         if (!::contentBox.isInitialized) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); return }
@@ -142,7 +142,7 @@ class MainActivity : Activity() {
             background = GradientDrawable().apply { setColor(0xE6323232.toInt()); cornerRadius = dp(16).toFloat() }
             elevation = dp(4).toFloat()
         }
-        // topMargin dp64: fica ABAIXO da zona do aviso «Guardado» (dp6+48), sem sobrepor.
+        // topMargin dp64: sits BELOW the "Saved" notice zone (dp6+48), without overlapping.
         contentBox.addView(t, FrameLayout.LayoutParams(WC, WC, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(64) })
         toastView = t
         t.translationY = -dp(24).toFloat(); t.alpha = 0f
@@ -160,7 +160,7 @@ class MainActivity : Activity() {
         buildUi()
         renderAll()
         refresh()
-        applyOverlayHandoff(intent)       // aberta pelo «Expandir» da janela flutuante?
+        applyOverlayHandoff(intent)       // opened by the floating window "Expand"?
     }
 
     /** Resultado do seletor de ficheiros (Storage Access Framework): backup / restauro (Backup.kt). */
@@ -172,7 +172,7 @@ class MainActivity : Activity() {
         handleImportMMResult(requestCode, resultCode, data)
     }
 
-    /** A app já estava aberta e a janela flutuante pediu-lhe o valor («Expandir»). */
+    /** The app was already open and the floating window asked it for the value ("Expand"). */
     override fun onNewIntent(intent: android.content.Intent?) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -191,8 +191,8 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         window.decorView.post { hideAmountKeyboard() }
-        resumeOverlayIfPending()          // voltou do ecrã «Sobrepor a outras apps»?
-        refreshInfoRow()                  // a janela flutuante pode ter gravado despesas entretanto
+        resumeOverlayIfPending()          // back from the "Draw over other apps" screen?
+        refreshInfoRow()                  // the floating window may have saved expenses meanwhile
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -200,10 +200,10 @@ class MainActivity : Activity() {
         if(hasFocus) window.decorView.post { hideAmountKeyboard() }
     }
 
-    // ------------------------------------------------------------ gestos
+    // ------------------------------------------------------------ gestures
     internal var downX = 0f
     internal var downY = 0f
-    internal var gestureMode = 0 // 1: abrir Taxas; 2: regressar; 3: trocar moeda
+    internal var gestureMode = 0 // 1: open Rates; 2: go back; 3: swap currency
     internal var gestureRow: Int? = null
     internal var gestureDistance = 0f
     internal var movingView: View? = null
@@ -213,7 +213,7 @@ class MainActivity : Activity() {
     internal var editingTouch = false
     internal var gestureWidth = 1f
 
-    // ------------------------------------------------------------ bottom sheet (categorias)
+    // ------------------------------------------------------------ bottom sheet (categories)
     internal var sheet: View? = null
     internal var scrim: View? = null
     internal var sheetScrimDown = false
@@ -221,24 +221,24 @@ class MainActivity : Activity() {
     internal var sheetDownY = 0f
     internal var sheetDragDy = -1f
 
-    // ---------------------------------------- gravação de despesas (DatabaseModule)
-    // Estado da última gravação e do aviso «Guardado / ANULAR» (undo).
+    // ---------------------------------------- expense storage (DatabaseModule)
+    // State of the last save and of the "Saved / UNDO" notice (undo).
     internal var lastExpenseId: Long = -1L
-    internal val lastTapAt = HashMap<String, Long>()          // debounce por ícone (400 ms)
-    internal var awaitingNewInput = false                     // valor mantido: 1.ª tecla inicia número novo
+    internal val lastTapAt = HashMap<String, Long>()          // per-icon debounce (400 ms)
+    internal var awaitingNewInput = false                     // value kept: 1st key starts a new number
     internal var snackView: View? = null
-    internal var catTooltip: View? = null                 // balão do nome da categoria (Paulo 17:16:02)
+    internal var catTooltip: View? = null                 // category-name balloon (Paulo 17:16:02)
     internal val snackHandler = android.os.Looper.getMainLooper().let { android.os.Handler(it) }
-    internal var pendingNote = ""                          // nota do modal Lápis: entra na PRÓXIMA gravação
+    internal var pendingNote = ""                          // note from the Pencil modal: goes into the NEXT save
     internal var categories: MutableList<CatDef> = mutableListOf()   // CategoriesModel (persistido)
     internal var actionBar: LinearLayout? = null
-    internal var editorSheet: View? = null                 // editor de categorias
-    internal var editorGridBox: LinearLayout? = null         // grelha do editor (refresh pós-adição)
+    internal var editorSheet: View? = null                 // category editor
+    internal var editorGridBox: LinearLayout? = null         // editor grid (refresh after adding)
     internal var editorScrim: View? = null
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        // Editor de categorias aberto / categoria a ser arrastada na barra: nada de gestos globais
-        if (market != null || phrasesView != null) return super.dispatchTouchEvent(ev)    // Modo Mercado: sem gestos globais por baixo
+        // Category editor open / category being dragged in the bar: no global gestures
+        if (market != null || phrasesView != null) return super.dispatchTouchEvent(ev)    // Market Mode: no global gestures underneath
         if (editorSheet != null || barDragging || subPopup != null) return super.dispatchTouchEvent(ev)
         if (sheet != null) {
             val sh = sheet!!
@@ -272,8 +272,8 @@ class MainActivity : Activity() {
             if(ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) editingTouch=false
             return handled
         }
-        // Com o Navigation Drawer aberto, NÃO detetar gestos de troca de vista:
-        // os toques pertencem ao painel/scrim (toque fora fecha o menu).
+        // With the Navigation Drawer open, do NOT detect view-switch gestures:
+        // the touches belong to the panel/scrim (tap outside closes the menu).
         if (navDrawer != null) return super.dispatchTouchEvent(ev)
         if (gestureBusy) return true
         when (ev.actionMasked) {
@@ -282,8 +282,8 @@ class MainActivity : Activity() {
                 val loc = IntArray(2); contentBox.getLocationOnScreen(loc)
                 gestureEligible = ev.rawX >= loc[0] && ev.rawX < loc[0]+contentBox.width &&
                     ev.rawY >= loc[1] && ev.rawY < loc[1]+contentBox.height
-                // A barra de categorias desliza na horizontal: um toque que COMEÇA nela nunca vira o gesto
-                // global (esquerda = Histórico, direita = trocar moeda); o scroll da barra é que manda.
+                // The category bar scrolls horizontally: a touch that STARTS on it never becomes the global
+                // gesture (left = History, right = switch currency); the bar scroll wins.
                 actionBar?.let { bar ->
                     val r = android.graphics.Rect()
                     if (bar.getGlobalVisibleRect(r) && r.contains(ev.rawX.toInt(), ev.rawY.toInt())) gestureEligible = false
@@ -299,7 +299,7 @@ class MainActivity : Activity() {
                         drawer != null && dx < 0 -> 4
                         drawer != null -> 0
                         onConverter && dx > 0 && gestureRow != null -> 3
-                        onConverter && dx < 0 -> 5      // 08-11: esquerda no Conversor abre o HISTÓRICO (antes: Taxas)
+                        onConverter && dx < 0 -> 5      // 08-11: left on the Converter opens HISTORY (was: Rates)
                         !onConverter && dx > 0 -> 2
                         else -> 0
                     }
@@ -321,7 +321,7 @@ class MainActivity : Activity() {
                     gestureDistance = if (gestureMode == 1 || gestureMode == 4 || gestureMode == 5) dx.coerceIn(-width,0f) else dx.coerceIn(0f,width)
                     movingView?.translationX = gestureDistance
                     when (gestureMode) {
-                        5 -> convView.translationX = gestureDistance * 0.3f      // resistência: só dá a sensação do puxão
+                        5 -> convView.translationX = gestureDistance * 0.3f      // resistance: only gives the feel of the pull
                         1 -> ratesScroll.translationX = width + gestureDistance
                         2 -> convView.translationX = -width + gestureDistance
                         3 -> drawer?.translationX = -width + gestureDistance
@@ -330,13 +330,13 @@ class MainActivity : Activity() {
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                // GATILHO DESATIVADO (Paulo 15:52:19): o toque na célula da moeda já NÃO abre
-                // o BottomSheet «Selecione a categoria». Código preservado em BottomSheet.kt.
+                // TRIGGER DISABLED (Paulo 15:52:19): tapping the currency cell NO LONGER opens
+                // the "Select the category" BottomSheet. Code preserved in BottomSheet.kt.
                 // if (ev.actionMasked == MotionEvent.ACTION_UP && gestureMode == 0 && sheetTapTrigger(ev)) return true
                 if (gestureMode != 0) {
                     val mode = gestureMode; val width = gestureWidth
                     if (mode == 5) {
-                        // Swipe esquerdo no Conversor → folha do Histórico (>= 22% da largura, só no UP).
+                        // Left swipe on the Converter -> History sheet (>= 22% of the width, only on UP).
                         gestureMode = 0
                         val pulled = (downX - ev.x).coerceIn(0f, width)
                         val open = ev.actionMasked == MotionEvent.ACTION_UP && pulled >= width * 0.22f
@@ -385,9 +385,9 @@ class MainActivity : Activity() {
         market != null -> marketBack()
         navDrawer != null -> closeNavDrawer()
         subPopup != null -> dismissSubPopup()
-        sheet != null -> closeSheet()                 // folha por cima do editor fecha primeiro
+        sheet != null -> closeSheet()                 // a sheet on top of the editor closes first
         editorSheet != null -> closeCategoryEditor()
-        barOrganize -> exitOrganize()                 // «voltar» sai do modo organizar
+        barOrganize -> exitOrganize()                 // "back" leaves organize mode
         drawer != null -> closeDrawer()
         !onConverter -> showTab(true)                 // em Taxas, «voltar» regressa ao Conversor
         else -> super.onBackPressed()

@@ -5,20 +5,20 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * TravelMode — «Modo viagem» (pedido 07-11) e ação «repetir último valor».
+ * TravelMode - "Travel mode" (07-11 request) and the "repeat last amount" action.
  *
- * MODO VIAGEM: o botão ✈ no topo troca a lista das 5 moedas por APENAS 2 linhas
- * grandes — a moeda do país onde estás e a nossa — para conversões e registos
- * rápidos. A lista normal (5 moedas, ordem, seleção) fica intacta e volta ao
- * desligar. A lista ativa chama-se sempre `selected` (propriedade em MainActivity),
- * por isso gravar despesas, partilhar, trocar moeda, etc. funcionam igual nos dois modos.
- * Toque longo no ✈ abre as definições (escolher a moeda do país e a nossa).
+ * TRAVEL MODE: the plane button at the top swaps the 5-currency list for ONLY 2 large
+ * rows - the currency of the country you are in and the home one - for quick conversions
+ * and records. The normal list (5 currencies, order, selection) stays intact and comes back
+ * when turned off. The active list is always called `selected` (property in MainActivity),
+ * so saving expenses, sharing, swapping currency, etc. work the same in both modes.
+ * Long-press on the plane opens the settings (choose the country currency and the home one).
  */
 
-/** Tamanho do valor nas linhas: maior em modo viagem (só 2 linhas, mais espaço). */
+/** Amount size on the rows: larger in travel mode (only 2 rows, more room). */
 internal fun MainActivity.amountSp(): Float = if (travelMode) 44f else 32f
 
-/** Garante o par [país, nossa]: 1.ª moeda não-EUR da lista normal + EUR. */
+/** Ensures the [country, home] pair: 1st non-EUR currency of the normal list + EUR. */
 internal fun MainActivity.ensureTravelPair() {
     if (travelSelected.size == 2) return
     val home = "EUR"
@@ -26,10 +26,10 @@ internal fun MainActivity.ensureTravelPair() {
     travelSelected.clear()
     travelSelected.add(dest)
     travelSelected.add(home)
-    travelHomeIdx = 1                       // [país, nossa]; o arrasto das linhas troca-o (CurrencyListComponent)
+    travelHomeIdx = 1                       // [country, home]; dragging the rows swaps it (CurrencyListComponent)
 }
 
-/** Ícone do topo: ✈ (liga/desliga) no Conversor; ⇄ (voltar) nas Taxas. */
+/** Top icon: plane (on/off) in the Converter; swap (back) in Rates. */
 internal fun MainActivity.refreshTravelIcon() {
     tabConv.kind = if (onConverter) TopIcon.Kind.PLANE else TopIcon.Kind.SWAP
     tabConv.active = onConverter && travelMode
@@ -43,23 +43,23 @@ internal fun MainActivity.setTravelMode(on: Boolean) {
     if (on) ensureTravelPair()
     val oldCode = selected.getOrNull(sel) ?: base
     val v = currentValue() ?: 0.0
-    // Conversão calculada ANTES de mudar o estado: sem taxa E com valor digitado,
-    // aborta TUDO — o número nunca zera nem muda de moeda em silêncio (27-11).
+    // Conversion computed BEFORE changing state: no rate AND an amount typed,
+    // aborts EVERYTHING - the number never zeroes nor changes currency in silence (27-11).
     val target = if (on) travelSelected else normalSelected
     val keep = target.indexOf(oldCode)
     val targetSel = if (keep >= 0) keep
                     else (if (on) travelSel else normalSel).coerceIn(0, (target.size - 1).coerceAtLeast(0))
     val nv = if (keep >= 0) null else conv(v, oldCode, target.getOrNull(targetSel) ?: base)
     if (keep < 0 && nv == null && v != 0.0) { toast(t(R.string.ui_080)); return }
-    if (travelMode) travelSel = sel else normalSel = sel      // guarda a seleção do modo que sai
+    if (travelMode) travelSel = sel else normalSel = sel      // stores the selection of the mode being left
     travelMode = on
     sel = targetSel
     if (keep < 0) {
-        retainedValue = nv ?: 0.0                             // o valor converte-se para a nova linha
+        retainedValue = nv ?: 0.0                             // the amount converts to the new row
         expr = if (v == 0.0) "" else AmountEditing.editDisplay(nv ?: 0.0)
     }
     saveState()
-    // Perfis (08-11): ligar o ✈ muda sozinho para o perfil «Viagem»; desligar volta ao anterior.
+    // Profiles (08-11): turning the plane on switches by itself to the "Viagem" profile; turning off goes back.
     if (on) {
         prefs.edit().putLong("profileBeforeTravel", activeProfileId(this)).apply()
         switchProfile(PROFILE_TRAVEL_ID)
@@ -71,7 +71,7 @@ internal fun MainActivity.setTravelMode(on: Boolean) {
     toast(if (on) t(R.string.travel_on, selected[0], selected[1]) else t(R.string.travel_off))
 }
 
-/** Definições do modo viagem: ligar/desligar + escolher a moeda do país e a nossa. */
+/** Travel mode settings: on/off + choosing the country currency and the home one. */
 internal fun MainActivity.travelSettingsSheet() {
     ensureTravelPair()
     dialogSheet(t(R.string.travel_mode)) { wrap ->
@@ -82,8 +82,8 @@ internal fun MainActivity.travelSettingsSheet() {
         wrap.addView(uiSwitchRow(t(R.string.travel_mode), travelMode) { on -> setTravelMode(on) },
             LinearLayout.LayoutParams(MP, WC))
         wrap.addView(uiDivider(), LinearLayout.LayoutParams(MP, 1))
-        // «país» e «nossa» seguem a IDENTIDADE (travelHomeIdx), não a posição: se arrastares as
-        // linhas para trocar a ordem, continuam a ser a moeda certa.
+        // "country" and "home" follow IDENTITY (travelHomeIdx), not position: if you drag the
+        // rows to swap the order, they remain the right currency.
         val countryIdx = 1 - travelHomeIdx
         wrap.addView(uiRow(t(R.string.travel_country), flag(travelSelected[countryIdx]) + " " + travelSelected[countryIdx]) {
             chooseTravelSlot(countryIdx)
@@ -108,10 +108,10 @@ private fun MainActivity.chooseTravelSlot(slot: Int) {
 }
 
 /**
- * Deslizar para BAIXO numa moeda (substitui o antigo «Fixar Moeda», que não fazia
- * nada): repõe no ecrã o valor do ÚLTIMO registo guardado, na moeda em que foi
- * guardado — para registar outra vez a mesma coisa (2.º café, 3.ª cerveja) sem
- * voltar a escrever. Depois é só tocar na categoria.
+ * Swiping DOWN on a currency (replaces the old "Pin Currency", which did
+ * nothing): puts back on screen the amount of the LAST saved record, in the currency it was
+ * saved in - to record the same thing again (2nd coffee, 3rd beer) without
+ * typing it again. Then just tap the category.
  */
 internal fun MainActivity.repeatLastExpense() {
     val last = listExpenses(this).firstOrNull()
