@@ -1,7 +1,0 @@
-﻿## 4. Segurança do código
-- Manter intactas as migrações da base de dados (esquema v7, aditivas e não destrutivas).
-- Manter intacto o formato CSV de exportação validado no Money Manager (TAB, UTF-16 LE com BOM, CRLF, decimais com ponto).
-- Manter intactos os ícones R.drawable.ic_cat_*: a base guarda esses ids, não apagar nem renomear.
-- Manter alinhados alues/strings.xml (EN) e alues-pt/strings.xml (PT); nunca deixar um % solto em texto.
-- Nunca retirar proteções para os testes passarem.
-

@@ -7,3 +7,9 @@ local.properties
 *.keystore
 keystore.properties
 upload-keystore.properties
+
+# Artefactos de depuracao local
+*.log
+ui*_dump*.xml
+test_output*.txt
+null

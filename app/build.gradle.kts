@@ -36,7 +36,7 @@ android {
         }
         // Chave debug FIXA do Calc (Paulo, 9 Dez 2026: "mesma chave debug sempre").
         // debug.keystore e keystore.properties ficam FORA do git: copias na pasta
-        // Chaves do Drive almasadventures e no Degoo. Se faltarem, o build FALHA.
+        // Ficam fora do git (cofre privado do autor). Se faltarem, o build FALHA.
         named("debug") {
             storeFile = rootProject.file(ks.getProperty("storeFile", "debug.keystore"))
             storePassword = ks.getProperty("storePassword", "android")
@@ -78,9 +78,10 @@ tasks.register("checkDebugKeystore") {
     doLast {
         if (!rootProject.file("debug.keystore").exists()) {
             throw GradleException(
-                "debug.keystore em falta na raiz do projecto. A chave debug do Calc e fixa: " +
-                "copiar debug.keystore + keystore.properties da pasta Chaves do Drive " +
-                "almasadventures antes de compilar."
+                "debug.keystore missing in the project root / em falta na raiz do projecto. " +
+                "The Calc debug key is fixed / a chave debug do Calc e fixa: copy / copiar " +
+                "debug.keystore + keystore.properties into the project root / para a raiz " +
+                "(see / ver CONTRIBUTING.md) before building / antes de compilar."
             )
         }
     }
