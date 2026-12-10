@@ -3,7 +3,7 @@
 <div align="center">
   <h1>🧮 Graveto Calc</h1>
   <p><strong>Calculadora multimoeda com registo de despesas num toque — a irmã pequena do Graveto.</strong></p>
-  <p>Na Play Store: <strong>Despesas de Viagem num Toque</strong></p>
+  <p>Na Play Store: <strong>Graveto Calc: Gastos de Viagem</strong> (título em atualização)</p>
 
   <p>
     <img src="https://img.shields.io/badge/estado-prot%C3%B3tipo-yellow" alt="Estado" />

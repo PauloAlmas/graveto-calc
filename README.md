@@ -3,7 +3,7 @@
 <div align="center">
   <h1>🧮 Graveto Calc</h1>
   <p><strong>Multi-currency calculator with one-tap expense logging — Graveto's little sister.</strong></p>
-  <p>On Google Play: <strong>One-Tap Travel Expense Log</strong></p>
+  <p>On Google Play: <strong>Graveto Calc: Travel Expenses</strong> (title update pending)</p>
 
   <p>
     <img src="https://img.shields.io/badge/status-prototype-yellow" alt="Status" />
