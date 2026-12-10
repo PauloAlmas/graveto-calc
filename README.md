@@ -71,9 +71,9 @@ Exchange-rate updates use ER-API and Frankfurter. If you choose to open Google T
 - [x] "Quick Add" floating window
 - [x] CSV/TSV and Money Manager export
 
-**🟡 Planned improvements**
+**🟡 Roadmap items to review**
 
-- [ ] Vector icons, success animation and floating bubble
+- [ ] Vector icons, success animation and floating bubble (category icons and a floating bubble already exist in the source)
 - [ ] Map the remaining Money Manager categories
 
 **🔴 Not available yet (future)**

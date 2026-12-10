@@ -71,9 +71,9 @@ A atualização das taxas de câmbio usa a ER-API e a Frankfurter. Se escolheres
 - [x] Janela flutuante «Quick Add»
 - [x] Exportação CSV/TSV e Money Manager
 
-**🟡 Melhorias planeadas**
+**🟡 Pontos do roadmap a rever**
 
-- [ ] Ícones vetoriais, animação de sucesso e bolha flutuante
+- [ ] Ícones vetoriais, animação de sucesso e bolha flutuante (o código já inclui ícones de categorias e uma bolha flutuante)
 - [ ] Mapear as categorias restantes do Money Manager
 
 **🔴 Ainda não disponível (futuro)**
