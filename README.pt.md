@@ -72,4 +72,4 @@ Calculadora rápida multimoeda com registo de despesas para Android, feita para 
 Detalhe por versão nos ficheiros CHANGELOG-*.txt deste repo.
 
 ---
-Almas Dev Studio · Código aberto (MIT) · [CHANGELOG.md](CHANGELOG.md) · [ROADMAP.md](ROADMAP.md)
+Almas Dev Studio (Estúdio Indie Pai & Filho) · Código aberto (MIT) · [CHANGELOG.md](CHANGELOG.md) · [ROADMAP.md](ROADMAP.md)
