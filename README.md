@@ -1,50 +1,58 @@
-# Graveto Calc
+<div align="center">
+  <h1>🧮 Graveto Calc</h1>
+  <p><strong>Calculadora multimoeda com registo de despesas num toque — a irmã pequena do Graveto.</strong></p>
 
-Calculadora multimoeda com registo de despesas num toque — a irmã pequena do Graveto 🧮
+  <p>
+    <img src="https://img.shields.io/badge/estado-prot%C3%B3tipo-yellow" alt="Estado" />
+    <img src="https://img.shields.io/badge/vers%C3%A3o-v0.9.0--beta.1-blue" alt="Versão" />
+    <img src="https://img.shields.io/badge/plataforma-Android-green" alt="Plataforma" />
+  </p>
 
-![estado](https://img.shields.io/badge/estado-prot%C3%B3tipo-yellow) ![versão](https://img.shields.io/badge/vers%C3%A3o-v0.9.0--beta.1-blue)
-
-Fast multi-currency calculator with expense logging for Android, made for travellers. Projeto do Paulo Almas (Almas Dev Studio): o esqueleto veio do Claude a 5 de novembro de 2026 («ele monta o esqueleto, tu moldas depois»). Histórico em [CHANGELOG.md](CHANGELOG.md) (detalhe por versão nos CHANGELOG-*.txt) e planos em [ROADMAP.md](ROADMAP.md).
+  <img src="docs/screenshot.jpg" alt="Market mode com teclado" width="60%" />
+</div>
 
 ---
 
-## Estado & objetivos
+## Sobre o Projeto
+Calculadora rápida multimoeda com registo de despesas para Android, feita para viajantes. O esqueleto veio do Claude a 5 de novembro de 2026 («ele monta o esqueleto, tu moldas depois»). Projeto do Paulo Almas (Almas Dev Studio).
+* **Início do projeto:** 5 Novembro 2026
+* **Última atualização:** 9 Dezembro 2026 (v0.9.0-beta.1)
+* **Plataformas:** Android
 
-**Funciona hoje:** v0.9.0-beta.1 em teste no Android do Paulo.
+## Funcionalidades Principais
+* **Conversor ao vivo:** teclado de calculadora com conversão de moeda (USD, EUR, GBP, JPY, CNY, LAK e mais).
+* **Despesas num toque:** guardar com categorias e perfis; histórico com resumos diários e deslizar para apagar.
+* **Janela flutuante:** «Quick Add» por cima de outras apps.
+* **Modo mercado:** frases comuns na língua local com significado em português.
+* **Exportação:** CSV/TSV, cópia de segurança em JSON e exportação direta para o Money Manager.
+* **Privacidade:** offline, sem contas, sem anúncios, sem tracking. English e Português (PT).
 
-**Objetivos:** ícones vetoriais, animação de sucesso, bolha flutuante e exportação afinada para o Money Manager — ver [ROADMAP.md](ROADMAP.md).
+## Galeria
 
-## Requisitos
+| Market mode | Histórico | Frases do mercado |
+| :---: | :---: | :---: |
+| <img src="docs/screenshot.jpg" width="200" /> | <img src="docs/gallery-history.jpg" width="200" /> | <img src="docs/gallery-phrases.jpg" width="200" /> |
 
-- Android
-- Para compilar: Android Studio / Gradle
+## Tecnologias Usadas
+* **Linguagem:** Android nativo
+* **Compilar:** Android Studio / Gradle
 
+## Roadmap (Próximos Passos)
+- [x] Conversor multimoeda ao vivo
+- [x] Registo de despesas com categorias, perfis e histórico
+- [x] Janela flutuante «Quick Add»
+- [x] Exportação CSV/TSV e Money Manager
+- [ ] Ícones vetoriais, animação de sucesso e bolha flutuante
+- [ ] Mapear as categorias restantes do Money Manager
+- [ ] Futuro: os registos de despesas passam para o Graveto
 
-## Funcionalidades · Features
+## Últimas Atualizações (Changelog)
+* **09 Dez 2026 (v0.9.0-beta.1, atual)**
+* **07 Dez 2026 (v0.1.62–0.1.63):** trabalho no PC com OpenCode; aviso de moedas inativas ao exportar para o Money Manager
+* **09–14 Nov 2026 (v0.1.48–0.1.49):** perfis e subcategorias, barra de categorias deslizante, janela flutuante
+* **05 Nov 2026 (v0.1.0):** primeira build, a partir do esqueleto gerado pelo Claude
 
-### 💱 Conversor
-- Teclado de calculadora com conversão de moeda ao vivo (USD, EUR, GBP, JPY, CNY e mais)
-- Calculator keypad with live currency conversion
+Detalhe por versão nos ficheiros CHANGELOG-*.txt deste repo.
 
-### 💰 Despesas · Expenses
-- Guardar a despesa com um toque, com categorias e perfis
-- One-tap expense saving with categories and profiles
-- Histórico com resumos diários e deslizar para apagar
-- History with daily summaries and swipe to delete
-- Janela flutuante «Quick Add» por cima de outras apps
-- Floating "Quick Add" window over other apps
-
-### ☁️ Dados · Data
-- Exportação CSV/TSV e cópia de segurança/restauro em JSON
-- CSV/TSV export and JSON backup/restore
-- Exportação direta para o Money Manager (categorias mapeadas)
-
-### 🎨 Extras
-- Modo mercado: frases comuns na língua local com significado em português
-- Market mode: common phrases in the local language with Portuguese meaning
-- Offline, sem contas, sem anúncios, sem tracking
-- English e Português (Portugal)
-
-## Estado
-
-Protótipo em teste. Repositório privado.
+---
+Projeto pessoal do Paulo Almas — Almas Dev Studio · Repositório privado · [CHANGELOG.md](CHANGELOG.md) · [ROADMAP.md](ROADMAP.md)
