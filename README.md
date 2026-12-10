@@ -64,12 +64,20 @@ Exchange-rate updates use ER-API and Frankfurter. If you choose to open Google T
 * **Build:** Android Studio / Gradle
 
 ## 🗺️ Roadmap (Next Steps)
+**🟢 Available**
+
 - [x] Live multi-currency converter
 - [x] Expense logging with categories, profiles and history
 - [x] "Quick Add" floating window
 - [x] CSV/TSV and Money Manager export
+
+**🟡 Planned improvements**
+
 - [ ] Vector icons, success animation and floating bubble
 - [ ] Map the remaining Money Manager categories
+
+**🔴 Not available yet (future)**
+
 - [ ] Future: expense records move into Graveto
 
 ## 📝 Latest Updates (Changelog)

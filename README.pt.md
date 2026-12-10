@@ -64,12 +64,20 @@ A atualização das taxas de câmbio usa a ER-API e a Frankfurter. Se escolheres
 * **Compilar:** Android Studio / Gradle
 
 ## 🗺️ Roadmap (Próximos Passos)
+**🟢 Disponível**
+
 - [x] Conversor multimoeda ao vivo
 - [x] Registo de despesas com categorias, perfis e histórico
 - [x] Janela flutuante «Quick Add»
 - [x] Exportação CSV/TSV e Money Manager
+
+**🟡 Melhorias planeadas**
+
 - [ ] Ícones vetoriais, animação de sucesso e bolha flutuante
 - [ ] Mapear as categorias restantes do Money Manager
+
+**🔴 Ainda não disponível (futuro)**
+
 - [ ] Futuro: os registos de despesas passam para o Graveto
 
 ## 📝 Últimas Atualizações (Changelog)
