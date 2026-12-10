@@ -16,7 +16,7 @@
 ---
 
 ## About the Project
-Fast multi-currency calculator with expense logging for Android, made for travellers. The skeleton came from Claude on 5 November 2026. Project by Paulo Almas (Almas Dev Studio).
+Fast multi-currency calculator with expense logging for Android, made for travellers. The skeleton came from Claude on 5 November 2026. An Almas Dev Studio project.
 * **Project start:** 5 November 2026
 * **Last update:** 9 December 2026 (v0.9.0-beta.1)
 * **Platforms:** Android
