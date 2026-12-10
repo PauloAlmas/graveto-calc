@@ -1,6 +1,6 @@
 # Histórico de versões
 
-Detalhe por versão nos ficheiros CHANGELOG-*.txt deste repo. Marcos principais:
+Consulta as [notas de versão antigas e a nota de organização da 0.1.25](docs/changelogs/). Marcos principais:
 
 - 5 Nov 2026 — v0.1.0: primeira build, a partir do esqueleto gerado pelo Claude
 - 7–8 Nov 2026 — v0.1.39 (vc70) validada no Android; vc71–vc76: teclado, CSV, popups, novo Histórico, modo viagem, gestos
