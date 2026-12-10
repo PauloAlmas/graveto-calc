@@ -8,6 +8,18 @@ Fast multi-currency calculator with expense logging for Android, made for travel
 
 ---
 
+## Estado & objetivos
+
+**Funciona hoje:** v0.9.0-beta.1 em teste no Android do Paulo.
+
+**Objetivos:** ícones vetoriais, animação de sucesso, bolha flutuante e exportação afinada para o Money Manager — ver [ROADMAP.md](ROADMAP.md).
+
+## Requisitos
+
+- Android
+- Para compilar: Android Studio / Gradle
+
+
 ## Funcionalidades · Features
 
 ### 💱 Conversor
