@@ -1,85 +1,58 @@
-# Graveto Calc
+<div align="center">
+  <h1>🧮 Graveto Calc</h1>
+  <p><strong>Calculadora multimoeda com registo de despesas num toque — a irmã pequena do Graveto.</strong></p>
 
-Fast multi-currency calculator with expense logging for Android. Made for
-travellers: type an amount in any currency, see the conversion instantly,
-and save the expense in one tap.
+  <p>
+    <img src="https://img.shields.io/badge/estado-prot%C3%B3tipo-yellow" alt="Estado" />
+    <img src="https://img.shields.io/badge/vers%C3%A3o-v0.9.0--beta.1-blue" alt="Versão" />
+    <img src="https://img.shields.io/badge/plataforma-Android-green" alt="Plataforma" />
+  </p>
 
-Calculadora rápida multi-moeda com registo de despesas para Android. Feita
-para viajantes: escreve um valor em qualquer moeda, vê a conversão na hora
-e guarda a despesa com um toque.
+  <img src="docs/screenshot.jpg" alt="Market mode com teclado" width="60%" />
+</div>
 
-Built by **Almas Dev Studio** · Feita pela **Almas Dev Studio**.
+---
 
-## Features · Funcionalidades
+## Sobre o Projeto
+Calculadora rápida multimoeda com registo de despesas para Android, feita para viajantes. O esqueleto veio do Claude a 5 de novembro de 2026 («ele monta o esqueleto, tu moldas depois»). Projeto do Paulo Almas (Almas Dev Studio).
+* **Início do projeto:** 5 Novembro 2026
+* **Última atualização:** 9 Dezembro 2026 (v0.9.0-beta.1)
+* **Plataformas:** Android
 
-- Calculator keypad with live currency conversion (USD, EUR, GBP, JPY, CNY
-  and more)
-- One-tap expense saving with categories and profiles
-- History with daily summaries and swipe to delete
-- CSV/TSV export and JSON backup/restore
-- Floating "Quick Add" window over other apps
-- Market mode: common phrases in the local language with Portuguese meaning
-- Offline, no accounts, no ads, no tracking
-- English and Portuguese (Portugal)
+## Funcionalidades Principais
+* **Conversor ao vivo:** teclado de calculadora com conversão de moeda (USD, EUR, GBP, JPY, CNY, LAK e mais).
+* **Despesas num toque:** guardar com categorias e perfis; histórico com resumos diários e deslizar para apagar.
+* **Janela flutuante:** «Quick Add» por cima de outras apps.
+* **Modo mercado:** frases comuns na língua local com significado em português.
+* **Exportação:** CSV/TSV, cópia de segurança em JSON e exportação direta para o Money Manager.
+* **Privacidade:** offline, sem contas, sem anúncios, sem tracking. English e Português (PT).
 
-- Teclado de calculadora com conversão de moeda ao vivo (USD, EUR, GBP,
-  JPY, CNY e mais)
-- Guardar a despesa com um toque, com categorias e perfis
-- Histórico com resumos diários e deslizar para apagar
-- Exportação CSV/TSV e cópia de segurança/restauro em JSON
-- Janela flutuante «Quick Add» por cima de outras apps
-- Modo Mercado: frases comuns na língua local com o significado em português
-- Offline, sem contas, sem anúncios, sem rastreamento
-- Inglês e português (Portugal)
+## Galeria
 
-## Tech · Tecnologia
+| Market mode | Histórico | Frases do mercado |
+| :---: | :---: | :---: |
+| <img src="docs/screenshot.jpg" width="200" /> | <img src="docs/gallery-history.jpg" width="200" /> | <img src="docs/gallery-phrases.jpg" width="200" /> |
 
-- Kotlin + Java, UI in Views built in code (no Jetpack Compose)
-- Plain SQLite (`SQLiteOpenHelper`), no Room
-- minSdk 24, compileSdk/targetSdk 34
+## Tecnologias Usadas
+* **Linguagem:** Android nativo
+* **Compilar:** Android Studio / Gradle
 
-- Kotlin + Java, UI em Views construídas em código (sem Jetpack Compose)
-- SQLite direto (`SQLiteOpenHelper`), sem Room
-- minSdk 24, compileSdk/targetSdk 34
+## Roadmap (Próximos Passos)
+- [x] Conversor multimoeda ao vivo
+- [x] Registo de despesas com categorias, perfis e histórico
+- [x] Janela flutuante «Quick Add»
+- [x] Exportação CSV/TSV e Money Manager
+- [ ] Ícones vetoriais, animação de sucesso e bolha flutuante
+- [ ] Mapear as categorias restantes do Money Manager
+- [ ] Futuro: os registos de despesas passam para o Graveto
 
-## Build · Compilar
+## Últimas Atualizações (Changelog)
+* **09 Dez 2026 (v0.9.0-beta.1, atual)**
+* **07 Dez 2026 (v0.1.62–0.1.63):** trabalho no PC com OpenCode; aviso de moedas inativas ao exportar para o Money Manager
+* **09–14 Nov 2026 (v0.1.48–0.1.49):** perfis e subcategorias, barra de categorias deslizante, janela flutuante
+* **05 Nov 2026 (v0.1.0):** primeira build, a partir do esqueleto gerado pelo Claude
 
-Requires JDK 17 and the Android SDK · Precisa de JDK 17 e do Android SDK.
+Detalhe por versão nos ficheiros CHANGELOG-*.txt deste repo.
 
-```
-gradle assembleDebug
-```
-
-This project uses a fixed debug signing key that is **not** in the repo, so
-the build fails with a clear message if `debug.keystore` is missing from the
-project root. To build your own copy, generate one and add a
-`keystore.properties` (see `keystore.properties.example`):
-
-Este projeto usa uma chave debug de assinatura fixa que **não** está no
-repo, por isso o build falha com uma mensagem clara se faltar o
-`debug.keystore` na raiz do projeto. Para compilar a tua cópia, gera uma e
-adiciona um `keystore.properties` (vê `keystore.properties.example`):
-
-```
-keytool -genkeypair -v -keystore debug.keystore -alias graveto-debug \
-  -keyalg RSA -keysize 2048 -validity 10000
-```
-
-Run the unit tests with `gradle testDebugUnitTest`.
-Corre os testes unitários com `gradle testDebugUnitTest`.
-
-## Contributing · Contribuir
-
-Contributions are welcome as pull requests; every PR is reviewed and
-approved by the author before merging. See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-Os contributos são bem-vindos por pull request; cada PR é revisto e
-aprovado pelo autor antes de entrar. Vê [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## License · Licença
-
-MIT — you may copy and use this code as long as you keep the
-**Almas Dev Studio** credit. See [LICENSE](LICENSE).
-
-MIT — podes copiar e usar este código desde que mantenhas o crédito
-**Almas Dev Studio**. Vê [LICENSE](LICENSE).
+---
+Projeto pessoal do Paulo Almas — Almas Dev Studio · Repositório privado · [CHANGELOG.md](CHANGELOG.md) · [ROADMAP.md](ROADMAP.md)
