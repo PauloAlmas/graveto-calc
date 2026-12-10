@@ -37,8 +37,8 @@ Fast multi-currency calculator with expense logging for Android, made for travel
 | <img src="docs/screenshot.jpg" width="200" /> | <img src="docs/gallery-history.jpg" width="200" /> | <img src="docs/gallery-phrases.jpg" width="200" /> |
 | Quick Add (floating) | Currencies | Side menu |
 | <img src="docs/images/quick-add.jpg" width="200" /> | <img src="docs/images/currencies.jpg" width="200" /> | <img src="docs/images/drawer.jpg" width="200" /> |
-| Rates chart | History (today) | |
-| <img src="docs/images/rates-chart.jpg" width="200" /> | <img src="docs/images/history.jpg" width="200" /> | |
+| Rates chart | History (today) | New category |
+| <img src="docs/images/rates-chart.jpg" width="200" /> | <img src="docs/images/history.jpg" width="200" /> | <img src="docs/images/new-category.jpg" width="200" /> |
 
 ## Technologies Used
 * **Language:** Native Android

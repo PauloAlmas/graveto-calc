@@ -37,8 +37,8 @@ Calculadora rápida multimoeda com registo de despesas para Android, feita para 
 | <img src="docs/screenshot.jpg" width="200" /> | <img src="docs/gallery-history.jpg" width="200" /> | <img src="docs/gallery-phrases.jpg" width="200" /> |
 | Quick Add (flutuante) | Moedas | Menu lateral |
 | <img src="docs/images/quick-add.jpg" width="200" /> | <img src="docs/images/currencies.jpg" width="200" /> | <img src="docs/images/drawer.jpg" width="200" /> |
-| Gráfico de taxas | Histórico do dia | |
-| <img src="docs/images/rates-chart.jpg" width="200" /> | <img src="docs/images/history.jpg" width="200" /> | |
+| Gráfico de taxas | Histórico do dia | Nova categoria |
+| <img src="docs/images/rates-chart.jpg" width="200" /> | <img src="docs/images/history.jpg" width="200" /> | <img src="docs/images/new-category.jpg" width="200" /> |
 
 ## Tecnologias Usadas
 * **Linguagem:** Android nativo
