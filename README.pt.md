@@ -57,4 +57,4 @@ Calculadora rápida multimoeda com registo de despesas para Android, feita para 
 Detalhe por versão nos ficheiros CHANGELOG-*.txt deste repo.
 
 ---
-Projeto pessoal do Paulo Almas — Almas Dev Studio · Repositório privado · [CHANGELOG.md](CHANGELOG.md) · [ROADMAP.md](ROADMAP.md)
+Almas Dev Studio · Repositório privado · [CHANGELOG.md](CHANGELOG.md) · [ROADMAP.md](ROADMAP.md)
