@@ -57,4 +57,4 @@ Fast multi-currency calculator with expense logging for Android, made for travel
 Per-version detail in this repo's CHANGELOG-*.txt files.
 
 ---
-Project by Paulo Almas — Almas Dev Studio · Private repository · [CHANGELOG.md](CHANGELOG.md) · [ROADMAP.md](ROADMAP.md)
+Project by Paulo Almas — Almas Dev Studio · Open-source (MIT) · [CHANGELOG.md](CHANGELOG.md) · [ROADMAP.md](ROADMAP.md)
