@@ -11,7 +11,7 @@
     <img src="https://img.shields.io/badge/platform-Android-green" alt="Platform" />
   </p>
 
-  <p><a href="#-key-features">✨ Features</a> · <a href="#-install-graveto-calc-google-play-closed-testing">📥 Install on Google Play</a> · <a href="#-gallery">🖼️ Gallery</a> · <a href="#-roadmap-next-steps">🗺️ Roadmap</a> · <a href="#-privacy">🔒 Privacy</a></p>
+  <p><a href="#-key-features">✨ Features</a> · <a href="#-install-graveto-calc-google-play-closed-testing">📥 Install on Google Play</a> · <a href="#️-gallery">🖼️ Gallery</a> · <a href="#️-roadmap-next-steps">🗺️ Roadmap</a> · <a href="#-privacy">🔒 Privacy</a></p>
 
   <img src="docs/images/feature-graphic.jpg" alt="Graveto Calc — Travel Expenses" width="720" />
 </div>
