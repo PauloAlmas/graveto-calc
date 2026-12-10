@@ -16,6 +16,16 @@
 
 ---
 
+## 📲 Install Graveto Calc (Google Play closed testing)
+
+Use the same Google account for all three steps: the one you use in the Play Store on your Android phone.
+
+1. [Open the tester group's About page](https://groups.google.com/g/almasdevstudio-testers/about), sign in, and join the group.
+2. [Opt in to the Graveto Calc test](https://play.google.com/apps/testing/pt.graveto.calc).
+3. [Install Graveto Calc from Google Play](https://play.google.com/store/apps/details?id=pt.graveto.calc).
+
+If Google Play says the app is unavailable, check that you're using the same account and try again later.
+
 ## About the Project
 Fast multi-currency calculator with expense logging for Android, made for travellers. The skeleton came from Claude on 5 November 2026. An Almas Dev Studio project.
 * **Project start:** 5 November 2026

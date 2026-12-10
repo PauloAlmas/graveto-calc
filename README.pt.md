@@ -16,6 +16,16 @@
 
 ---
 
+## 📲 Instalar o Graveto Calc (teste fechado na Google Play)
+
+Usa a mesma conta Google nos três passos: a que usas na Play Store do teu telemóvel Android.
+
+1. [Abre a página «Sobre» do grupo de testadores](https://groups.google.com/g/almasdevstudio-testers/about), inicia sessão e adere ao grupo.
+2. [Confirma que queres participar no teste do Graveto Calc](https://play.google.com/apps/testing/pt.graveto.calc).
+3. [Instala o Graveto Calc pela Google Play](https://play.google.com/store/apps/details?id=pt.graveto.calc).
+
+Se a Google Play disser que a app não está disponível, confirma que estás a usar a mesma conta e tenta mais tarde.
+
 ## Sobre o Projeto
 Calculadora rápida multimoeda com registo de despesas para Android, feita para viajantes. O esqueleto veio do Claude a 5 de novembro de 2026 («ele monta o esqueleto, tu moldas depois»). Projeto do Paulo Almas (Almas Dev Studio).
 * **Início do projeto:** 5 Novembro 2026
