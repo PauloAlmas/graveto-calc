@@ -11,7 +11,7 @@
     <img src="https://img.shields.io/badge/platform-Android-green" alt="Platform" />
   </p>
 
-  <img src="docs/screenshot.jpg" alt="Market mode with keypad" width="320" />
+  <img src="docs/images/feature-graphic.jpg" alt="Graveto Calc — Travel Expenses" width="720" />
 </div>
 
 ---
@@ -35,6 +35,10 @@ Fast multi-currency calculator with expense logging for Android, made for travel
 | Market mode | History | Market phrases |
 | :---: | :---: | :---: |
 | <img src="docs/screenshot.jpg" width="200" /> | <img src="docs/gallery-history.jpg" width="200" /> | <img src="docs/gallery-phrases.jpg" width="200" /> |
+| Quick Add (floating) | Currencies | Side menu |
+| <img src="docs/images/quick-add.jpg" width="200" /> | <img src="docs/images/currencies.jpg" width="200" /> | <img src="docs/images/drawer.jpg" width="200" /> |
+| Rates chart | History (today) | |
+| <img src="docs/images/rates-chart.jpg" width="200" /> | <img src="docs/images/history.jpg" width="200" /> | |
 
 ## Technologies Used
 * **Language:** Native Android
