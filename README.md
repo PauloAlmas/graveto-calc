@@ -29,11 +29,15 @@ Use the same Google account for all three steps: the one you use in the Play Sto
 > [!NOTE]
 > If Google Play says the app is unavailable, check that you're using the same account and try again later.
 
+---
+
 ## ℹ️ About the Project
 Fast multi-currency calculator with expense logging for Android, made for travellers. The skeleton came from Claude on 5 November 2026. An Almas Dev Studio project.
 * **Project start:** 5 November 2026
 * **Last update:** 9 December 2026 (v0.9.0-beta.1)
 * **Platforms:** Android
+
+---
 
 ## ✨ Key Features
 * **Live converter:** calculator keypad with live currency conversion (USD, EUR, GBP, JPY, CNY, LAK and more).
@@ -42,6 +46,8 @@ Fast multi-currency calculator with expense logging for Android, made for travel
 * **Market mode:** common phrases in the local language with Portuguese meaning.
 * **Export:** CSV/TSV, JSON backup and direct export to Money Manager.
 * **Languages:** English and Portuguese (PT). See [Privacy](#-privacy).
+
+---
 
 ## 🖼️ Gallery
 
@@ -53,32 +59,43 @@ Fast multi-currency calculator with expense logging for Android, made for travel
 | Rates chart | History (today) | New category |
 | <img src="docs/images/rates-chart.jpg" width="200" /> | <img src="docs/images/history.jpg" width="200" /> | <img src="docs/images/new-category.jpg" width="200" /> |
 
+---
+
 ## 🔒 Privacy
 
 No ads, no account required, and no built-in tracking. The app stores your expense records on your device. The calculator and expense log work offline.
 
 Exchange-rate updates use ER-API and Frankfurter. If you choose to open Google Translate, the selected phrase is passed to it. You can export or share your data, and Android system backups may include app data, depending on your settings.
 
+---
+
 ## 🛠️ Technologies Used
 * **Language:** Native Android
 * **Build:** Android Studio / Gradle
 
+---
+
 ## 🗺️ Roadmap (Next Steps)
-**🟢 Available**
+🔴 🟡 🟢<br>
+Status, left to right: future · to review · available.
+
+**Available**
 
 - [x] Live multi-currency converter
 - [x] Expense logging with categories, profiles and history
 - [x] "Quick Add" floating window
 - [x] CSV/TSV and Money Manager export
 
-**🟡 Roadmap items to review**
+**Roadmap items to review**
 
 - [ ] Vector icons, success animation and floating bubble (category icons and a floating bubble already exist in the source)
 - [ ] Map the remaining Money Manager categories
 
-**🔴 Not available yet (future)**
+**Not available yet (future)**
 
 - [ ] Future: expense records move into Graveto
+
+---
 
 ## 📝 Latest Updates (Changelog)
 * **09 Dec 2026 (v0.9.0-beta.1, current)**

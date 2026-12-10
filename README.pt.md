@@ -29,11 +29,15 @@ Usa a mesma conta Google nos três passos: a que usas na Play Store do teu telem
 > [!NOTE]
 > Se a Google Play disser que a app não está disponível, confirma que estás a usar a mesma conta e tenta mais tarde.
 
+---
+
 ## ℹ️ Sobre o Projeto
 Calculadora rápida multimoeda com registo de despesas para Android, feita para viajantes. O esqueleto veio do Claude a 5 de novembro de 2026 («ele monta o esqueleto, tu moldas depois»). Projeto do Paulo Almas (Almas Dev Studio).
 * **Início do projeto:** 5 Novembro 2026
 * **Última atualização:** 9 Dezembro 2026 (v0.9.0-beta.1)
 * **Plataformas:** Android
+
+---
 
 ## ✨ Funcionalidades Principais
 * **Conversor ao vivo:** teclado de calculadora com conversão de moeda (USD, EUR, GBP, JPY, CNY, LAK e mais).
@@ -42,6 +46,8 @@ Calculadora rápida multimoeda com registo de despesas para Android, feita para 
 * **Modo mercado:** frases comuns na língua local com significado em português.
 * **Exportação:** CSV/TSV, cópia de segurança em JSON e exportação direta para o Money Manager.
 * **Idiomas:** inglês e português (PT). Consulta [Privacidade](#-privacidade).
+
+---
 
 ## 🖼️ Galeria
 
@@ -53,32 +59,43 @@ Calculadora rápida multimoeda com registo de despesas para Android, feita para 
 | Gráfico de taxas | Histórico do dia | Nova categoria |
 | <img src="docs/images/rates-chart.jpg" width="200" /> | <img src="docs/images/history.jpg" width="200" /> | <img src="docs/images/new-category.jpg" width="200" /> |
 
+---
+
 ## 🔒 Privacidade
 
 Sem anúncios, sem necessidade de conta e sem rastreio integrado. A app guarda os registos de despesas no teu telemóvel. A calculadora e o registo de despesas funcionam offline.
 
 A atualização das taxas de câmbio usa a ER-API e a Frankfurter. Se escolheres abrir o Google Tradutor, a frase selecionada é enviada para lá. Podes exportar ou partilhar os teus dados, e as cópias de segurança do Android podem incluir dados da app, conforme as tuas definições.
 
+---
+
 ## 🛠️ Tecnologias Usadas
 * **Linguagem:** Android nativo
 * **Compilar:** Android Studio / Gradle
 
+---
+
 ## 🗺️ Roadmap (Próximos Passos)
-**🟢 Disponível**
+🔴 🟡 🟢<br>
+Estados, da esquerda para a direita: futuro · a rever · disponível.
+
+**Disponível**
 
 - [x] Conversor multimoeda ao vivo
 - [x] Registo de despesas com categorias, perfis e histórico
 - [x] Janela flutuante «Quick Add»
 - [x] Exportação CSV/TSV e Money Manager
 
-**🟡 Pontos do roadmap a rever**
+**Pontos do roadmap a rever**
 
 - [ ] Ícones vetoriais, animação de sucesso e bolha flutuante (o código já inclui ícones de categorias e uma bolha flutuante)
 - [ ] Mapear as categorias restantes do Money Manager
 
-**🔴 Ainda não disponível (futuro)**
+**Ainda não disponível (futuro)**
 
 - [ ] Futuro: os registos de despesas passam para o Graveto
+
+---
 
 ## 📝 Últimas Atualizações (Changelog)
 * **09 Dez 2026 (v0.9.0-beta.1, atual)**
