@@ -73,3 +73,5 @@ Detalhe por versão nos ficheiros CHANGELOG-*.txt deste repo.
 
 ---
 Almas Dev Studio (Estúdio Indie Pai & Filho) · Código aberto (MIT) · [CHANGELOG.md](CHANGELOG.md) · [ROADMAP.md](ROADMAP.md)
+
+<p align="center"><img src="docs/images/almas-dev-studio-logo.png" alt="Almas Dev Studio" width="230" /></p>

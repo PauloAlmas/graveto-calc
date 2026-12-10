@@ -73,3 +73,5 @@ Per-version detail in this repo's CHANGELOG-*.txt files.
 
 ---
 Project by Paulo Almas — Almas Dev Studio (Father & Son Indie Dev Studio) · Open-source (MIT) · [CHANGELOG.md](CHANGELOG.md) · [ROADMAP.md](ROADMAP.md)
+
+<p align="center"><img src="docs/images/almas-dev-studio-logo.png" alt="Almas Dev Studio" width="230" /></p>
