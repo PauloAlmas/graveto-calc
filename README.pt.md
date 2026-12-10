@@ -10,7 +10,7 @@
     <img src="https://img.shields.io/badge/plataforma-Android-green" alt="Plataforma" />
   </p>
 
-  <img src="docs/screenshot.jpg" alt="Market mode com teclado" width="60%" />
+  <img src="docs/screenshot.jpg" alt="Market mode com teclado" width="320" />
 </div>
 
 ---
