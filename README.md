@@ -1,9 +1,8 @@
-🌐 [Ler em Português](README.pt.md)
-
 <div align="center">
   <h1>🧮 Graveto Calc</h1>
   <p><strong>Multi-currency calculator with one-tap expense logging — Graveto's little sister.</strong></p>
-  <p>On Google Play: <strong>Graveto Calc: Travel Expenses</strong> (title update pending)</p>
+  <p>On Google Play: <strong>Graveto Calc: Travel Expenses</strong></p>
+  <p>🌐 <a href="README.pt.md">Ler em Português</a></p>
 
   <p>
     <img src="https://img.shields.io/badge/status-closed%20testing-blue" alt="Status" />
@@ -11,9 +10,9 @@
     <img src="https://img.shields.io/badge/platform-Android-green" alt="Platform" />
   </p>
 
-  <p><a href="#-key-features">✨ Features</a> · <a href="#-install-graveto-calc-google-play-closed-testing">📥 Install on Google Play</a> · <a href="#️-gallery">🖼️ Gallery</a> · <a href="#️-roadmap-next-steps">🗺️ Roadmap</a> · <a href="#-privacy">🔒 Privacy</a> · <a href="#-feedback-and-bugs">💬 Feedback</a></p>
+  <p><a href="#-key-features">✨ Features</a> · <a href="#-install-graveto-calc-google-play-closed-testing">📥 Install on Google Play</a> · <a href="#️-gallery">🖼️ Gallery</a> · <a href="#️-roadmap-next-steps">🗺️ Roadmap</a> · <a href="#-feedback-and-bugs">💬 Feedback</a></p>
 
-  <img src="docs/images/feature-graphic.jpg" alt="Graveto Calc — multi-currency calculator with travel expense logging" width="720" />
+  <img src="docs/images/feature-graphic.jpg" alt="Graveto Calc — multi-currency calculator with travel expense logging" width="100%" />
 </div>
 
 ---

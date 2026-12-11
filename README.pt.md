@@ -1,9 +1,8 @@
-🌐 [Read in English](README.md)
-
 <div align="center">
   <h1>🧮 Graveto Calc</h1>
   <p><strong>Calculadora multimoeda com registo de despesas num toque — a irmã pequena do Graveto.</strong></p>
-  <p>Na Play Store: <strong>Graveto Calc: Gastos de Viagem</strong> (título em atualização)</p>
+  <p>Na Play Store: <strong>Graveto Calc: Gastos de Viagem</strong></p>
+  <p>🌐 <a href="README.md">Read in English</a></p>
 
   <p>
     <img src="https://img.shields.io/badge/estado-teste%20fechado-blue" alt="Estado" />
@@ -11,9 +10,9 @@
     <img src="https://img.shields.io/badge/plataforma-Android-green" alt="Plataforma" />
   </p>
 
-  <p><a href="#-funcionalidades-principais">✨ Funcionalidades</a> · <a href="#-instalar-o-graveto-calc-teste-fechado-na-google-play">📥 Instalar pela Google Play</a> · <a href="#️-galeria">🖼️ Galeria</a> · <a href="#️-roadmap-próximos-passos">🗺️ Roadmap</a> · <a href="#-privacidade">🔒 Privacidade</a> · <a href="#-feedback-e-bugs">💬 Feedback</a></p>
+  <p><a href="#-funcionalidades-principais">✨ Funcionalidades</a> · <a href="#-instalar-o-graveto-calc-teste-fechado-na-google-play">📥 Instalar pela Google Play</a> · <a href="#️-galeria">🖼️ Galeria</a> · <a href="#️-roadmap-próximos-passos">🗺️ Roadmap</a> · <a href="#-feedback-e-bugs">💬 Feedback</a></p>
 
-  <img src="docs/images/feature-graphic.jpg" alt="Graveto Calc — calculadora multimoeda com registo de despesas de viagem" width="720" />
+  <img src="docs/images/feature-graphic.jpg" alt="Graveto Calc — calculadora multimoeda com registo de despesas de viagem" width="100%" />
 </div>
 
 ---
