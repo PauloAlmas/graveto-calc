@@ -19,14 +19,15 @@
 
 ## 📲 Instalar o Graveto Calc (teste fechado na Google Play)
 
-Usa a mesma conta Google nos três passos: a que usas na Play Store do teu telemóvel Android.
+Usa a **mesma conta Google** nos três passos, a que tens sessão iniciada na Play Store do teu telemóvel Android.
 
-1. [Abre a página «Sobre» do grupo de testadores](https://groups.google.com/g/almasdevstudio-testers/about), inicia sessão e adere ao grupo.
-2. [Confirma que queres participar no teste do Graveto Calc](https://play.google.com/apps/testing/pt.graveto.calc).
+1. [Abre a página do grupo de testadores](https://groups.google.com/g/almasdevstudio-testers/about), inicia sessão e carrega em **Aderir ao grupo**.
+2. [Abre a página de adesão ao teste](https://play.google.com/apps/testing/pt.graveto.calc) e carrega em **Tornar-me testador**.
 3. [Instala o Graveto Calc pela Google Play](https://play.google.com/store/apps/details?id=pt.graveto.calc).
 
 > [!NOTE]
-> Se a Google Play disser que a app não está disponível, confirma que estás a usar a mesma conta e tenta mais tarde.
+> Se a Google Play disser que a app não está disponível, confirma que tens sessão iniciada exatamente com a mesma conta Google no browser e na Play Store, espera alguns minutos e repete o passo 3.
+
 
 ---
 
