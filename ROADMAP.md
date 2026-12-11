@@ -1,5 +1,3 @@
 # Próximos passos
 
-- Lote em fila: ícones vetoriais, animação de sucesso e bolha flutuante
-- Mapear as categorias restantes do Money Manager
-- Futuro: os registos de despesas passam para o Graveto
+O roadmap vive na secção «Roadmap» do [README.pt.md](README.pt.md) (PT) e do [README.md](README.md) (EN) — cada facto aparece uma só vez (regra do Paulo, 11 dez 2026).

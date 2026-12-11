@@ -118,20 +118,7 @@ Todas as ideias guardadas, com fonte e data, estão em [IDEIAS.md](IDEIAS.md). N
 ---
 
 ## 📝 Últimas Atualizações (Changelog)
-* **09 Dez 2026 (v0.9.0-beta.1, atual)**
-
-<details>
-<summary>Ver atualizações anteriores</summary>
-
-* **07 Dez 2026 (v0.1.62–0.1.63):** aviso de moedas inativas ao exportar para o Money Manager
-* **09–14 Nov 2026 (v0.1.48–0.1.49):** perfis e subcategorias, barra de categorias deslizante, janela flutuante
-* **05 Nov 2026 (v0.1.0):** primeira build
-
-Consulta o [arquivo de notas de versão antigas e da nota de organização da 0.1.25](docs/changelogs/).
-
-</details>
-
-O resumo acima cobre os marcos principais; o histórico completo está em [CHANGELOG.md](CHANGELOG.md) e o plano de trabalho em [ROADMAP.md](ROADMAP.md).
+O registo completo de alterações por versão está em [CHANGELOG.md](CHANGELOG.md) (PT e EN).
 
 ---
 

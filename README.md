@@ -118,20 +118,7 @@ Every saved idea, with source and date, lives in [IDEIAS.md](IDEIAS.md). Nothing
 ---
 
 ## 📝 Latest Updates (Changelog)
-* **09 Dec 2026 (v0.9.0-beta.1, current)**
-
-<details>
-<summary>See older updates</summary>
-
-* **07 Dec 2026 (v0.1.62–0.1.63):** inactive-currency warning on Money Manager export
-* **09–14 Nov 2026 (v0.1.48–0.1.49):** profiles and subcategories, sliding category bar, floating window
-* **05 Nov 2026 (v0.1.0):** first build
-
-See the [archive of older release notes and the 0.1.25 organisation note](docs/changelogs/).
-
-</details>
-
-The summary above covers the main milestones; the full history is in [CHANGELOG.md](CHANGELOG.md) and the work plan in [ROADMAP.md](ROADMAP.md).
+The full per-version record is in [CHANGELOG.md](CHANGELOG.md) (PT and EN).
 
 ---
 
